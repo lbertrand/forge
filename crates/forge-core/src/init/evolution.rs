@@ -132,13 +132,6 @@ fn sync_core_assets(path: &Path) -> Result<()> {
                 "# --- BEGIN FORGE BLOCK ---",
                 "# --- END FORGE BLOCK ---",
             )?;
-            // Ensure Lessons block exists and has default content if missing
-            ensure_block(
-                &asset_path,
-                "# --- BEGIN FORGE LESSONS ---",
-                "# --- END FORGE LESSONS ---",
-                "# This block is automatically updated by the Governor upon Director approval.\n# Validated patterns and recurring technical/procedural insights are hardened here.",
-            )?;
         } else if *name == ".gitignore" {
             // Ensure file exists for patching
             if !asset_path.exists() {
@@ -316,28 +309,6 @@ pub fn patch_file_block(
         std::fs::write(path, new_content)?;
     }
 
-    Ok(())
-}
-
-pub fn ensure_block(path: &Path, start: &str, end: &str, default: &str) -> Result<()> {
-    let content = std::fs::read_to_string(path)?;
-    if content.contains(start) && content.contains(end) {
-        return Ok(());
-    }
-
-    let mut new_content = content.clone();
-    if !new_content.ends_with('\n') && !new_content.is_empty() {
-        new_content.push('\n');
-    }
-    new_content.push('\n');
-    new_content.push_str(start);
-    new_content.push('\n');
-    new_content.push_str(default);
-    new_content.push('\n');
-    new_content.push_str(end);
-    new_content.push('\n');
-
-    std::fs::write(path, new_content)?;
     Ok(())
 }
 

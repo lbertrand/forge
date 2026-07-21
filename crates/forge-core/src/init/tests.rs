@@ -603,48 +603,5 @@ mod suite {
             let content = fs::read_to_string(&path).unwrap();
             assert_eq!(content, original);
         }
-
-        #[test]
-        fn should_ensure_block_already_present() {
-            let temp = tempdir().unwrap();
-            let path = temp.path().join("file.md");
-            fs::write(
-                &path,
-                "# --- BEGIN FORGE LESSONS ---\nexisting\n# --- END FORGE LESSONS ---\n",
-            )
-            .unwrap();
-
-            evolution::ensure_block(
-                &path,
-                "# --- BEGIN FORGE LESSONS ---",
-                "# --- END FORGE LESSONS ---",
-                "default",
-            )
-            .unwrap();
-
-            let content = fs::read_to_string(&path).unwrap();
-            assert!(content.contains("existing"));
-            assert!(!content.contains("default"));
-        }
-
-        #[test]
-        fn should_ensure_block_appends_when_missing() {
-            let temp = tempdir().unwrap();
-            let path = temp.path().join("file.md");
-            fs::write(&path, "existing content").unwrap();
-
-            evolution::ensure_block(
-                &path,
-                "# --- BEGIN FORGE LESSONS ---",
-                "# --- END FORGE LESSONS ---",
-                "default lesson",
-            )
-            .unwrap();
-
-            let content = fs::read_to_string(&path).unwrap();
-            assert!(content.contains("existing content"));
-            assert!(content.contains("BEGIN FORGE LESSONS"));
-            assert!(content.contains("default lesson"));
-        }
     }
 }

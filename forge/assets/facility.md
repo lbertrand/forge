@@ -13,9 +13,3 @@
 - Absolute Mandates: <!-- Imported from: forge/assets/protocol.md -->
 - Task Briefing: The ephemeral state and task-specific instructions are provided directly in the prompt for the current pulse.
 # --- END FORGE BLOCK ---
-
-# --- BEGIN FORGE LESSONS ---
-# This block is automatically updated by the Governor upon Director approval.
-# Validated patterns and recurring technical/procedural insights are hardened here.
-- BOOTSTRAP SAFETY: Ubiquitous: For all Registry schema changes, Smith SHALL verify that the *active* Forge binary remains capable of reading and managing the modified Registry to prevent "decapitation" deadlocks. Breaking changes MUST be implemented as multi-stage migrations.
-# --- END FORGE LESSONS ---
