@@ -190,7 +190,7 @@ fn update_furnace_mcp_config(path: &Path) -> Result<()> {
 }
 
 fn setup_agents_symlink(path: &Path) -> Result<()> {
-    // 4b. Create symlinks for AGENTS.md pointing to forge/assets/facility.md for auto-loading support
+    // 4b. Create symlink for .agents/AGENTS.md pointing to forge/assets/facility.md for auto-loading support
     let forge_md_target = "forge/assets/facility.md";
 
     // Explicitly clean up legacy GEMINI.md if it exists
@@ -199,12 +199,22 @@ fn setup_agents_symlink(path: &Path) -> Result<()> {
         let _ = std::fs::remove_file(&legacy_gemini);
     }
 
-    let link_path = path.join("AGENTS.md");
+    // Explicitly clean up root AGENTS.md if it exists
+    let root_agents = path.join("AGENTS.md");
+    if root_agents.exists() || std::fs::symlink_metadata(&root_agents).is_ok() {
+        let _ = std::fs::remove_file(&root_agents);
+    }
+
+    let agy_dir = path.join(".agents");
+    std::fs::create_dir_all(&agy_dir)?;
+
+    let link_path = agy_dir.join("AGENTS.md");
     if link_path.exists() || std::fs::symlink_metadata(&link_path).is_ok() {
         let _ = std::fs::remove_file(&link_path);
     }
 
-    let symlink_res = symlink(forge_md_target, &link_path);
+    let rel_target = "../forge/assets/facility.md";
+    let symlink_res = symlink(rel_target, &link_path);
 
     if symlink_res.is_err() {
         // Fallback to copying content if symlinking is not allowed / supported

@@ -54,13 +54,13 @@ mod suite {
                 assert!(path.join("forge/assets/schemas").join(name).exists());
             }
 
-            // Verify AGENTS.md symlink
-            let agents_link = path.join("AGENTS.md");
+            // Verify AGENTS.md symlink in .agents/
+            let agents_link = path.join(".agents/AGENTS.md");
             assert!(agents_link.exists());
             let meta = std::fs::symlink_metadata(&agents_link).unwrap();
             assert!(meta.file_type().is_symlink());
             let target = std::fs::read_link(&agents_link).unwrap();
-            assert_eq!(target.to_str().unwrap(), "forge/assets/facility.md");
+            assert_eq!(target.to_str().unwrap(), "../forge/assets/facility.md");
 
             // Verify mcp config
             assert!(path.join(".agents/mcp_config.json").exists());
@@ -275,15 +275,15 @@ mod suite {
             assert!(path.join("forge/assets/facility.md").exists());
             assert!(path.join("forge/assets/protocol.md").exists());
 
-            // Root AGENTS.md should exist
-            let agents_path = path.join("AGENTS.md");
+            // .agents/AGENTS.md should exist
+            let agents_path = path.join(".agents/AGENTS.md");
             assert!(agents_path.exists());
 
             // Assert it is a symlink pointing to the correct location
             let meta = std::fs::symlink_metadata(&agents_path).unwrap();
             assert!(meta.file_type().is_symlink());
             let target = std::fs::read_link(&agents_path).unwrap();
-            assert_eq!(target.to_str().unwrap(), "forge/assets/facility.md");
+            assert_eq!(target.to_str().unwrap(), "../forge/assets/facility.md");
         }
 
         #[test]
@@ -302,7 +302,7 @@ mod suite {
             evolution::SYMLINK_FAIL.with(|fail_cell| fail_cell.set(false));
             evolve_res.unwrap();
 
-            let agents_path = path.join("AGENTS.md");
+            let agents_path = path.join(".agents/AGENTS.md");
             assert!(agents_path.exists());
 
             let meta = std::fs::symlink_metadata(&agents_path).unwrap();
@@ -371,7 +371,7 @@ mod suite {
 
             // Check symlinks/copies exist
             let gemini_path = path.join("GEMINI.md");
-            let agents_path = path.join("AGENTS.md");
+            let agents_path = path.join(".agents/AGENTS.md");
             assert!(!gemini_path.exists());
             assert!(agents_path.exists());
 
