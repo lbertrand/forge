@@ -150,6 +150,11 @@ impl AgentExecutor for SandboxedExecutor {
             .env("FORGE_ROOT", config.project_root)
             .env("FORGE_SANDBOXED", "1");
 
+        if let Ok(home) = std::env::var("HOME") {
+            let gemini_dir = std::path::Path::new(&home).join(".gemini/antigravity-cli");
+            cmd.env("GEMINI_DIR", gemini_dir);
+        }
+
         if let Some(gid) = config.global_id {
             cmd.env("FORGE_TASK_SCOPE", gid).env("FORGE_GLOBAL_ID", gid);
         }

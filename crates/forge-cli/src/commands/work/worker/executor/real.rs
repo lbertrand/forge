@@ -127,6 +127,11 @@ impl AgentExecutor for RealExecutor {
             .env("FORGE_AGENT_ROLE", config.persona_name.to_uppercase())
             .env("FORGE_ROOT", config.project_root);
 
+        if let Ok(home) = std::env::var("HOME") {
+            let gemini_dir = std::path::Path::new(&home).join(".gemini/antigravity-cli");
+            cmd.env("GEMINI_DIR", gemini_dir);
+        }
+
         if let Some(gid) = config.global_id {
             cmd.env("FORGE_TASK_SCOPE", gid).env("FORGE_GLOBAL_ID", gid);
         }
