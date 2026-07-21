@@ -76,7 +76,7 @@ fn override_asset_directories(path: &Path) -> Result<()> {
             "displayName": display_name,
             "description": format!("Forge agent role: {}", display_name),
             "hidden": false,
-            "customAgentSpec": {
+            "config": {
                 "customAgent": {
                     "systemPromptSections": [
                         {
@@ -85,6 +85,17 @@ fn override_asset_directories(path: &Path) -> Result<()> {
                         }
                     ],
                     "toolNames": ["*"]
+                },
+                "customAgentSpec": {
+                    "customAgent": {
+                        "systemPromptSections": [
+                            {
+                                "title": "System Instructions",
+                                "content": content
+                            }
+                        ],
+                        "toolNames": ["*"]
+                    }
                 }
             }
         });
