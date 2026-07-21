@@ -77,15 +77,13 @@ fn override_asset_directories(path: &Path) -> Result<()> {
         );
 
         let paths_to_write = vec![
-            path.join(".agents/agents").join(persona_name),
-            path.join(".agent/agents").join(persona_name),
-            path.join(".gemini/agents").join(persona_name),
+            path.join(".agents/agents"),
         ];
 
         for agy_agent_dir in paths_to_write {
             std::fs::create_dir_all(&agy_agent_dir)?;
             std::fs::write(
-                agy_agent_dir.join("agent.md"),
+                agy_agent_dir.join(persona_name),
                 &agent_md_content,
             )?;
         }

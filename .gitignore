@@ -10,6 +10,6 @@ forge/_runtime/
 .DS_Store
 
 # Rust
-/target/
+target/
 coverage-reports/
 lcov.info

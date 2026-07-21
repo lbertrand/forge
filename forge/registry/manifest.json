@@ -2272,7 +2272,7 @@
             {
               "id": "T02",
               "title": "Implement asset embedding via rust-embed for personas and protocol",
-              "status": "READY"
+              "status": "STUCK"
             },
             {
               "id": "T03",
