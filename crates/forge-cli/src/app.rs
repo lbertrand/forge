@@ -61,6 +61,18 @@ pub async fn run_internal(
         }
     });
 
+    let needs_assets = matches!(
+        cli.command,
+        Commands::Plan { .. } | Commands::Vision | Commands::Work
+    );
+
+    if needs_assets
+        && root.join("forge/registry/manifest.json").exists()
+        && !root.join("forge/assets").exists()
+    {
+        forge_core::init::restore_assets(&root)?;
+    }
+
     match &cli.command {
         Commands::Init => commands::init::run(check_deps, cwd).await,
         Commands::Furnace { command } => match command {
@@ -158,6 +170,46 @@ mod tests {
             };
             let _ = run_internal(cli_status, |_| vec![], path.clone()).await;
             assert!(!usage_lock_path.exists());
+        }
+    }
+
+    mod when_assets_directory_is_missing {
+        use super::*;
+
+        #[tokio::test]
+        async fn should_restore_assets_from_embedded_storage_when_running_command() {
+            let temp = tempdir().unwrap();
+            let path = temp.path().to_path_buf();
+
+            // Setup minimal registry (so it is treated as an initialized workspace)
+            let manifest_dir = path.join("forge/registry");
+            std::fs::create_dir_all(&manifest_dir).unwrap();
+            let manifest_content = r#"{
+                "project": "Forge",
+                "version": "0.1.0",
+                "schema_version": 1,
+                "specifications": []
+            }"#;
+            std::fs::write(manifest_dir.join("manifest.json"), manifest_content).unwrap();
+
+            // Ensure forge/assets directory is NOT present
+            let assets_dir = path.join("forge/assets");
+            assert!(!assets_dir.exists());
+
+            // Run a command that accesses persona/assets (e.g. Vision)
+            let cli_vision = Cli {
+                command: Commands::Vision,
+            };
+
+            // The command execution itself might fail in this minimal test env,
+            // but the assets restoration hook happens before command matching.
+            let _result = run_internal(cli_vision, |_| vec![], path.clone()).await;
+
+            // Verify that forge/assets has been successfully restored/created
+            assert!(assets_dir.exists());
+            assert!(assets_dir.join("agents/smith.md").exists());
+            assert!(assets_dir.join("protocol.md").exists());
+            assert!(assets_dir.join("schemas/manifest.json").exists());
         }
     }
 }

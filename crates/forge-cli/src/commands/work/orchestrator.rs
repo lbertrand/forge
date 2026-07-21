@@ -454,10 +454,7 @@ fn reconcile_registry_state<W: Write>(
                         }
                     }
                     TaskStatus::Ready | TaskStatus::InProgress => {
-                        if matches!(
-                            pulse_phase,
-                            PulsePhase::Review | PulsePhase::Proposed
-                        ) {
+                        if matches!(pulse_phase, PulsePhase::Review | PulsePhase::Proposed) {
                             Some(PulsePhase::ReworkRequired)
                         } else {
                             None

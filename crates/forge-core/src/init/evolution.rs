@@ -19,6 +19,13 @@ pub fn evolve(path: &Path) -> Result<()> {
     Ok(())
 }
 
+pub fn restore_assets(path: &Path) -> Result<()> {
+    override_asset_directories(path)?;
+    sync_core_assets(path)?;
+    update_furnace_mcp_config(path)?;
+    setup_agents_symlink(path)?;
+    Ok(())
+}
 fn override_asset_directories(path: &Path) -> Result<()> {
     // 1. Force update/create agents (Full Override)
     let agent_dir = path.join("forge/assets/agents");
