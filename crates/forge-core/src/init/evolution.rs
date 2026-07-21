@@ -4,7 +4,6 @@ use anyhow::Result;
 use std::path::{Path, PathBuf};
 
 pub fn evolve(path: &Path) -> Result<()> {
-    migrate_legacy_files(path)?;
     override_asset_directories(path)?;
     sync_core_assets(path)?;
     update_furnace_mcp_config(path)?;
@@ -17,36 +16,6 @@ pub fn evolve(path: &Path) -> Result<()> {
         patch_manifest(manifest_json)?;
     }
 
-    Ok(())
-}
-
-fn migrate_legacy_files(path: &Path) -> Result<()> {
-    // Migration: Move legacy files to forge/assets/
-    let legacy_forge_md = path.join("forge/FORGE.md");
-    let facility_md_path = path.join("forge/assets/facility.md");
-    if legacy_forge_md.exists() {
-        if !facility_md_path.exists() {
-            if let Some(parent) = facility_md_path.parent() {
-                std::fs::create_dir_all(parent)?;
-            }
-            std::fs::rename(&legacy_forge_md, &facility_md_path)?;
-        } else {
-            let _ = std::fs::remove_file(&legacy_forge_md);
-        }
-    }
-
-    let legacy_protocol_md = path.join("forge/protocol.md");
-    let protocol_md_path = path.join("forge/assets/protocol.md");
-    if legacy_protocol_md.exists() {
-        if !protocol_md_path.exists() {
-            if let Some(parent) = protocol_md_path.parent() {
-                std::fs::create_dir_all(parent)?;
-            }
-            std::fs::rename(&legacy_protocol_md, &protocol_md_path)?;
-        } else {
-            let _ = std::fs::remove_file(&legacy_protocol_md);
-        }
-    }
     Ok(())
 }
 
@@ -185,12 +154,6 @@ fn update_furnace_mcp_config(path: &Path) -> Result<()> {
 fn setup_agents_symlink(path: &Path) -> Result<()> {
     // 4b. Create symlink for .agents/AGENTS.md pointing to forge/assets/facility.md for auto-loading support
     let forge_md_target = "forge/assets/facility.md";
-
-    // Explicitly clean up legacy GEMINI.md if it exists
-    let legacy_gemini = path.join("GEMINI.md");
-    if legacy_gemini.exists() || std::fs::symlink_metadata(&legacy_gemini).is_ok() {
-        let _ = std::fs::remove_file(&legacy_gemini);
-    }
 
     // Explicitly clean up root AGENTS.md if it exists
     let root_agents = path.join("AGENTS.md");

@@ -34,8 +34,6 @@ mod formalization_tests;
 #[cfg(test)]
 mod manifest_tests;
 #[cfg(test)]
-mod migration_tests;
-#[cfg(test)]
 mod property_tests;
 #[cfg(test)]
 mod pulse_tests;
