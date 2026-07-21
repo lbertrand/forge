@@ -71,40 +71,16 @@ fn override_asset_directories(path: &Path) -> Result<()> {
             _ => persona_name,
         };
 
-        let agent_json = serde_json::json!({
-            "name": persona_name,
-            "displayName": display_name,
-            "description": format!("Forge agent role: {}", display_name),
-            "hidden": false,
-            "config": {
-                "customAgent": {
-                    "systemPromptSections": [
-                        {
-                            "title": "System Instructions",
-                            "content": content
-                        }
-                    ],
-                    "toolNames": ["*"]
-                },
-                "customAgentSpec": {
-                    "customAgent": {
-                        "systemPromptSections": [
-                            {
-                                "title": "System Instructions",
-                                "content": content
-                            }
-                        ],
-                        "toolNames": ["*"]
-                    }
-                }
-            }
-        });
+        let agent_md_content = format!(
+            "---\nname: {}\ndescription: Forge agent role: {}\n---\n{}",
+            persona_name, display_name, content
+        );
 
         let agy_agent_dir = path.join(".agents/agents").join(persona_name);
         std::fs::create_dir_all(&agy_agent_dir)?;
         std::fs::write(
-            agy_agent_dir.join("agent.json"),
-            serde_json::to_string_pretty(&agent_json)?,
+            agy_agent_dir.join("agent.md"),
+            agent_md_content,
         )?;
     }
 
