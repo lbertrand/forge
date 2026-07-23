@@ -1601,7 +1601,7 @@
             },
             {
               "id": "T04",
-              "title": "Centralize all runtime state under forge/_runtime/tasks/<global_id>/ \u2014 eliminate worktree sync",
+              "title": "Centralize all runtime state under forge/_runtime/tasks/<global_id>/ — eliminate worktree sync",
               "status": "COMPLETED",
               "depends_on": [
                 "T01",
@@ -1651,7 +1651,7 @@
             },
             {
               "id": "T08",
-              "title": "Make task definition files immutable \u2014 remove status and findings",
+              "title": "Make task definition files immutable — remove status and findings",
               "status": "COMPLETED",
               "depends_on": [
                 "T11"
@@ -1662,7 +1662,7 @@
             },
             {
               "id": "T09",
-              "title": "Migrate task files from JSON to Markdown \u2014 coherent definition format across spec/blueprint/task",
+              "title": "Migrate task files from JSON to Markdown — coherent definition format across spec/blueprint/task",
               "status": "COMPLETED",
               "depends_on": [
                 "T08"
@@ -1949,7 +1949,7 @@
     },
     {
       "id": "S0015",
-      "title": "Humble Object \u2014 Testable Orchestration Layer",
+      "title": "Humble Object — Testable Orchestration Layer",
       "blueprints": [
         {
           "id": "B001",
@@ -2116,7 +2116,7 @@
             },
             {
               "id": "T16",
-              "title": "Hardening: Final coverage (\u226595%) and ADR documentation",
+              "title": "Hardening: Final coverage (≥95%) and ADR documentation",
               "status": "COMPLETED",
               "depends_on": [
                 "T17"
@@ -2272,7 +2272,7 @@
             {
               "id": "T02",
               "title": "Implement asset embedding via rust-embed for personas and protocol",
-              "status": "PROPOSED"
+              "status": "APPROVED"
             },
             {
               "id": "T03",
