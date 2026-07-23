@@ -308,7 +308,6 @@ async fn try_process_ready_task<E: AgentExecutor>(ctx: TaskProcessingContext<'_,
         }
     }
 
-
     // Check for logical impossibility in findings.log
     let findings = registry::TaskPulse::read_findings(ctx.paths.cwd, ctx.global_id)?;
     if findings

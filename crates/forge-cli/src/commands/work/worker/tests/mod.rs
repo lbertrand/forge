@@ -227,8 +227,16 @@ pub fn setup_agent_assets(path: &Path) {
     fs::write(agent_dir.join("foreman.md"), "# FOREMAN\nforge/protocol.md").unwrap();
     fs::write(agent_dir.join("analyst.md"), "# ANALYST\nforge/protocol.md").unwrap();
     fs::write(agent_dir.join("auditor.md"), "# AUDITOR\nforge/protocol.md").unwrap();
-    fs::write(agent_dir.join("inspector.md"), "# INSPECTOR\nforge/protocol.md").unwrap();
-    fs::write(agent_dir.join("integrator.md"), "# INTEGRATOR\nforge/protocol.md").unwrap();
+    fs::write(
+        agent_dir.join("inspector.md"),
+        "# INSPECTOR\nforge/protocol.md",
+    )
+    .unwrap();
+    fs::write(
+        agent_dir.join("integrator.md"),
+        "# INTEGRATOR\nforge/protocol.md",
+    )
+    .unwrap();
     fs::write(agent_dir.join("planner.md"), "# PLANNER\nforge/protocol.md").unwrap();
 }
 

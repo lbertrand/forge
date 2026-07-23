@@ -121,10 +121,7 @@ impl<'a> SpawnConfig<'a> {
         }
 
         if let Some(extra) = self.extra_instruction {
-            format!(
-                "ADDITIONAL INSTRUCTION: {}\n\n{}",
-                extra, context_content
-            )
+            format!("ADDITIONAL INSTRUCTION: {}\n\n{}", extra, context_content)
         } else {
             context_content
         }

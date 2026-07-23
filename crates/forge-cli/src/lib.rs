@@ -138,7 +138,7 @@ mod tests {
         // Setup minimal registry
         let reg_dir = path.join("forge/registry");
         fs::create_dir_all(&reg_dir).unwrap();
-        let manifest = r#"{"project":"Test","version":"1","specifications":[]}"#;
+        let manifest = r#"{"project":"Test","version":"1.0.0","specifications":[]}"#;
         fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
 
         let args = vec!["forge", "status"];
@@ -158,7 +158,7 @@ mod tests {
         // Setup minimal registry
         let reg_dir = path.join("forge/registry");
         fs::create_dir_all(&reg_dir).unwrap();
-        let manifest = r#"{"project":"Test","version":"1","specifications":[]}"#;
+        let manifest = r#"{"project":"Test","version":"1.0.0","specifications":[]}"#;
         fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
 
         let args = vec!["forge", "status"];
@@ -176,7 +176,7 @@ mod tests {
         // Setup minimal registry
         let reg_dir = path.join("forge/registry");
         fs::create_dir_all(&reg_dir).unwrap();
-        let manifest = r#"{"project":"Test","version":"1","specifications":[]}"#;
+        let manifest = r#"{"project":"Test","version":"1.0.0","specifications":[]}"#;
         fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
 
         let mut output = Vec::new();
@@ -210,7 +210,7 @@ mod tests {
         // Setup minimal registry
         let reg_dir = path.join("forge/registry");
         fs::create_dir_all(&reg_dir).unwrap();
-        let manifest = r#"{"project":"Test","version":"1","specifications":[]}"#;
+        let manifest = r#"{"project":"Test","version":"1.0.0","specifications":[]}"#;
         fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
 
         // Mock furnace lock to avoid background process

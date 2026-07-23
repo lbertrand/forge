@@ -19,6 +19,13 @@ pub fn evolve(path: &Path) -> Result<()> {
     Ok(())
 }
 
+pub fn restore_assets(path: &Path) -> Result<()> {
+    override_asset_directories(path)?;
+    sync_core_assets(path)?;
+    update_furnace_mcp_config(path)?;
+    setup_agents_symlink(path)?;
+    Ok(())
+}
 fn override_asset_directories(path: &Path) -> Result<()> {
     // 1. Force update/create agents (Full Override)
     let agent_dir = path.join("forge/assets/agents");
@@ -45,17 +52,12 @@ fn override_asset_directories(path: &Path) -> Result<()> {
             persona_name, display_name, content
         );
 
-        let paths_to_write = vec![
-            path.join(".agents/agents"),
-        ];
+        let paths_to_write = vec![path.join(".agents/agents")];
 
         for agy_agent_dir in paths_to_write {
             let target_dir = agy_agent_dir.join(persona_name);
             std::fs::create_dir_all(&target_dir)?;
-            std::fs::write(
-                target_dir.join("agent.md"),
-                &agent_md_content,
-            )?;
+            std::fs::write(target_dir.join("agent.md"), &agent_md_content)?;
         }
     }
 
