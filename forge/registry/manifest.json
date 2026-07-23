@@ -2277,7 +2277,7 @@
             {
               "id": "T03",
               "title": "Implement offline bootstrap logic for 'forge init' using embedded assets",
-              "status": "IN_PROGRESS"
+              "status": "STUCK"
             },
             {
               "id": "T04",
