@@ -1,3 +1,4 @@
+use crate::assets::AssetExtractor;
 use crate::init::evolution::evolve;
 use anyhow::Result;
 use std::path::Path;
@@ -7,12 +8,16 @@ pub fn bootstrap(path: &Path) -> Result<()> {
         "forge/registry/specifications",
         "forge/assets/agents",
         "forge/assets/templates",
+        "forge/assets/schemas",
         ".agents",
     ];
 
     for dir in dirs {
         std::fs::create_dir_all(path.join(dir))?;
     }
+
+    // 1. Extract all embedded binary assets into target workspace (RE-55)
+    AssetExtractor::extract_all(path)?;
 
     let manifest_json = path.join("forge/registry/manifest.json");
 

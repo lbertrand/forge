@@ -1,6 +1,29 @@
 use anyhow::{Result, anyhow};
-use forge_core::init::{DependencyCheck, bootstrap};
+use forge_core::init::{DependencyCheck, bootstrap, check_dependencies};
 use std::path::{Path, PathBuf};
+
+/// Command struct for initializing a Forge workspace (RE-55)
+pub struct InitCommand {
+    pub check_deps: fn(&Path) -> Vec<DependencyCheck>,
+    pub cwd: PathBuf,
+}
+
+impl InitCommand {
+    pub fn new(cwd: PathBuf) -> Self {
+        Self {
+            check_deps: check_dependencies,
+            cwd,
+        }
+    }
+
+    pub fn with_deps_check(cwd: PathBuf, check_deps: fn(&Path) -> Vec<DependencyCheck>) -> Self {
+        Self { check_deps, cwd }
+    }
+
+    pub async fn run(&self) -> Result<()> {
+        run(self.check_deps, self.cwd.clone()).await
+    }
+}
 
 pub async fn run(check_deps: fn(&Path) -> Vec<DependencyCheck>, cwd: PathBuf) -> Result<()> {
     println!("Initializing Forge in {:?}", cwd);
@@ -52,6 +75,52 @@ mod tests {
             assert!(result.is_ok());
             assert!(path.join("forge/registry/manifest.json").exists());
             assert!(path.join("forge/assets/agents/analyst.md").exists());
+            assert!(path.join("forge/assets/protocol.md").exists());
+            assert!(path.join("forge/assets/schemas/manifest.json").exists());
+        }
+
+        #[tokio::test]
+        async fn should_succeed_via_init_command_struct_in_empty_directory() {
+            let temp_dir = tempdir().unwrap();
+            let path = temp_dir.path().to_path_buf();
+
+            let cmd = InitCommand::with_deps_check(path.clone(), mock_check_success);
+            let result = cmd.run().await;
+            assert!(result.is_ok());
+            assert!(path.join("forge/registry/manifest.json").exists());
+            assert!(path.join("forge/assets/protocol.md").exists());
+            assert!(path.join("forge/assets/agents/smith.md").exists());
+        }
+
+        #[tokio::test]
+        async fn should_bootstrap_offline_standalone_workspace_using_embedded_assets() {
+            // BDD Scenario: Offline Bootstrap Logic (RE-55)
+            // GIVEN a standalone binary in an empty directory
+            // WHEN executing `forge init`
+            // THEN the `forge/` directory structure, including `protocol.md` and `assets/`,
+            // SHALL be correctly populated from internal binary data.
+            let temp_dir = tempdir().unwrap();
+            let path = temp_dir.path().to_path_buf();
+
+            let cmd = InitCommand::with_deps_check(path.clone(), mock_check_success);
+            let result = cmd.run().await;
+            assert!(result.is_ok());
+
+            // Verify registry structure
+            assert!(path.join("forge/registry/manifest.json").exists());
+            assert!(path.join("forge/registry/specifications").is_dir());
+
+            // Verify embedded core assets populated
+            assert!(path.join("forge/assets/protocol.md").exists());
+            assert!(path.join("forge/assets/facility.md").exists());
+            assert!(path.join("forge/assets/agents/analyst.md").exists());
+            assert!(path.join("forge/assets/agents/smith.md").exists());
+            assert!(path.join("forge/assets/agents/foreman.md").exists());
+            assert!(path.join("forge/assets/schemas/manifest.json").exists());
+            assert!(
+                path.join("forge/assets/templates/vision.md.template")
+                    .exists()
+            );
         }
 
         #[tokio::test]
