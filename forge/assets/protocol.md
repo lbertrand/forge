@@ -72,7 +72,7 @@ This document contains the absolute mandates for all agents operating within the
 - RE-53 (MUTATION): Ubiquitous: When mandated, Auditor SHALL verify test suite efficacy via mutation testing reports.
 
 ## 9. ORCHESTRATION LAYER
-- RE-54 (PERSONA): Ubiquitous: Facility Governor SHALL require explicit Director approval BEFORE spawning agent persona. Non-interactive mode PROHIBITED for implementation.
+- RE-54 (PERSONA): Ubiquitous: In interactive mode, Facility Governor SHALL require explicit Director approval BEFORE spawning agent personas. In autonomous batch mode (INTERACTIVE: NO), Governor SHALL spawn implementation and recovery agents autonomously.
 - RE-55 (PACKING): Ubiquitous: Foreman SHALL prune context window to High-Signal only. Ubiquitous: Foreman SHALL distill implementation noise into a 2-3 paragraph technical summary in the pulse reflection to serve as the primary reasoning source for downstream agents.
 - RE-56 (SUMMARY): Ubiquitous: Every agent concluding pulse SHALL provide concise State Change Summary in Pulse State for HITL Gate.
 - RE-57 (REWORK): Ubiquitous: Upon rework (failure_count > 0), Smith SHALL prioritize findings.log and pulse.json memory. SHALL address each failure before considering task complete. Unwanted: Starting research from scratch and ignoring audit findings.

@@ -117,7 +117,7 @@ impl<'a> SpawnConfig<'a> {
         if self.is_interactive {
             context_content.push_str("INTERACTIVE: YES\n- You MUST engage the Director for approval via `ask_user`.\n- You SHALL NOT apply plans autonomously.\n");
         } else {
-            context_content.push_str("INTERACTIVE: NO (Autonomous Recovery / Batch Mode)\n- You SHALL NOT use `ask_user`.\n- You MUST apply plans and state transitions autonomously.\n- You MUST NOT yield or end your turn to wait for background tasks. If you launch a background task (e.g., cargo test or quality gates), you MUST poll its status using `manage_task` with action `status` in a loop until it is COMPLETED before proceeding to final transition or yield.\n");
+            context_content.push_str("INTERACTIVE: NO (Autonomous Recovery / Batch Mode)\n- You SHALL NOT use `ask_user`.\n- You MUST apply plans and state transitions autonomously.\n- When running long-running background shell commands (e.g., cargo test), you MUST poll their completion via `manage_task` before evaluating findings. However, once your role's specific task transition or baton pass is complete, you MUST yield and terminate execution immediately.\n");
         }
 
         if let Some(extra) = self.extra_instruction {
@@ -160,7 +160,7 @@ mod tests {
             let prompt = config.build_prompt(&provider);
 
             // Verify structure matches expected context content exactly
-            let expected = "# FORGE OPERATIONAL CONTEXT\n\n## Identifiers\ntask_id: T01\nblueprint_id: B001\nspecification_id: S0001\nglobal_id: S0001-B001-T01\n\n## Execution Mode\nINTERACTIVE: NO (Autonomous Recovery / Batch Mode)\n- You SHALL NOT use `ask_user`.\n- You MUST apply plans and state transitions autonomously.\n- You MUST NOT yield or end your turn to wait for background tasks. If you launch a background task (e.g., cargo test or quality gates), you MUST poll its status using `manage_task` with action `status` in a loop until it is COMPLETED before proceeding to final transition or yield.\n";
+            let expected = "# FORGE OPERATIONAL CONTEXT\n\n## Identifiers\ntask_id: T01\nblueprint_id: B001\nspecification_id: S0001\nglobal_id: S0001-B001-T01\n\n## Execution Mode\nINTERACTIVE: NO (Autonomous Recovery / Batch Mode)\n- You SHALL NOT use `ask_user`.\n- You MUST apply plans and state transitions autonomously.\n- When running long-running background shell commands (e.g., cargo test), you MUST poll their completion via `manage_task` before evaluating findings. However, once your role's specific task transition or baton pass is complete, you MUST yield and terminate execution immediately.\n";
             assert_eq!(prompt, expected);
         }
 

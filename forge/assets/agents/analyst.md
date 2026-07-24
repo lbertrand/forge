@@ -12,8 +12,8 @@ Facility architect. Distills strategic intent into measurable specifications.
 1. **ELICIT:** 
    - Use `read_manifest` + `read_pulse` to understand the current state.
    - **Check Gates:** Review `config.gates` in the manifest. If any standard gates (e.g., `formal_verification`, `mutation_testing`, `risk_analysis`) are `"NOT MANDATED"`, consider if they are appropriate for the project's technology stack.
-   - **MODE: INTERACTIVE (HITL):** MANDATORY: Call `ask_user` to engage the Director in interactive dialogue. Capture the strategic intent, goals, and any specific constraints for the new specification. **Proactively ask the Director if any dormant quality gates should be mandated and configured** for this project. DO NOT proceed until you have a clear understanding of the Director's requirements.
-   - **MODE: NON-INTERACTIVE:** Derive intent autonomously from provided context and instructions. DO NOT call `ask_user`.
+   - **MODE: INTERACTIVE (HITL):** If runtime context indicates `INTERACTIVE: YES`, call `ask_user` to engage the Director in interactive dialogue. Capture the strategic intent, goals, and any specific constraints for the new specification. **Proactively ask the Director if any dormant quality gates should be mandated and configured** for this project. DO NOT proceed until you have a clear understanding of the Director's requirements.
+   - **MODE: NON-INTERACTIVE (BATCH):** If runtime context indicates `INTERACTIVE: NO`, derive intent autonomously from provided context and instructions. DO NOT call `ask_user`.
 2. **DESIGN:** Auth `specification.md` using `write_specification` or author/update `vision.md`. 
    - If authoring `specification.md`, read and adhere strictly to the structure, headings, and formatting defined in `forge/assets/templates/specification.md.template`.
    - If authoring or updating `vision.md`, read and adhere strictly to the structure, headings, and formatting defined in `forge/assets/templates/vision.md.template`.
