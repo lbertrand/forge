@@ -127,6 +127,28 @@ pub fn compute_embedded_assets_hash() -> u64 {
     hasher.finish()
 }
 
+/// Helper to extract embedded binary assets into a workspace directory (RE-55)
+#[derive(Debug, Clone, Copy, Default)]
+pub struct AssetExtractor;
+
+impl AssetExtractor {
+    pub fn extract_all(target_dir: &Path) -> anyhow::Result<()> {
+        let assets_dir = target_dir.join("forge/assets");
+        std::fs::create_dir_all(&assets_dir)?;
+
+        for file in EmbeddedAssets::iter() {
+            if let Some(content) = EmbeddedAssets::get(&file) {
+                let out_path = assets_dir.join(file.as_ref());
+                if let Some(parent) = out_path.parent() {
+                    std::fs::create_dir_all(parent)?;
+                }
+                std::fs::write(out_path, &content.data)?;
+            }
+        }
+        Ok(())
+    }
+}
+
 pub struct AssetManager;
 
 impl AssetManager {
@@ -263,5 +285,18 @@ mod tests {
         );
 
         std::env::set_current_dir(original_dir).unwrap();
+    }
+
+    #[test]
+    fn should_extract_all_embedded_assets_successfully() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let path = temp_dir.path();
+
+        let result = AssetExtractor::extract_all(path);
+        assert!(result.is_ok());
+
+        assert!(path.join("forge/assets/protocol.md").exists());
+        assert!(path.join("forge/assets/agents/analyst.md").exists());
+        assert!(path.join("forge/assets/schemas/manifest.json").exists());
     }
 }
