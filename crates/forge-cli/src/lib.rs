@@ -19,7 +19,10 @@ where
     I: IntoIterator<Item = T>,
     T: Into<std::ffi::OsString> + Clone,
 {
-    let cli = <crate::cli::Cli as clap::Parser>::try_parse_from(args)?;
+    let cli = match <crate::cli::Cli as clap::Parser>::try_parse_from(args) {
+        Ok(cli) => cli,
+        Err(err) => err.exit(),
+    };
     app::run_internal(cli, forge_core::init::check_dependencies, cwd).await
 }
 
@@ -29,7 +32,10 @@ where
     T: Into<std::ffi::OsString> + Clone,
     W: std::io::Write + Send,
 {
-    let cli = <crate::cli::Cli as clap::Parser>::try_parse_from(args)?;
+    let cli = match <crate::cli::Cli as clap::Parser>::try_parse_from(args) {
+        Ok(cli) => cli,
+        Err(err) => err.exit(),
+    };
     // Note: This still uses the real check_dependencies for simplicity
     app::run_internal(cli, forge_core::init::check_dependencies, cwd).await
 }
