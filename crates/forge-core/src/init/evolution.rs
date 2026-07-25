@@ -123,34 +123,31 @@ fn sync_core_assets(path: &Path) -> Result<()> {
 
 fn update_furnace_mcp_config(path: &Path) -> Result<()> {
     // 4. Update furnace in settings/config for antigravity
-    let furnace_exe = crate::test_utils::get_furnace_bin();
-    if let Some(exe) = furnace_exe {
-        let settings_path = path.join(".agents/mcp_config.json");
-        if let Some(parent) = settings_path.parent() {
-            std::fs::create_dir_all(parent)?;
-        }
-        let mut settings: serde_json::Value = if settings_path.exists() {
-            let content = std::fs::read_to_string(&settings_path)?;
-            serde_json::from_str(&content).unwrap_or_else(|_| serde_json::json!({}))
-        } else {
-            serde_json::json!({})
-        };
-
-        let servers = settings
-            .as_object_mut()
-            .unwrap()
-            .entry("mcpServers")
-            .or_insert(serde_json::json!({}));
-        servers.as_object_mut().unwrap().insert(
-            "furnace".to_string(),
-            serde_json::json!({
-                "command": exe.to_string_lossy(),
-                "args": ["--stdio"]
-            }),
-        );
-
-        std::fs::write(&settings_path, serde_json::to_string_pretty(&settings)?)?;
+    let settings_path = path.join(".agents/mcp_config.json");
+    if let Some(parent) = settings_path.parent() {
+        std::fs::create_dir_all(parent)?;
     }
+    let mut settings: serde_json::Value = if settings_path.exists() {
+        let content = std::fs::read_to_string(&settings_path)?;
+        serde_json::from_str(&content).unwrap_or_else(|_| serde_json::json!({}))
+    } else {
+        serde_json::json!({})
+    };
+
+    let servers = settings
+        .as_object_mut()
+        .unwrap()
+        .entry("mcpServers")
+        .or_insert(serde_json::json!({}));
+    servers.as_object_mut().unwrap().insert(
+        "furnace".to_string(),
+        serde_json::json!({
+            "command": "furnace",
+            "args": ["--stdio"]
+        }),
+    );
+
+    std::fs::write(&settings_path, serde_json::to_string_pretty(&settings)?)?;
     Ok(())
 }
 

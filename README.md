@@ -58,6 +58,22 @@ At the core of the facility lies **The Furnace** (our MCP Server). It powers the
 *   **Antigravity CLI (`agy`)** installed and accessible in your path.
 *   **Rust** environment (for the framework core).
 
+### Building & Installation (v1.0.0 Release)
+Build and install the standalone Forge release binary into your system `PATH`:
+
+```bash
+# Build production release binaries
+cargo build --release
+
+# Install forge and furnace binaries to PATH (~/.cargo/bin)
+cargo install --path crates/forge-cli
+cargo install --path crates/furnace-mcp
+
+# Verify installed release version
+forge --version
+# Output: forge 1.0.0
+```
+
 ### CLI Discovery & Override Priority
 The execution engine dynamically discovers the binary using the following priority logic:
 1.  **`FORGE_AGY_BINARY`**: Environment variable specifying the exact path to the Antigravity binary (e.g. `/path/to/agy`).
