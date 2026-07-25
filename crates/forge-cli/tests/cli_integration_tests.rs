@@ -742,3 +742,160 @@ fn test_binary_static_linkage() {
         }
     }
 }
+
+#[tokio::test]
+async fn test_language_proof_python_pytest_tdd_cycle() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let temp = tempdir().unwrap();
+    let root = temp.path().to_path_buf();
+
+    // 1. Setup Python project with manifest.json defining Python / pytest stack and test gate
+    let reg_dir = root.join("forge/registry");
+    fs::create_dir_all(&reg_dir).unwrap();
+
+    let manifest_json = r#"{
+        "project": "Python Polyglot Proof",
+        "version": "1.0.0",
+        "schema_version": 1,
+        "vision": { "status": "APPROVED" },
+        "production_schedule": ["S0001"],
+        "config": {
+            "stack": {
+                "name": "Python/Pytest",
+                "dependencies": [
+                    {
+                        "name": "python3",
+                        "cmd": "python3",
+                        "args": ["--version"]
+                    }
+                ]
+            },
+            "gates": {
+                "test": {
+                    "command": "python3 -m pytest",
+                    "dependencies": [
+                        {
+                            "name": "pytest",
+                            "cmd": "python3",
+                            "args": ["-m", "pytest", "--version"]
+                        }
+                    ]
+                }
+            }
+        },
+        "specifications": [
+            {
+                "id": "S0001",
+                "title": "Python Feature Spec",
+                "file": "S0001.md",
+                "blueprints": [
+                    {
+                        "id": "B001",
+                        "title": "Python Feature Blueprint",
+                        "tasks": [
+                            {
+                                "id": "T01",
+                                "title": "Implement Math Utility in Python"
+                            }
+                        ]
+                    }
+                ]
+            }
+        ]
+    }"#;
+    fs::write(reg_dir.join("manifest.json"), manifest_json).unwrap();
+
+    let spec_dir = reg_dir.join("specifications/S0001");
+    let bp_dir = spec_dir.join("blueprints/B001");
+    let tasks_dir = bp_dir.join("tasks");
+    fs::create_dir_all(&tasks_dir).unwrap();
+    fs::write(
+        spec_dir.join("specification.md"),
+        "# S0001\nStatus: APPROVED",
+    )
+    .unwrap();
+    fs::write(bp_dir.join("blueprint.md"), "# B001").unwrap();
+    fs::write(reg_dir.join("vision.md"), "# Vision").unwrap();
+
+    let task_md = r#"# T01: Implement Math Utility in Python
+
+## 1. TECHNICAL DISTILLATE (RE-55)
+> **Goal:** Implement add function in python math module.
+> **Primary Types/Traits:** PytestGate, AgnosticOrchestrator.
+> **Key BDD Scenarios:** Polyglot Pulse (Python TDD cycle).
+> **Blast Radius:** math_util.py, test_math_util.py.
+
+## 2. EARS REQUIREMENTS
+- Ubiquitous: The system SHALL prove agnosticism by executing a full TDD pulse on a non-Rust project.
+
+## 3. BDD SCENARIOS
+- GIVEN a Python module WHEN add(1, 2) is called THEN it returns 3.
+"#;
+    fs::write(tasks_dir.join("T01.md"), task_md).unwrap();
+
+    // 2. Verify check_dependencies identifies python3 and pytest
+    let checks = forge_core::init::check_dependencies(&root);
+    assert!(
+        checks.iter().any(|c| c.name == "python3"),
+        "Expected python3 dependency check"
+    );
+    assert!(
+        checks.iter().any(|c| c.name == "pytest"),
+        "Expected pytest dependency check"
+    );
+
+    // 3. TDD Step 1: Write failing Python test
+    let test_file = root.join("test_math_util.py");
+    let initial_test_code = r#"from math_util import add
+
+def test_add():
+    assert add(1, 2) == 3
+"#;
+    fs::write(&test_file, initial_test_code).unwrap();
+
+    let impl_file = root.join("math_util.py");
+    let failing_impl_code = r#"def add(a, b):
+    return a - b
+"#;
+    fs::write(&impl_file, failing_impl_code).unwrap();
+
+    // Run test gate: expect failure
+    let output = std::process::Command::new("python3")
+        .args(["-m", "pytest", test_file.to_str().unwrap()])
+        .env("PYTHONPATH", &root)
+        .env("PYTHONDONTWRITEBYTECODE", "1")
+        .current_dir(&root)
+        .output()
+        .expect("Failed to execute pytest");
+    assert!(
+        !output.status.success(),
+        "Pytest should fail on buggy implementation"
+    );
+
+    // 4. TDD Step 2: Implement fix
+    let passing_impl_code = r#"def add(a, b):
+    return a + b
+"#;
+    fs::write(&impl_file, passing_impl_code).unwrap();
+
+    // Run test gate: expect success
+    let output = std::process::Command::new("python3")
+        .args(["-m", "pytest", test_file.to_str().unwrap()])
+        .env("PYTHONPATH", &root)
+        .env("PYTHONDONTWRITEBYTECODE", "1")
+        .current_dir(&root)
+        .output()
+        .expect("Failed to execute pytest");
+    assert!(
+        output.status.success(),
+        "Pytest should pass on correct implementation. Output: {}",
+        String::from_utf8_lossy(&output.stdout)
+    );
+
+    // 5. Verify status command works seamlessly on Python stack workspace
+    let mut status_output = Vec::new();
+    let res = forge_cli::commands::status::run_with_writer(root.clone(), &mut status_output);
+    assert!(res.is_ok());
+    let status_str = String::from_utf8(status_output).unwrap();
+    assert!(status_str.contains("Python Polyglot Proof"));
+}
