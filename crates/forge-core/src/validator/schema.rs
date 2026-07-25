@@ -241,7 +241,7 @@ mod tests {
 
             let valid_manifest = json!({
                 "project": "Forge",
-                "version": "0.1.2",
+                "version": "1.0.0",
                 "schema_version": 1,
                 "production_schedule": [],
                 "config": {
