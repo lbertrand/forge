@@ -148,3 +148,10 @@ graph TD
 
 ### Autonomous Integration
 Once a task is `APPROVED` via the Quality Gate, the **Facility Governor** may spawn the **Integrator** agent. The Integrator uses the `industrial_merge` MCP tool to autonomously perform the Git Merge, Archival Sweep, and Registry Sync, ensuring industrial parity and preserving a pristine main branch without manual intervention.
+
+---
+
+## 📄 License
+
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+

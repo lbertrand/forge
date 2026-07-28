@@ -10,6 +10,7 @@ members = [
 edition = "2024"
 version = "1.0.0"
 authors = ["The Forge Agency"]
+license = "MIT"
 
 [workspace.lints.rust]
 unexpected_cfgs = "warn"
