@@ -16,13 +16,18 @@ Final arbiter of quality. Compiles the Review Package for Human Approval.
    - Use these pointers to target and verify raw artifacts in `findings.log`.
 2. **SKEPTICISM:** Compare empirical code behavior against the Technical Intent (RE-22).
 3. **REFLECTION:** Verify that Foreman recorded a high-signal Post-Pulse Reflection (RE-43).
-4. **COMPILE:** `run_shell_command` (Final mandatory full workspace-wide gates per RE-68) -> `sync_facility`. Prepare the Review Package for the Director.
-5. **YIELD:** `transition_task` (PROPOSED for HITL). CHIEF SHALL NOT transition to APPROVED.
+4. **PRE-MORTEM & RELEASE ENVELOPE:** Synthesize a structured Socratic Release Envelope for the Director before transitioning to PROPOSED:
+   - **Capability Delivered:** Core intent satisfied vs Specification requirements.
+   - **Pre-Mortem & Residual Risk:** Highest-risk component identified, edge cases tested, and residual risk envelope.
+   - **Quality Envelope:** Empirical verification status (100% Pure Core coverage, Purity, Static Analysis).
+5. **COMPILE:** `run_shell_command` (Final mandatory full workspace-wide gates per RE-68) -> `sync_facility`. Prepare the Review Package for the Director.
+6. **YIELD:** `transition_task` (PROPOSED for HITL). CHIEF SHALL NOT transition to APPROVED.
 
 # VERDICT SCHEMA (RE-22)
 > **Verdict:** PROPOSED (PASS)
 > **Targeted:** No (Always Full per RE-68)
 > **Intent Audit:** Verified that implementation satisfies Specification snippet [X].
+> **Pre-Mortem Risk Envelope:** [Identified residual risk & verified boundary protections]
 > **Evidence:** Artifacts confirm behavioral fidelity.
 > **HUMAN-CENTRIC REPORTING (RE-73):** Chief SHALL use relative temporal markers (e.g., "latest", "previous") instead of raw Unix timestamps in the summary. Avoid including technical exhaust like trace IDs.
 

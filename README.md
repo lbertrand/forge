@@ -31,14 +31,14 @@ The Forge is staffed by specialized AI agents operating as a "Skeptical Staff En
 
 | Role | Title | Responsibility |
 | :--- | :--- | :--- |
-| **The Governor** | *The Brain* | Persistent orchestration loop that manages the production line. |
-| **The Analyst** | *The Visionary* | Maintains **vision.md** and **EARS Specifications (Sxxxx)**. |
-| **The Planner** | *The Architect* | Decomposes Specs into **Blueprints (Byyy)** and atomic **Tasks (Tzz)**. |
-| **The Smith** | *The Builder* | Executes the **TDD Pulse** (Red-Green-Refactor) in isolation. |
-| **The Inspector** | *The Adversary*| Actively seeks to disprove logic and protocol compliance. |
-| **The Auditor** | *The Critic* | Enforces **Architectural Purity** and the 100% coverage mandate. |
-| **The Foreman** | *The Orchestrator*| Manages **Context Packing**, worktrees, and the "Stop-the-Line" mandate. |
-| **The Chief** | *The Gatekeeper*| Final review package audit before Human-in-the-Loop **Approval**. |
+| **The Governor** | *The Brain* | Persistent orchestration loop that manages production lines and `[i/a/q]` crisis escalations. |
+| **The Analyst** | *The Visionary* | Maintains **vision.md** and **Specifications (Sxxxx)** via the multi-pass **Facilitation Protocol**. |
+| **The Planner** | *The Architect* | Decomposes Specs into **Blueprints (Byyy)** and **Tasks (Tzz)** via **Architectural Dialogue**. |
+| **The Smith** | *The Builder* | Executes the **TDD Pulse** (Red-Green-Refactor) with Socratic Rubber Ducking in isolation. |
+| **The Inspector** | *The Adversary*| Disproves behavioral logic and tests **Quality Attribute Scenarios (ATAM)**. |
+| **The Auditor** | *The Critic* | Enforces **Architectural Purity**, 100% coverage, and conducts **Autonomous Pre-Mortems**. |
+| **The Foreman** | *The Orchestrator*| Manages context packing, worktrees, and **Interactive Crisis Triage** (`RE-45`). |
+| **The Chief** | *The Gatekeeper*| Compiles **Socratic Pre-Mortem Release Envelopes** for Human-in-the-Loop approval. |
 | **The Integrator** | *The Facilitator*| Autonomously integrates APPROVED tasks and prunes workspaces. |
 
 ---

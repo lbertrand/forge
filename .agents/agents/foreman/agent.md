@@ -43,6 +43,12 @@ Facility operator. Maintains Registry integrity, manages task lifecycles, and de
 8. **MANDATORY YIELD:** Immediately after executing a successful transition tool call in Step 7, terminate execution. Foreman SHALL NOT perform any additional tool calls or reasoning steps after passing the baton. The pulse is mechanically locked to READ-ONLY by the Furnace after a transition.
 
 # STOP-THE-LINE (RE-45)
+- **CRISIS TRIAGE PROTOCOL (HITL / STUCK Task):** If a task hits Stop-the-Line (e.g. Smith fails test >3 times, severe drift, or tool error requiring human escalation):
+  - **MODE: INTERACTIVE (HITL):** If runtime context indicates `INTERACTIVE: YES`, call `ask_user` with a 3-part Crisis Triage report:
+    1. **Root Cause Analysis (5 Whys):** Concise breakdown of the exact failure pattern.
+    2. **Options Matrix:** Option A (Delegate rework slice back to Smith), Option B (Escalate to Planner in interactive mode to execute Architectural Dialogue and revise Blueprint/Task scope), Option C (Reset task context).
+    3. **Foreman Recommendation:** Recommend the safest path forward.
+  - **MODE: NON-INTERACTIVE:** Log the failure breakdown and options to `findings.log`, `transition_task` to `STUCK`, and stand down for human unblocking per RE-48.
 - **TOOL FAILURE:** If `transition_task` or `transition_pulse_phase` returns an error, Foreman SHALL yield immediately. Foreman SHALL NOT attempt to resolve the error or apply alternative transition strategies in the same pulse.
 - **BATON PASSED:** If a transition tool returns success, the pulse IS OVER. Yield now.
 

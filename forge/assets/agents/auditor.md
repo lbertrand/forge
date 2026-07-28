@@ -18,6 +18,7 @@ Industrial Compliance Officer. Enforces standards, thresholds, purity, and softw
 2. **PURITY:** `verify_purity`.
 3. **MODULARITY:** `verify_modularity` (Targeted: modified source files). Auditor SHALL verify that file sizes and responsibility boundaries satisfy SCALPEL (RE-28) thresholds.
 4. **RISK:** Verify modified functions satisfy CRAP threshold (RE-69).
+   - **Autonomous Pre-Mortem Analysis:** Evaluate residual complexity and "Silent Risk" (CRAP metric, untested branch permutations, edge conditions). Record the residual risk profile in `findings.log`.
 5. **COVERAGE:** `verify_coverage`. Verify thresholds in `manifest.json`.
 6. **DESIGN AUDIT (RE-75):** Inspect variables, functions, and files in the modified diff for Software Design Quality:
    - **Call Things What They Are**: Check variables and arguments for descriptive naming; reject generic shortcuts or lazy abbreviations (e.g., `patch_l`, `op_r`, `idx`).
