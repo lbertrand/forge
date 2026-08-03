@@ -41,7 +41,15 @@
 ### 4.2 Technical Constraints (RE-35)
 - `serde_json`: Primary library for JSON manipulation and Value transformation.
 
-## 5. SUCCESS CRITERIA
+### 4.3 Architectural Rationale
+- Selected Approach: Lazy up-conversion via a chained `MigrationEngine` that intercepts raw JSON at the I/O boundary (`read_registry` for single artifacts, per-line for JSONL streams) and transforms it into the current schema version *before* `serde` deserialization — rather than eagerly rewriting every file on disk at binary startup.
+- Alternatives Considered: Eager migration (rewrite every registry file and log to the latest schema immediately on binary upgrade) — discarded because it would force a blocking, all-or-nothing pass across the whole facility (including append-only JSONL logs) before any command could run, defeating the very "Bootstrap Deadlock" this spec exists to prevent. Versioning Markdown task/blueprint files (`Tzz.md`) — discarded per 4.1, since these are treated as human-readable templates, not structured state.
+- Expected Consequences: Every read of a durable JSON artifact or JSONL entry now pays a small in-memory transformation cost proportional to how many versions behind it is. The codebase must maintain one `SchemaMigration` per version transition indefinitely (an ever-growing, append-only chain). Migrations are strictly unidirectional (P-1) — there is no downgrade path if an older binary must read state written by a newer one.
+
+## 5. TECHNICAL DEVIATIONS
+- N/A
+
+## 6. SUCCESS CRITERIA
 - Binary Drift Recovery: CLI successfully restarts a misaligned Furnace.
 - Lazy Migration: Older manifest/pulse files are successfully read and migrated in-memory without data loss.
 - 100% Line Coverage for `MigrationEngine` in Pure Core.

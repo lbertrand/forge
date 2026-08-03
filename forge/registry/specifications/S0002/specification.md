@@ -60,7 +60,29 @@
 - P-3 (Functional Correspondence): Every EARS requirement in the Specification shall map to at least one test case and its corresponding implementation block.
 - P-4 (Signature Mandate): No task shall transition to REVIEW status without a timestamped and unique verification log from both the Inspector and Auditor.
 
-## 4. SUCCESS CRITERIA (RE-26)
+## 4. BOUNDARIES & CONSTRAINTS
+
+### 4.1 Out-of-Scope (Non-Goals)
+- Non-Goal: CLI command wiring, Registry persistence, and MCP transport mechanics — Reserved for S0001 (Infrastructure Foundation).
+- Non-Goal: Merge/integration execution and Crisis (STUCK/DEAD-LETTER) resolution workflows — Reserved for S0003 (Integration & Crisis Management).
+- Non-Goal: The internal implementation of the agent execution runtime itself (the `gemini` CLI process) — treated as an external black box invoked by the Foreman via `subagent`.
+- Non-Goal: Detailed tool-enforced state machine and role-gated access control mechanics — later formalized in S0012 (Industrial Flow Orchestration).
+
+### 4.2 Technical Constraints (RE-35)
+- `gemini` CLI: external agent execution runtime invoked as a subprocess per pulse; not a Cargo dependency.
+- `cargo test`: primary test runner for the Smith's Red-Green-Refactor pulse.
+- `cargo-llvm-cov`: external coverage tool; reports parsed by the Auditor's `verify_coverage` tool.
+- `cargo-mutants`: external mutation-testing tool (B0002-T12); reports parsed by the Auditor's `verify_mutation` tool — not executed by Forge itself, invoked during the Smith/Auditor pulse and its JSON report handed to the Furnace.
+
+### 4.3 Architectural Rationale
+- Selected Approach: Decentralized swarm of single-responsibility agent personas (Foreman, Smith, Inspector, Auditor, Chief, Planner, Analyst), each spawned as an isolated `subagent` pulse with its own context window; a Facility Governor (B0002-T03) parallelizes independent Foreman instances up to a configurable concurrency limit; a mandatory Chief-owned HITL gate blocks merge until Director approval.
+- Alternatives Considered: A single "do-everything" agent was discarded — it would violate Reviewer Objectivity (P-1: Inspector/Auditor must never see the Smith's conversation history) and remove independent verification. Fully autonomous merge without a HITL gate was discarded — the project mandates explicit Director approval before code reaches main. Strictly sequential single-Foreman execution was superseded by the Facility Governor's parallel model to raise throughput, accepting added resource-isolation requirements (ephemeral ports, isolated DB instances — section 2.6).
+- Expected Consequences: Every role handoff (Foreman -> Smith -> Inspector/Auditor -> Chief) costs a full subprocess pulse, so per-task latency and token cost scale with the number of handoffs. Strict Inspector/Auditor context isolation (P-1) increases the risk of false-positive rework loops, mitigated only by the Adversarial Hallucination edge-case handling. The mandatory mutation-testing gate (B0002-T12) adds significant wall-clock time to every Pure Core implementation pulse.
+
+## 5. TECHNICAL DEVIATIONS
+- N/A
+
+## 6. SUCCESS CRITERIA (RE-26)
 - Protocol Adherence: 100% of tasks processed by the Foreman follow the TDD pulse.
 - Quality Gate Enforcement: 0% of code merged without Inspector/Auditor approval.
 - Review Package Completion: The Chief successfully generates Review Packages for all completed tasks.

@@ -1,5 +1,7 @@
 # B014: JSON SCHEMA & PATCHING ARCHITECTURE (REVISED)
 
+> Note: This blueprint documents a mid-flight architectural revision and intentionally extends beyond the canonical 4-section blueprint template — Section 4 (Task Sequence) and Section 6 (Industrial Quality) are additive, tracking what changed under the revision and a specific exhaustive-testing mandate respectively. Numbering is sequential and complete; this is a deliberate structural deviation, not a defect.
+
 ## 1. OBJECTIVE
 - INTENT: Implement JSON Schema governance and atomic partial update mechanisms for the Forge Registry and Runtime state.
 - GOAL: Establish strict schema enforcement and optimize state propagation via field-level patching while maintaining 95% aggregate coverage across the facility.

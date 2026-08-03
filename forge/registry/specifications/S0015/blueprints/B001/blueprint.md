@@ -55,7 +55,7 @@ To satisfy RE-05 (95% coverage) in orchestration modules containing I/O and asyn
 - **Governor Loop Verification:** GIVEN a mock registry, WHEN the orchestrator runs with `MockExecutor`, THEN multiple task promotions are verified in a single unit test.
 - **In-flight Inconsistency:** GIVEN a consistent registry at start, WHEN a task file disappears during the loop, THEN the orchestrator skips the task gracefully.
 
-## 6. SUCCESS CRITERIA
+## 4. SUCCESS CRITERIA
 - RE-05 Compliance: Effectful shell aggregate coverage ≥95%.
 - Granularity: Refactoring is completed in thin slices (T03-T10, T11-T16).
 - Zero Regressions: Existing integration tests continue to pass with `RealExecutor`.

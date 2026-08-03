@@ -54,6 +54,9 @@
 - **Path B: Custom Field-Level Patching (Deprecated):** Direct field-level updates via dot-notation.
     - *Rationale:* While simpler, it lacks the ability to perform precise array manipulations (e.g., appends) required by the Forge protocol. Still supported for legacy compatibility but RFC 6902 is preferred.
 
+### 4.4 Identifier Format Deviations (RE-49/RE-50)
+- Grandfathered: Blueprint `B014` (matching the parent Specification number rather than restarting at `B001`) predates strict RE-49/RE-50 enforcement. Retroactive renumbering is intentionally out of scope: 150+ commits and 8 archived task logs already reference `S0014-B014`; renaming would sever historical traceability rather than restore it. New blueprints MUST restart numbering at `B001`.
+
 ## 5. SUCCESS CRITERIA
 - JSON Governance: 100% of Registry and Runtime state files adhere to their respective JSON Schemas.
 - Validation Rigor: The facility rejects any state modification that violates the canonical schema.

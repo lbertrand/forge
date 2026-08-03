@@ -724,7 +724,7 @@
             },
             {
               "id": "T13",
-              "title": "(DEPRECATED: Decomposed into T25, T26) Implement Registry Integrity & Self-Healing",
+              "title": "Implement facility_merge_task Furnace Tool",
               "status": "DEPRECATED",
               "depends_on": [
                 "T01"
@@ -732,7 +732,7 @@
             },
             {
               "id": "T14",
-              "title": "Implement Registry Integrity & Self-Healing",
+              "title": "(DEPRECATED: Decomposed into T25, T26) Implement Registry Integrity & Self-Healing",
               "status": "DEPRECATED"
             },
             {
@@ -756,7 +756,7 @@
             },
             {
               "id": "T17",
-              "title": "(DEPRECATED) Eliminate Mutation Survivors in Tool Listing",
+              "title": "(DEPRECATED) Refactor Sub-agent Tests for Determinism",
               "status": "DEPRECATED",
               "depends_on": [
                 "T15"
@@ -764,7 +764,7 @@
             },
             {
               "id": "T18",
-              "title": "(DEPRECATED: Decomposed into T28) Stream Audit Log for Efficiency",
+              "title": "(DEPRECATED) Eliminate Mutation Survivors in Tool Listing",
               "status": "DEPRECATED",
               "depends_on": [
                 "T15"
@@ -772,7 +772,7 @@
             },
             {
               "id": "T19",
-              "title": "(DEPRECATED) Final Compliance Verification for Audit Traceability",
+              "title": "(DEPRECATED: Decomposed into T28) Stream Audit Log for Efficiency",
               "status": "DEPRECATED",
               "depends_on": [
                 "T15"
@@ -780,7 +780,7 @@
             },
             {
               "id": "T20",
-              "title": "(DEPRECATED: Decomposed into T27) Implement Pulse Heartbeat Mechanism",
+              "title": "(DEPRECATED) Final Compliance Verification for Audit Traceability",
               "status": "DEPRECATED",
               "depends_on": [
                 "T17",
@@ -790,7 +790,7 @@
             },
             {
               "id": "T21",
-              "title": "(DEPRECATED) Implement Differential Quality Gates for Fast Feedback",
+              "title": "(DEPRECATED: Decomposed into T27) Implement Pulse Heartbeat Mechanism",
               "status": "DEPRECATED",
               "blocks": [
                 "T22"
@@ -798,7 +798,7 @@
             },
             {
               "id": "T22",
-              "title": "Implement Differential Quality Gates for Fast Feedback",
+              "title": "Update Protocol and Agents for Differential Quality Gates",
               "status": "COMPLETED"
             },
             {
@@ -843,7 +843,7 @@
     },
     {
       "id": "S0004",
-      "title": "Agent Autonomy (The Anvil)",
+      "title": "Agent Orchestration (The Anvil)",
       "blueprints": [
         {
           "id": "B001",
@@ -924,7 +924,7 @@
     },
     {
       "id": "S0005",
-      "title": "Decentralized Governance (Choreography)",
+      "title": "Decentralized Governance (Choreographic Mode)",
       "blueprints": [
         {
           "id": "B001",
@@ -1041,7 +1041,7 @@
     },
     {
       "id": "S0006",
-      "title": "Verified Manufacturing",
+      "title": "Verified Manufacturing Strategy",
       "blueprints": [
         {
           "id": "B001",
@@ -1836,7 +1836,7 @@
     },
     {
       "id": "S0014",
-      "title": "JSON Schema Governance & Patching",
+      "title": "JSON Schema Governance & Partial Patching",
       "blueprints": [
         {
           "id": "B014",
@@ -2290,7 +2290,7 @@
     },
     {
       "id": "S0019",
-      "title": "Autonomous Integration Agent (The Integrator)",
+      "title": "Industrial Merge Centralization & Autonomous Integration",
       "blueprints": [
         {
           "id": "B001",

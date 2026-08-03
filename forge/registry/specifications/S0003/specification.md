@@ -60,6 +60,9 @@
 - Path A: Squash-and-Merge — Discarded: violates traceability mandate (RE-13); granular history required.
 - Path B: Ordered Sequential Merge (Selected) — Rationale: maintains 1:1 mapping between commits and Task IDs.
 
+### 4.4 Identifier Format Deviations (RE-49/RE-50)
+- Grandfathered: Tasks `T05a`, `T06a`, `T06b` predate strict RE-49/RE-50 enforcement and use non-conforming suffixed IDs. Retroactive renumbering is intentionally out of scope: no commits reference these suffixed IDs directly, but renumbering would still require shifting every subsequent task ID and its `depends_on`/`blocks` cross-references for no traceability benefit. New tasks MUST use strict 2-digit `Tzz` IDs.
+
 ## 5. SUCCESS CRITERIA
 - RE-20 Compliance: 100% of tasks are merged according to their defined dependencies.
 - Crisis Resolution: 100% of STUCK or DEAD-LETTER tasks are successfully escalated to the Planning phase.

@@ -31,7 +31,7 @@ Implement tool-layer enforcement of state transitions, role-based access control
 - `forge merge` updated to persist the `COMPLETED` status into `manifest.json` before pulse archival.
 - Automatic release logic: Governor automatically transitions `PENDING` tasks to `READY` in the manifest once all dependencies are `COMPLETED`.
 
-### 2.3 State Machine Definition
+### 2.2 State Machine Definition
 
 **Global Status Transitions (Registry)**
 ```
@@ -64,7 +64,7 @@ REVIEW ──────────[Chief: REWORK]──────→ REWORK
 REWORK_REQUIRED ─[Director: Y]─────────→ IMPLEMENTATION
 ```
 
-### 2.4 SyncTool: Read-Only Registry Audit
+### 2.3 SyncTool: Read-Only Registry Audit
 - Ubiquitous: The `SyncTool` SHALL act as the facility's consistency guard, ensuring the Registry (manifest + pulse) accurately reflects the physical state of the workspace.
 - Ubiquitous: The `SyncTool` SHALL use `WorkspaceManager::find_forge_root_from` to determine the facility root.
 - Ubiquitous: The `SyncTool` SHALL be prohibited from modifying any files; it SHALL report inconsistencies as structured data (`SyncReport`).

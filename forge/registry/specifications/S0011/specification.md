@@ -39,7 +39,32 @@
 - P-2 (Functional Integrity): High-level priority cannot override functional task-level dependencies (`depends_on`).
 - P-3 (Threshold Enforcement): A quality gate result MUST be rejected if it does not meet the manifest-defined threshold.
 
-## 4. SUCCESS CRITERIA
+## 4. BOUNDARIES & CONSTRAINTS
+
+### 4.1 Out-of-Scope (Non-Goals)
+- Non-Goal: Reordering or preempting tasks that are already in progress — prioritization only sorts READY tasks at selection time; running work is never interrupted (B001 §2.1, T02).
+- Non-Goal: Including specifications in DRAFT, PROPOSED, VERIFIED, or COMPLETED status in the `production_schedule` — both the `forge priority` interface (T04) and the Sync Tool's automatic pruning (T06) exclude or remove these statuses.
+- Non-Goal: Storing derived status (IMPLEMENTATION, VERIFIED) in Markdown or Manifest files — status is held exclusively in the Registry/Blueprint manifests under the "Single Truth" model (T13).
+- Non-Goal: Modifying Markdown "Status:" lines via the sync tool (T13).
+- Non-Goal: Verifying environment/dependency requirements for quality gates marked NOT MANDATED during initialization (T09).
+
+### 4.2 Technical Constraints (RE-35)
+- `Manifest` struct (`crates/forge-core/src/registry/manifest.rs`): extended in place with `pub production_schedule: Option<Vec<String>>` (B001 §2.1).
+- Orchestrator (`crates/forge-cli/src/commands/work/orchestrator.rs`): existing module, modified to sort READY tasks by `production_schedule` (B001 §2.1, T02).
+- Status view (`crates/forge-cli/src/commands/status.rs`): existing module, modified for priority-ordered, dashboard-style display (B001 §2.1, T03, T07).
+- New CLI module `crates/forge-cli/src/commands/priority.rs`: interactive reordering interface (B001 §2.1, T04).
+- `llvm-cov`: existing coverage tool consulted by `forge review`; the manifest-defined threshold gate is enforced independently of the tool's own pass/fail result (spec §2.4, T11, T12).
+- External Dependencies: None — no new external crate is introduced for prioritization, dashboarding, or quality-gate enforcement (B001 §2.3).
+
+### 4.3 Architectural Rationale
+- Selected Approach: An ordered `production_schedule: Option<Vec<String>>` list in `manifest.json`, consulted by the Governor at task-selection time to sort READY tasks, with per-task `depends_on` dependencies always taking precedence over spec-level priority (P-1/P-2), and schedule membership auto-pruned by the Sync Tool to specifications in APPROVED or IMPLEMENTATION status (T06).
+- Alternatives Considered: Alphabetical/dependency-based selection (pre-existing default) — not discarded; retained as the fallback behavior when `production_schedule` is absent or empty (spec §2.2; B001 P-2 Stability). No other alternative architectures are documented in the blueprint or task files.
+- Expected Consequences: Projects without a `production_schedule` continue to function unchanged (Zero Regressions, B001 §2.2/§4). Spec-level priority can never violate task-level correctness: `depends_on` ordering always wins over `production_schedule` ordering (P-1/P-2). Directors do not need to manually curate schedule validity — ineligible specifications (DRAFT, PROPOSED, VERIFIED, COMPLETED) are continuously pruned by the Sync Tool (T06). Quality gate thresholds (95% coverage, 500-line modularity limit) become manifest-configurable and are enforced as a distinct rejection condition even when underlying tools (e.g., `llvm-cov`) report success (T12). Authoritative status representation consolidates onto Registry/Blueprint manifests; Markdown files no longer carry or receive status-line updates (T13) — a scope expansion beyond pure prioritization surfaced during implementation.
+
+## 5. TECHNICAL DEVIATIONS
+- N/A
+
+## 6. SUCCESS CRITERIA
 - Targeted Execution: Setting `production_schedule: ["S0011"]` results in only `S0011` tasks being picked up by `forge work`.
 - Transparent Ordering: `forge status` correctly renders specifications in the prioritized order.
 - Threshold Rigor: The facility correctly rejects work that falls below the 95% coverage or 500-line modularity threshold.

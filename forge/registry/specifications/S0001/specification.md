@@ -51,7 +51,37 @@
 - P-3 (Worktree Hermeticity): No file modification outside the assigned workspace path shall be permitted during a task pulse.
 - P-4 (Coverage Integrity): The aggregate line coverage of the src/ directory shall never decrease after an APPROVED merge.
 
-## 4. SUCCESS CRITERIA
+## 4. BOUNDARIES & CONSTRAINTS
+
+### 4.1 Out-of-Scope (Non-Goals)
+- Non-Goal: Agent persona definitions and delegation behavior (Foreman, Smith, Inspector, Auditor, Chief) — Reserved for S0002 (Operational Excellence).
+- Non-Goal: Merge/integration execution and Crisis (STUCK/DEAD-LETTER) escalation workflows — Reserved for S0003 (Integration & Crisis Management).
+- Non-Goal: RFC 6902 partial patching and full JSON Schema governance — S0001 only mandates read-time schema validation (T04a); granular `patch_*` tools and canonical schema distribution are Reserved for S0014.
+- Non-Goal: Distributed or multi-machine facility orchestration (The Furnace and Registry are local-filesystem/single-host only).
+
+### 4.2 Technical Constraints (RE-35)
+- `tokio`: async runtime for CLI and Furnace; required for concurrent worker/heartbeat management.
+- `axum`: HTTP/SSE transport for the Furnace MCP server (B0001-T13).
+- `clap`: CLI argument parsing for the forge binary.
+- `serde` / `serde_json`: canonical Registry JSON serialization.
+- `fs2`: process-level (file) locking for `AtomicTransaction` (B0001-T04c).
+- `git2`: Git worktree management for workspace isolation (B0001-T05, T15).
+- `jsonschema`: Registry schema validation on read (B0001-T04a).
+- `rust-embed`: embeds core Forge Specs, protocol.md, and `.gitignore` as internal binary assets (B0001-T20, T26).
+- `walkdir`: dynamic task discovery by scanning `tasks/` directories (B0001-T11).
+
+### 4.3 Architectural Rationale
+- Selected Approach: Rust multi-crate workspace (`forge-core`, `forge-cli`, `furnace-mcp`) with a background MCP server (The Furnace) exposing tools over stdio/SSE; a two-level `AtomicTransaction` (file lock + in-memory `RwLock`) guards all Registry writes; Git worktrees provide per-task filesystem isolation.
+- Alternatives Considered: A single monolithic crate was discarded — it would break the single-source-of-truth mandate (RE-11) and prevent `forge-core` reuse across both the CLI and the Furnace binary. A database-backed Registry (e.g. SQLite) was discarded in favor of plain JSON — JSON diffs remain human-reviewable in git, whereas a database would break git-native traceability. A separate long-lived microservice/daemon architecture was discarded in favor of an on-demand background process launched by the Smart Launcher — lower operational overhead for a single-facility deployment.
+- Expected Consequences: The JSON+file-lock Registry is a single-writer bottleneck by design (P-2 Registry Atomicity) — acceptable at single-facility scale but not horizontally scalable. Git worktree isolation ties the facility to local filesystem semantics; no support for remote/distributed workspaces. Compile-time embedding via `rust-embed` means spec/protocol updates only reach existing projects through an explicit `forge update` pass (B0001-T27), not automatically.
+
+### 4.4 Identifier Format Deviations (RE-49/RE-50)
+- Grandfathered: Tasks `T04a`, `T04b`, `T04c` predate strict RE-49/RE-50 enforcement and use non-conforming suffixed IDs. Retroactive renumbering is intentionally out of scope: 17 git commits already reference these suffixed IDs directly (e.g. `B0001-T04a`, `B0001-T04b`, `B0001-T04c`), and renumbering would require shifting every subsequent task ID (`T05`-`T31`) and their `depends_on`/`blocks` cross-references without fixing any actual traceability problem. New tasks MUST use strict 2-digit `Tzz` IDs.
+
+## 5. TECHNICAL DEVIATIONS
+- N/A
+
+## 6. SUCCESS CRITERIA
 - Initialization Success: forge init creates a functional Forge environment.
 - Atomic Integrity: Registry updates are proven to be atomic via stress tests.
 - Infrastructure Coverage: 100% line coverage for the infrastructure core (RE-5).

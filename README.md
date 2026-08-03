@@ -98,7 +98,15 @@ forge plan
 
 # 4. Engage the Governor
 forge work
+
+# 5. Monitor the Facility (Registry state, active workers)
+forge status
 ```
+
+### Additional Commands
+* `forge priority`: Interactively reorder the Specification production schedule.
+* `forge furnace start|stop`: Manually manage the MCP Server (The Furnace). Normally auto-managed by `forge work`/`forge vision`/`forge plan` — only needed for advanced/manual server control.
+* `forge update`: Synchronize an existing project with the latest Facility assets.
 
 ---
 
