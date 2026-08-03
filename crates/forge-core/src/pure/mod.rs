@@ -1,7 +1,12 @@
 pub mod audit;
 pub mod ears_parser;
+pub mod error_classification;
 pub mod graph_solver;
+pub mod json_patch;
 pub mod merge_engine;
 #[cfg(test)]
 mod merge_engine_tests;
+pub mod migration;
+pub mod referential_integrity;
 pub mod task_machine;
+pub mod task_markdown;

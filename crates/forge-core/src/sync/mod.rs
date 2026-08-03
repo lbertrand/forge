@@ -10,6 +10,8 @@ use serde::{Deserialize, Serialize};
 use std::fmt;
 use std::path::{Path, PathBuf};
 
+pub use crate::pure::referential_integrity::Inconsistency;
+
 #[derive(Debug, Default, Serialize, Deserialize)]
 pub struct SyncReport {
     pub inconsistencies: Vec<Inconsistency>,
@@ -25,163 +27,6 @@ pub struct BlueprintSyncResult {
 impl SyncReport {
     pub fn is_empty(&self) -> bool {
         self.inconsistencies.is_empty() && self.ears_warnings.is_empty()
-    }
-}
-
-#[derive(Debug, Serialize, Deserialize)]
-pub enum Inconsistency {
-    MissingVision,
-    MissingSpecification {
-        specification_id: String,
-    },
-    CorruptedSpecification {
-        specification_id: String,
-        error: String,
-    },
-    MissingBlueprint {
-        specification_id: String,
-        blueprint_id: String,
-    },
-    CorruptedBlueprint {
-        specification_id: String,
-        blueprint_id: String,
-        error: String,
-    },
-    MissingTask {
-        specification_id: String,
-        blueprint_id: String,
-        task_id: String,
-    },
-    CorruptedTask {
-        specification_id: String,
-        blueprint_id: String,
-        task_id: String,
-        error: String,
-    },
-    CorruptedManifest {
-        error: String,
-    },
-    CorruptedVision {
-        error: String,
-    },
-    UntrackedTask {
-        specification_id: String,
-        blueprint_id: String,
-        task_id: String,
-    },
-    DanglingDependency {
-        task_id: String,
-        dep_id: String,
-    },
-    SelfReference {
-        task_id: String,
-    },
-    DanglingBlock {
-        task_id: String,
-        blocked_id: String,
-    },
-}
-
-impl fmt::Display for Inconsistency {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Inconsistency::MissingVision => write!(
-                f,
-                "MISSING_FILE: Product Vision (vision.md) missing on disk."
-            ),
-            Inconsistency::MissingSpecification { specification_id } => write!(
-                f,
-                "MISSING_FILE: Specification {} design doc missing on disk.",
-                specification_id
-            ),
-            Inconsistency::CorruptedSpecification {
-                specification_id,
-                error,
-            } => write!(
-                f,
-                "CORRUPTED: Specification {} could not be parsed: {}.",
-                specification_id, error
-            ),
-            Inconsistency::MissingBlueprint {
-                specification_id,
-                blueprint_id,
-            } => write!(
-                f,
-                "MISSING_FILE: Blueprint {}/{} design doc missing on disk.",
-                specification_id, blueprint_id
-            ),
-            Inconsistency::CorruptedBlueprint {
-                specification_id,
-                blueprint_id,
-                error,
-            } => write!(
-                f,
-                "CORRUPTED: Blueprint {}/{} could not be parsed: {}.",
-                specification_id, blueprint_id, error
-            ),
-            Inconsistency::MissingTask {
-                specification_id,
-                blueprint_id,
-                task_id,
-            } => write!(
-                f,
-                "MISSING_FILE: Task {}/{}/{} in manifest but missing on disk.",
-                specification_id, blueprint_id, task_id
-            ),
-            Inconsistency::CorruptedTask {
-                specification_id,
-                blueprint_id,
-                task_id,
-                error,
-            } => write!(
-                f,
-                "CORRUPTED: Task {}/{}/{} could not be parsed: {}.",
-                specification_id, blueprint_id, task_id, error
-            ),
-            Inconsistency::CorruptedManifest { error } => {
-                write!(
-                    f,
-                    "CORRUPTED: manifest.json could not be parsed: {}.",
-                    error
-                )
-            }
-            Inconsistency::CorruptedVision { error } => {
-                write!(
-                    f,
-                    "CORRUPTED: Product Vision could not be parsed: {}.",
-                    error
-                )
-            }
-            Inconsistency::UntrackedTask {
-                specification_id,
-                blueprint_id,
-                task_id,
-            } => write!(
-                f,
-                "UNTRACKED: Task {}/{}/{} on disk but missing from manifest ledger.",
-                specification_id, blueprint_id, task_id
-            ),
-            Inconsistency::DanglingDependency { task_id, dep_id } => write!(
-                f,
-                "DANGLING_REFERENCE: Task {} depends on non-existent task {}.",
-                task_id, dep_id
-            ),
-            Inconsistency::SelfReference { task_id } => {
-                write!(
-                    f,
-                    "SELF_REFERENCE: Task {} attempts to block itself.",
-                    task_id
-                )
-            }
-            Inconsistency::DanglingBlock {
-                task_id,
-                blocked_id,
-            } => write!(
-                f,
-                "DANGLING_REFERENCE: Task {} attempts to block non-existent task {}.",
-                task_id, blocked_id
-            ),
-        }
     }
 }
 
@@ -309,53 +154,12 @@ impl SyncTool {
         }
 
         // 2. Cross-Blueprint Referential Integrity Audit
-        for spec in &manifest.specifications {
-            for blueprint in &spec.blueprints {
-                for task_entry in &blueprint.tasks {
-                    let global_id = format!("{}-{}-{}", spec.id, blueprint.id, task_entry.id);
-
-                    if let Some(task) = all_discovered_tasks.get(&global_id) {
-                        // 1. Check dependencies (must be local to the blueprint)
-                        for dep_id in &task.depends_on {
-                            let local_global_id =
-                                format!("{}-{}-{}", spec.id, blueprint.id, dep_id);
-                            let found = !dep_id.contains('-')
-                                && all_discovered_tasks.contains_key(&local_global_id);
-
-                            if !found {
-                                let inc = Inconsistency::DanglingDependency {
-                                    task_id: global_id.clone(),
-                                    dep_id: dep_id.clone(),
-                                };
-                                report.inconsistencies.push(inc);
-                            }
-                        }
-                        // 2. Check blocks (must be local to the blueprint and check for self-reference)
-                        for blocked_id in &task.blocks {
-                            if blocked_id == &task.id || blocked_id == &global_id {
-                                let inc = Inconsistency::SelfReference {
-                                    task_id: global_id.clone(),
-                                };
-                                report.inconsistencies.push(inc);
-                            }
-
-                            let local_global_id =
-                                format!("{}-{}-{}", spec.id, blueprint.id, blocked_id);
-                            let found = !blocked_id.contains('-')
-                                && all_discovered_tasks.contains_key(&local_global_id);
-
-                            if !found {
-                                let inc = Inconsistency::DanglingBlock {
-                                    task_id: global_id.clone(),
-                                    blocked_id: blocked_id.clone(),
-                                };
-                                report.inconsistencies.push(inc);
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        report.inconsistencies.extend(
+            crate::pure::referential_integrity::find_referential_integrity_issues(
+                &manifest,
+                &all_discovered_tasks,
+            ),
+        );
 
         report.ears_warnings = global_val_report.ears_warnings;
 

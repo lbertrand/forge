@@ -8,7 +8,7 @@ pub struct Task {
     pub blueprint: String,
     pub specification: String,
     pub title: String,
-    #[serde(default = "crate::registry::migration::default_schema_version")]
+    #[serde(default = "crate::pure::migration::default_schema_version")]
     pub schema_version: u32,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
@@ -36,7 +36,7 @@ impl Default for Task {
             blueprint: String::new(),
             specification: String::new(),
             title: String::new(),
-            schema_version: crate::registry::migration::CURRENT_SCHEMA_VERSION,
+            schema_version: crate::pure::migration::CURRENT_SCHEMA_VERSION,
             description: None,
             depends_on: Vec::new(),
             blocks: Vec::new(),

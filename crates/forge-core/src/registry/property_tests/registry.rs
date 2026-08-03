@@ -314,7 +314,7 @@ proptest! {
         extra_value in "[a-zA-Z0-9_-]{3,20}",
     ) {
         // Clear fields that are #[serde(skip)] to ensure clean comparison
-        manifest.schema_version = crate::registry::migration::CURRENT_SCHEMA_VERSION;
+        manifest.schema_version = crate::pure::migration::CURRENT_SCHEMA_VERSION;
         for spec in &mut manifest.specifications {
             spec.computed_status = crate::pure::task_machine::SpecificationStatus::default();
             spec._status_ignore = serde_json::Value::Null;

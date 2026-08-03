@@ -8,14 +8,17 @@ def main():
     # Make sure target directory exists
     os.makedirs("target", exist_ok=True)
     
-    # Run cargo mutants on the pure core files.
+    # Run cargo mutants on all Pure Core files (crates/forge-core/src/pure/**).
     # We output to target/mutants.out to make sure we generate output files into the target folder.
     # We restrict tests to the mutated package and use the `pure::` test filter to make it extremely fast.
+    # Test/proof files are excluded from mutation (mirrors the coverage gate's ignore-filename-regex
+    # in forge/registry/manifest.json) since mutating test code itself is not meaningful.
     cmd = [
         "cargo", "mutants",
         "--package", "forge-core",
-        "--file", "**/pure/audit.rs",
-        "--file", "**/pure/merge_engine.rs",
+        "--file", "**/pure/**/*.rs",
+        "--exclude", "**/*tests.rs",
+        "--exclude", "**/*proofs.rs",
         "--output", "target",
         "--test-workspace", "false",
         "--",

@@ -1,8 +1,8 @@
 #[cfg(test)]
 mod tests {
+    use crate::pure::migration::CURRENT_SCHEMA_VERSION;
     use crate::registry::crisis::Crisis;
     use crate::registry::manifest::Manifest;
-    use crate::registry::migration::CURRENT_SCHEMA_VERSION;
     use crate::registry::pulse::{FindingLogEntry, TaskPulse};
     use serde_json::json;
     use std::fs;

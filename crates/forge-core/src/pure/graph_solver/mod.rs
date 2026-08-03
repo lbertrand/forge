@@ -1,4 +1,5 @@
 pub mod engine;
+pub mod merge_ordering;
 pub mod resolver;
 
 pub use self::engine::StatusEngine;

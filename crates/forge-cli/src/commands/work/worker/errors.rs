@@ -1,45 +1,17 @@
-use crate::commands::work::utils::{contains_status_code, timestamp};
+use crate::commands::work::utils::timestamp;
 use crate::commands::work::worker::{AgentExecutor, TaskPulsePaths, WorkerResult};
 use anyhow::Result;
 use forge_core::registry::{self, TaskPulse, TaskStatus};
 
 /// Fatal quota errors that should halt the swarm immediately (RE-45), but not penalize the task.
 fn is_fatal_quota_error(error: &anyhow::Error) -> bool {
-    let msg = error.to_string().to_lowercase();
-    msg.contains("terminalquotaerror")
-        || msg.contains("quota_exhausted")
-        || msg.contains("quota exceeded")
-        || msg.contains("individual quota reached")
-        || msg.contains("resource exhausted")
-        || msg.contains("resource_exhausted")
+    forge_core::pure::error_classification::is_fatal_quota_error(&error.to_string().to_lowercase())
 }
 
 /// Transient errors that should NOT increment failure_count.
 /// These are infrastructure/quota issues, not implementation failures.
 fn is_transient_error(error: &anyhow::Error) -> bool {
-    let msg = error.to_string().to_lowercase();
-    msg.contains("rate limit")
-        || msg.contains("quota")
-        || contains_status_code(&msg, "429")
-        || msg.contains("gaxioserror")
-        || msg.contains("silence timeout")
-        || msg.contains("hard timed out")
-        || msg.contains("service unavailable")
-        || contains_status_code(&msg, "503")
-        || contains_status_code(&msg, "502")
-        || msg.contains("econnreset")
-        || msg.contains("connection reset by peer")
-        || msg.contains("not logged into antigravity")
-        || msg.contains("error getting token source")
-        || msg.contains("failed to get oauth token")
-}
-
-/// Hard failures that should halt the swarm immediately (RE-45).
-fn is_hard_failure(error: &anyhow::Error) -> bool {
-    let _msg = error.to_string().to_lowercase();
-    // Currently all previous hard failures (Auth) have been downgraded to transient
-    // to allow for Ghost Pass recovery and retry-ability.
-    false
+    forge_core::pure::error_classification::is_transient_error(&error.to_string().to_lowercase())
 }
 
 fn handle_ghost_pass(
@@ -344,16 +316,6 @@ pub async fn handle_task_error(
 
     if ghost_pass {
         return handle_ghost_pass(&mut pulse, &paths, agent_name, &error, tx);
-    }
-
-    if is_hard_failure(&error) {
-        let _ = tx.send(format!(
-            "\n[{}] [GOVERNOR] [{}] CRITICAL HARD FAILURE: {}\n[GOVERNOR] [SYSTEM] Halting swarm for human intervention (RE-45).\n",
-            timestamp(),
-            paths.global_id,
-            error
-        ));
-        return Ok(WorkerResult::HardFailure);
     }
 
     let transient = is_transient_error(&error);

@@ -1,4 +1,4 @@
-use crate::registry::migration::get_migration_engine;
+use crate::pure::migration::get_migration_engine;
 use crate::validator::SchemaValidator;
 use crate::workspace::WorkspaceManager;
 use anyhow::Result;
@@ -111,7 +111,7 @@ impl<'a> AtomicTransaction<'a> {
         if let Some(obj) = json_value.as_object_mut() {
             obj.insert(
                 "schema_version".to_string(),
-                serde_json::json!(crate::registry::migration::CURRENT_SCHEMA_VERSION),
+                serde_json::json!(crate::pure::migration::CURRENT_SCHEMA_VERSION),
             );
         }
         data = serde_json::from_value(json_value.clone())?;
@@ -188,7 +188,7 @@ impl<'a> AtomicTransaction<'a> {
                 if let Some(path) = op.get("path").and_then(|p| p.as_str()) {
                     let op_type = op.get("op").and_then(|o| o.as_str()).unwrap_or("");
                     if op_type == "add" || op_type == "replace" {
-                        Self::auto_vivify(&mut data_val, path);
+                        crate::pure::json_patch::auto_vivify(&mut data_val, path);
                     }
                 }
             }
@@ -198,7 +198,7 @@ impl<'a> AtomicTransaction<'a> {
         } else if let Some(obj) = patch.as_object() {
             // Backward compatibility: field-level patch (e.g., {"context.status": "READY"})
             for (path, value) in obj {
-                Self::apply_nested_patch(&mut data_val, path, value.clone())?;
+                crate::pure::json_patch::apply_nested_patch(&mut data_val, path, value.clone())?;
             }
         } else {
             return Err(anyhow::anyhow!(
@@ -210,7 +210,7 @@ impl<'a> AtomicTransaction<'a> {
         if let Some(obj) = data_val.as_object_mut() {
             obj.insert(
                 "schema_version".to_string(),
-                serde_json::json!(crate::registry::migration::CURRENT_SCHEMA_VERSION),
+                serde_json::json!(crate::pure::migration::CURRENT_SCHEMA_VERSION),
             );
         }
 
@@ -237,96 +237,6 @@ impl<'a> AtomicTransaction<'a> {
 
         file.unlock()?;
         Ok(data)
-    }
-
-    fn auto_vivify(data: &mut serde_json::Value, path: &str) {
-        let mut current = data;
-        let parts: Vec<&str> = path.split('/').filter(|s| !s.is_empty()).collect();
-        if parts.is_empty() {
-            return;
-        }
-
-        for i in 0..parts.len() - 1 {
-            let part = parts[i];
-            let next_part = parts[i + 1];
-
-            if current.is_object() {
-                if current.get(part).is_none() {
-                    let is_next_array_index =
-                        next_part == "-" || next_part.parse::<usize>().is_ok();
-                    if is_next_array_index {
-                        current
-                            .as_object_mut()
-                            .unwrap()
-                            .insert(part.to_string(), serde_json::json!([]));
-                    } else {
-                        current
-                            .as_object_mut()
-                            .unwrap()
-                            .insert(part.to_string(), serde_json::json!({}));
-                    }
-                }
-                current = current.get_mut(part).unwrap();
-            } else if current.is_array() {
-                if let Ok(idx) = part.parse::<usize>() {
-                    if let Some(val) = current.get_mut(idx) {
-                        current = val;
-                    } else {
-                        break;
-                    }
-                } else {
-                    break;
-                }
-            } else {
-                break;
-            }
-        }
-    }
-
-    pub fn apply_nested_patch(
-        data: &mut serde_json::Value,
-        path: &str,
-        value: serde_json::Value,
-    ) -> Result<()> {
-        let parts: Vec<&str> = path.split('.').collect();
-        let mut current = data;
-
-        for (i, part) in parts.iter().enumerate() {
-            if i == parts.len() - 1 {
-                // Last component: must be an object where we can insert/replace
-                let obj = current.as_object_mut().ok_or_else(|| {
-                    anyhow::anyhow!("field_not_found: parent of {} is not an object", path)
-                })?;
-
-                // We allow inserting new fields if they don't exist,
-                // because they will be validated against the schema anyway.
-                obj.insert(part.to_string(), value);
-                return Ok(());
-            } else {
-                // Intermediate component: must be an object, create if missing
-                if current.get(*part).is_none() {
-                    current
-                        .as_object_mut()
-                        .ok_or_else(|| {
-                            anyhow::anyhow!(
-                                "field_not_found: intermediate component {} of {} is not an object",
-                                part,
-                                path
-                            )
-                        })?
-                        .insert(part.to_string(), serde_json::json!({}));
-                }
-
-                current = current.get_mut(*part).ok_or_else(|| {
-                    anyhow::anyhow!(
-                        "field_not_found: intermediate component {} of {} not found after creation",
-                        part,
-                        path
-                    )
-                })?;
-            }
-        }
-        Ok(())
     }
 }
 

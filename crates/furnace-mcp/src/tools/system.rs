@@ -148,7 +148,7 @@ fn handle_read_audit_log(
         );
     }
 
-    let engine = forge_core::registry::migration::get_migration_engine();
+    let engine = forge_core::pure::migration::get_migration_engine();
     let content = match std::fs::read_to_string(log_path) {
         Ok(c) => c,
         Err(e) => return crate::tools::tool_error(format!("Failed to read audit log: {}", e)),
@@ -178,7 +178,15 @@ fn handle_read_audit_log(
         };
 
         if filter.matches(&entry) {
-            entries.push(serde_json::to_value(entry).unwrap());
+            match serde_json::to_value(entry) {
+                Ok(v) => entries.push(v),
+                Err(e) => {
+                    return crate::tools::tool_error(format!(
+                        "AuditEntry serialization error: {}",
+                        e
+                    ));
+                }
+            }
         }
     }
 
@@ -246,7 +254,7 @@ fn handle_append_finding(
 
     let entry = forge_core::registry::pulse::FindingLogEntry {
         timestamp_secs,
-        schema_version: forge_core::registry::migration::CURRENT_SCHEMA_VERSION,
+        schema_version: forge_core::pure::migration::CURRENT_SCHEMA_VERSION,
         agent,
         entry_type,
         verdict: arguments["verdict"].as_str().map(|s| s.to_string()),

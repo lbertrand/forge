@@ -131,7 +131,7 @@ proptest! {
         let project_root = temp.path();
 
         let mut crisis = crisis;
-        crisis.schema_version = crate::registry::migration::CURRENT_SCHEMA_VERSION;
+        crisis.schema_version = crate::pure::migration::CURRENT_SCHEMA_VERSION;
 
         let unique_extra_key = format!("extra_{}", extra_key);
         let val = serde_json::Value::String(extra_value.clone());

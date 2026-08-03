@@ -119,7 +119,7 @@ mod tests {
             assert_eq!(findings[0].details, "Legacy finding");
             assert_eq!(
                 findings[0].schema_version,
-                crate::registry::migration::CURRENT_SCHEMA_VERSION
+                crate::pure::migration::CURRENT_SCHEMA_VERSION
             );
         }
     }

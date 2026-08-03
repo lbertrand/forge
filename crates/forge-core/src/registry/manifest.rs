@@ -202,7 +202,7 @@ pub struct VisionEntry {
 pub struct Manifest {
     pub project: String,
     pub version: String,
-    #[serde(default = "crate::registry::migration::default_schema_version")]
+    #[serde(default = "crate::pure::migration::default_schema_version")]
     pub schema_version: u32,
     #[serde(default)]
     pub vision: VisionEntry,
@@ -220,7 +220,7 @@ impl Default for Manifest {
         Self {
             project: String::new(),
             version: String::new(),
-            schema_version: crate::registry::migration::CURRENT_SCHEMA_VERSION,
+            schema_version: crate::pure::migration::CURRENT_SCHEMA_VERSION,
             vision: VisionEntry::default(),
             production_schedule: None,
             config: FacilityConfig::default(),

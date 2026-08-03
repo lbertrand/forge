@@ -348,7 +348,7 @@ mod when_reading_audit_logs {
         assert_eq!(entries[0]["tool"], "legacy_tool");
         assert_eq!(
             entries[0]["schema_version"],
-            forge_core::registry::migration::CURRENT_SCHEMA_VERSION
+            forge_core::pure::migration::CURRENT_SCHEMA_VERSION
         );
     }
 

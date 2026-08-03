@@ -1,7 +1,6 @@
 pub mod blueprint;
 pub mod crisis;
 pub mod manifest;
-pub mod migration;
 pub mod pulse;
 pub mod specification;
 pub mod task;
@@ -17,7 +16,6 @@ pub use self::manifest::{
     RetentionPolicy, SpecificationEntry, StackDependency, TaskEntry, TechnologyStack,
     commit_manifest, patch_manifest, read_manifest, write_manifest,
 };
-pub use self::migration::{MigrationEngine, SchemaMigration};
 pub use self::pulse::{ErrorContext, FindingLogEntry, FindingType, Lease, PulseContext, TaskPulse};
 pub use self::specification::{read_specification, write_specification};
 pub use self::task::{
@@ -25,6 +23,7 @@ pub use self::task::{
     get_task_status_ext, read_task, read_task_definition, read_task_ext, transition_task,
     write_task, write_task_definition,
 };
+pub use crate::pure::migration::{MigrationEngine, SchemaMigration};
 pub use crate::pure::task_machine::{
     AgentRole, BlueprintStatus, ProjectPhase, PulsePhase, TaskStatus,
 };

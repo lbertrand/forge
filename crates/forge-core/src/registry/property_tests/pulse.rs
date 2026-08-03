@@ -99,7 +99,7 @@ proptest! {
         let global_id = "S0001-B001-T01";
 
         let mut pulse = pulse;
-        pulse.schema_version = crate::registry::migration::CURRENT_SCHEMA_VERSION;
+        pulse.schema_version = crate::pure::migration::CURRENT_SCHEMA_VERSION;
 
         let unique_extra_key = format!("extra_{}", extra_key);
         let val = serde_json::Value::String(extra_value.clone());

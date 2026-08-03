@@ -44,7 +44,7 @@ pub struct Lease {
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
 pub struct TaskPulse {
-    #[serde(default = "crate::registry::migration::default_schema_version")]
+    #[serde(default = "crate::pure::migration::default_schema_version")]
     pub schema_version: u32,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub context: Option<PulseContext>,
@@ -55,7 +55,7 @@ pub struct TaskPulse {
 impl Default for TaskPulse {
     fn default() -> Self {
         Self {
-            schema_version: crate::registry::migration::CURRENT_SCHEMA_VERSION,
+            schema_version: crate::pure::migration::CURRENT_SCHEMA_VERSION,
             context: None,
             extra: std::collections::BTreeMap::new(),
         }
@@ -77,7 +77,7 @@ pub enum FindingType {
 pub struct FindingLogEntry {
     #[serde(rename = "ts")]
     pub timestamp_secs: u64,
-    #[serde(default = "crate::registry::migration::default_schema_version")]
+    #[serde(default = "crate::pure::migration::default_schema_version")]
     pub schema_version: u32,
     pub agent: String,
     #[serde(rename = "type")]
@@ -95,7 +95,7 @@ impl Default for FindingLogEntry {
     fn default() -> Self {
         Self {
             timestamp_secs: 0,
-            schema_version: crate::registry::migration::CURRENT_SCHEMA_VERSION,
+            schema_version: crate::pure::migration::CURRENT_SCHEMA_VERSION,
             agent: "UNKNOWN".to_string(),
             entry_type: FindingType::Checkpoint,
             verdict: None,
@@ -116,20 +116,16 @@ impl TaskPulse {
         std::fs::create_dir_all(&pulse_dir)?;
 
         // Ensure schema_version is set to current
-        entry.schema_version = crate::registry::migration::CURRENT_SCHEMA_VERSION;
+        entry.schema_version = crate::pure::migration::CURRENT_SCHEMA_VERSION;
 
         // Truncate massive strings in details and data to prevent log bloat
-        let char_count = entry.details.chars().count();
-        if char_count > 10_000 {
-            let prefix: String = entry.details.chars().take(500).collect();
-            let suffix: String = entry.details.chars().skip(char_count - 500).collect();
-            entry.details = format!(
-                "{} ... [TRUNCATED {} characters] ... {}",
-                prefix,
-                char_count - 1000,
-                suffix
-            );
-        }
+        entry.details = match crate::pure::audit::truncate_json(
+            serde_json::Value::String(entry.details),
+            10_000,
+        ) {
+            serde_json::Value::String(s) => s,
+            _ => unreachable!("truncate_json preserves the String variant"),
+        };
 
         if let Some(data) = entry.data {
             entry.data = Some(crate::pure::audit::truncate_json(data, 10_000));
@@ -162,7 +158,7 @@ impl TaskPulse {
                 let value: serde_json::Value = serde_json::from_str(&content)?;
 
                 // Apply migrations
-                let engine = crate::registry::migration::get_migration_engine();
+                let engine = crate::pure::migration::get_migration_engine();
                 let initial_version = engine.get_version(&value);
                 let migrated_value = engine.migrate(value)?;
                 let final_version = engine.get_version(&migrated_value);
@@ -213,7 +209,7 @@ impl TaskPulse {
         }
 
         let content = std::fs::read_to_string(log_path)?;
-        let engine = crate::registry::migration::get_migration_engine();
+        let engine = crate::pure::migration::get_migration_engine();
 
         let mut entries = Vec::new();
         for line in content.lines() {

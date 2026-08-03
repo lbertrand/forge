@@ -1,5 +1,6 @@
 use super::LogContext;
-use crate::commands::work::utils::{contains_status_code, timestamp};
+use crate::commands::work::utils::timestamp;
+use forge_core::pure::error_classification::contains_status_code;
 
 /// Handles quota exhaustion errors and transitions to error suppression mode.
 pub fn quota_filter(context: &mut LogContext, cleaned_line: &str) -> bool {

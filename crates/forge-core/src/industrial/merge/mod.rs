@@ -3,7 +3,6 @@ pub mod dependencies;
 pub mod discovery;
 pub mod finalization;
 pub mod git_integration;
-pub mod sorting;
 
 use crate::registry::{self, TaskStatus};
 use anyhow::{Result, anyhow};
@@ -123,6 +122,6 @@ impl IndustrialMergeService {
         approved_tasks: &[String],
         all_tasks: &std::collections::HashMap<String, (registry::Task, PathBuf)>,
     ) -> Result<Vec<String>> {
-        self::sorting::sort_approved_tasks(approved_tasks, all_tasks)
+        crate::pure::graph_solver::merge_ordering::sort_approved_tasks(approved_tasks, all_tasks)
     }
 }

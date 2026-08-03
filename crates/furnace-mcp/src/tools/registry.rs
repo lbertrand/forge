@@ -193,10 +193,7 @@ fn handle_read_gates(project_root: &std::path::Path, scope: Option<String>) -> s
     let path = project_root.join("forge/registry/manifest.json");
 
     match forge_core::registry::manifest::read_manifest(&path, scope.as_deref()) {
-        Ok(m) => match serde_json::to_value(&m.config.gates) {
-            Ok(val) => crate::tools::tool_result(serde_json::to_string_pretty(&val).unwrap()),
-            Err(e) => crate::tools::tool_error(format!("Error serializing gates: {}", e)),
-        },
+        Ok(m) => crate::tools::tool_result(&m.config.gates),
         Err(e) => crate::tools::tool_error(format!("Error reading manifest: {}", e)),
     }
 }
@@ -209,13 +206,26 @@ fn handle_read_manifest(
 
     match forge_core::registry::manifest::read_manifest(&path, scope.as_deref()) {
         Ok(m) => {
-            let mut val = serde_json::to_value(&m).unwrap();
+            let mut val = match serde_json::to_value(&m) {
+                Ok(v) => v,
+                Err(e) => {
+                    return crate::tools::tool_error(format!("Error serializing manifest: {}", e));
+                }
+            };
             // Inject computed statuses that are marked as #[serde(skip)]
             if let Some(specs) = val.get_mut("specifications").and_then(|s| s.as_array_mut()) {
                 for (i, spec_entry) in m.specifications.iter().enumerate() {
                     let spec_val = &mut specs[i];
                     spec_val["effective_status"] =
-                        serde_json::to_value(spec_entry.computed_status).unwrap();
+                        match serde_json::to_value(spec_entry.computed_status) {
+                            Ok(v) => v,
+                            Err(e) => {
+                                return crate::tools::tool_error(format!(
+                                    "Error serializing specification status: {}",
+                                    e
+                                ));
+                            }
+                        };
                     if let Some(blueprints) = spec_val
                         .get_mut("blueprints")
                         .and_then(|b| b.as_array_mut())
@@ -223,20 +233,36 @@ fn handle_read_manifest(
                         for (j, bp_entry) in spec_entry.blueprints.iter().enumerate() {
                             let bp_val = &mut blueprints[j];
                             bp_val["effective_status"] =
-                                serde_json::to_value(bp_entry.computed_status).unwrap();
+                                match serde_json::to_value(bp_entry.computed_status) {
+                                    Ok(v) => v,
+                                    Err(e) => {
+                                        return crate::tools::tool_error(format!(
+                                            "Error serializing blueprint status: {}",
+                                            e
+                                        ));
+                                    }
+                                };
                             if let Some(tasks) =
                                 bp_val.get_mut("tasks").and_then(|t| t.as_array_mut())
                             {
                                 for (k, task_entry) in bp_entry.tasks.iter().enumerate() {
                                     tasks[k]["status"] =
-                                        serde_json::to_value(task_entry.computed_status).unwrap();
+                                        match serde_json::to_value(task_entry.computed_status) {
+                                            Ok(v) => v,
+                                            Err(e) => {
+                                                return crate::tools::tool_error(format!(
+                                                    "Error serializing task status: {}",
+                                                    e
+                                                ));
+                                            }
+                                        };
                                 }
                             }
                         }
                     }
                 }
             }
-            crate::tools::tool_result(serde_json::to_string_pretty(&val).unwrap())
+            crate::tools::tool_result(val)
         }
         Err(e) => crate::tools::tool_error(format!("Error reading manifest: {}", e)),
     }

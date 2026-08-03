@@ -1,4 +1,4 @@
-use crate::registry::migration::get_migration_engine;
+use crate::pure::migration::get_migration_engine;
 use crate::transaction::get_thread_lock;
 use crate::validator::SchemaValidator;
 use crate::workspace::WorkspaceManager;

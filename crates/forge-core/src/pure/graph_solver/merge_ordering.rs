@@ -3,6 +3,7 @@ use anyhow::{Result, anyhow};
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 
+/// Topologically sorts approved tasks so that a task's dependencies always merge before it.
 pub fn sort_approved_tasks(
     approved_tasks: &[String],
     all_tasks: &HashMap<String, (Task, PathBuf)>,

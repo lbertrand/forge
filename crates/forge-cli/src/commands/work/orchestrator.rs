@@ -145,10 +145,7 @@ pub async fn run_with_writer_inner<
             }
 
             match result {
-                WorkerResult::UserDeclined
-                | WorkerResult::Shutdown
-                | WorkerResult::Blocked
-                | WorkerResult::HardFailure => {
+                WorkerResult::UserDeclined | WorkerResult::Shutdown | WorkerResult::Blocked => {
                     return Ok(());
                 }
                 WorkerResult::Success | WorkerResult::SoftFailure => continue,

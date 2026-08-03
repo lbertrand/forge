@@ -39,7 +39,7 @@ pub struct VerificationCheck {
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
 pub struct Crisis {
-    #[serde(default = "crate::registry::migration::default_schema_version")]
+    #[serde(default = "crate::pure::migration::default_schema_version")]
     pub schema_version: u32,
     pub gid: String,
     pub status: TaskStatus,
@@ -58,7 +58,7 @@ pub struct Crisis {
 impl Default for Crisis {
     fn default() -> Self {
         Self {
-            schema_version: crate::registry::migration::CURRENT_SCHEMA_VERSION,
+            schema_version: crate::pure::migration::CURRENT_SCHEMA_VERSION,
             gid: String::new(),
             status: TaskStatus::Pending,
             failure_count: 0,
@@ -88,7 +88,7 @@ pub fn read_crisis(project_root: &Path, gid: &str) -> Result<Crisis> {
     let content = std::fs::read_to_string(&json_path)?;
     let value: serde_json::Value = serde_json::from_str(&content)?;
 
-    let engine = crate::registry::migration::get_migration_engine();
+    let engine = crate::pure::migration::get_migration_engine();
     let initial_version = engine.get_version(&value);
     let migrated_value = engine.migrate(value)?;
     let final_version = engine.get_version(&migrated_value);

@@ -14,7 +14,6 @@ use std::path::Path;
 pub enum WorkerResult {
     Success,
     SoftFailure, // Triggered by gate violations (REWORK), allows incremental fix.
-    HardFailure, // Triggered by unrecoverable auth/deadlocks. Halts swarm.
     UserDeclined,
     Shutdown,
     Blocked,

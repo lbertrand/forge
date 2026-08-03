@@ -1,0 +1,84 @@
+/// Returns true if `code` appears in `msg` as a standalone token (not as part of a
+/// larger alphanumeric run, e.g. matching "429" but not "1429" or "4290").
+pub fn contains_status_code(msg: &str, code: &str) -> bool {
+    let mut start = 0;
+    while let Some(idx) = msg[start..].find(code) {
+        let abs_idx = start + idx;
+        let pre_char = if abs_idx > 0 {
+            msg.as_bytes().get(abs_idx - 1).copied()
+        } else {
+            None
+        };
+        let post_char = msg.as_bytes().get(abs_idx + code.len()).copied();
+
+        let pre_is_alphanumeric = pre_char.map(|b| b.is_ascii_alphanumeric()).unwrap_or(false);
+        let post_is_alphanumeric = post_char
+            .map(|b| b.is_ascii_alphanumeric())
+            .unwrap_or(false);
+
+        if !pre_is_alphanumeric && !post_is_alphanumeric {
+            return true;
+        }
+        start = abs_idx + 1;
+    }
+    false
+}
+
+/// Fatal quota errors that should halt the swarm immediately (RE-45), but not penalize the task.
+/// `message` is expected to already be lowercased.
+pub fn is_fatal_quota_error(message: &str) -> bool {
+    message.contains("terminalquotaerror")
+        || message.contains("quota_exhausted")
+        || message.contains("quota exceeded")
+        || message.contains("individual quota reached")
+        || message.contains("resource exhausted")
+        || message.contains("resource_exhausted")
+}
+
+/// Transient errors that should NOT increment failure_count.
+/// These are infrastructure/quota issues, not implementation failures.
+/// `message` is expected to already be lowercased.
+pub fn is_transient_error(message: &str) -> bool {
+    message.contains("rate limit")
+        || message.contains("quota")
+        || contains_status_code(message, "429")
+        || message.contains("gaxioserror")
+        || message.contains("silence timeout")
+        || message.contains("hard timed out")
+        || message.contains("service unavailable")
+        || contains_status_code(message, "503")
+        || contains_status_code(message, "502")
+        || message.contains("econnreset")
+        || message.contains("connection reset by peer")
+        || message.contains("not logged into antigravity")
+        || message.contains("error getting token source")
+        || message.contains("failed to get oauth token")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn should_detect_status_code_as_standalone_token() {
+        assert!(contains_status_code("http 429 too many requests", "429"));
+        assert!(!contains_status_code("error 14290", "429"));
+        assert!(!contains_status_code("error 1429", "429"));
+    }
+
+    #[test]
+    fn should_classify_fatal_quota_errors() {
+        assert!(is_fatal_quota_error("terminalquotaerror: limit reached"));
+        assert!(is_fatal_quota_error("quota_exhausted"));
+        assert!(is_fatal_quota_error("resource exhausted"));
+        assert!(!is_fatal_quota_error("some unrelated error"));
+    }
+
+    #[test]
+    fn should_classify_transient_errors() {
+        assert!(is_transient_error("rate limit exceeded"));
+        assert!(is_transient_error("http 503 service unavailable"));
+        assert!(is_transient_error("econnreset"));
+        assert!(!is_transient_error("some unrelated error"));
+    }
+}
