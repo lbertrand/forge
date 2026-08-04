@@ -48,7 +48,11 @@ pub async fn escalate_dead_letter<W: Write, R: std::io::Read>(
     let workspace_path = cwd.join("forge/_runtime/workspaces").join(&global_id);
     std::fs::create_dir_all(&workspace_path)?;
 
-    let mode_str = if is_interactive { "INTERACTIVE" } else { "AUTONOMOUS" };
+    let mode_str = if is_interactive {
+        "INTERACTIVE"
+    } else {
+        "AUTONOMOUS"
+    };
     let instruction = format!(
         "CRISIS DIALOGUE ({}): Task {} is marked as DEAD-LETTER. Revision of Blueprint {} required.",
         mode_str, task.id, task.blueprint
@@ -126,7 +130,11 @@ pub async fn escalate_stuck_task<W: Write, R: std::io::Read>(
     let workspace_path = cwd.join("forge/_runtime/workspaces").join(&global_id);
     std::fs::create_dir_all(&workspace_path)?;
 
-    let mode_str = if is_interactive { "INTERACTIVE" } else { "AUTONOMOUS" };
+    let mode_str = if is_interactive {
+        "INTERACTIVE"
+    } else {
+        "AUTONOMOUS"
+    };
     let instruction = format!(
         "CRISIS DIALOGUE ({}): Task {} is STUCK due to repeated failures. Execute Crisis Triage Protocol.",
         mode_str, task.id

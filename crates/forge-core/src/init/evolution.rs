@@ -32,33 +32,6 @@ fn override_asset_directories(path: &Path) -> Result<()> {
     std::fs::create_dir_all(&agent_dir)?;
     for (name, content) in AGENTS {
         std::fs::write(agent_dir.join(name), content)?;
-
-        // Also register as custom agent in AGY native directory structure
-        let persona_name = name.strip_suffix(".md").unwrap_or(name);
-        let display_name = match persona_name {
-            "foreman" => "Foreman",
-            "smith" => "Smith",
-            "inspector" => "Inspector",
-            "auditor" => "Auditor",
-            "chief" => "Chief",
-            "analyst" => "Analyst",
-            "integrator" => "Integrator",
-            "planner" => "Planner",
-            _ => persona_name,
-        };
-
-        let agent_md_content = format!(
-            "---\nname: {}\ndescription: Forge agent role: {}\n---\n{}",
-            persona_name, display_name, content
-        );
-
-        let paths_to_write = vec![path.join(".agents/agents")];
-
-        for agy_agent_dir in paths_to_write {
-            let target_dir = agy_agent_dir.join(persona_name);
-            std::fs::create_dir_all(&target_dir)?;
-            std::fs::write(target_dir.join("agent.md"), &agent_md_content)?;
-        }
     }
 
     // 2. Force update/create templates (Full Override)
