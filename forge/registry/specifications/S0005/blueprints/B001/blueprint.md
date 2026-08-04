@@ -1,5 +1,7 @@
 # B001: HITL-Gated Choreography
 
+> Note: The core choreography mechanism (T10-T12) has been deferred pending S0004 (Anvil) — cross-process Blackboard/lease coordination may be unnecessary if tactical roles move to in-process async execution, which would call for a different, simpler concurrency model than the one designed here. T02/T04/T06 are also deferred since they formally depend on T11. The Floor TUI (T13-T14) is deferred for prioritization reasons (low value without concurrent execution to observe), not architecture. T01, T03, and T05 remain valid and untouched — they are not specific to the cross-process execution model. This blueprint will be re-reviewed once S0004's staged rollout (B005) is at least partially proven.
+
 ## 1. OBJECTIVE
 - INTENT: Satisfy S0005 by enabling parallel task execution under Director supervision.
 - GOAL: Decouple agent execution from a singular Governor loop and use the Registry as a shared Blackboard.

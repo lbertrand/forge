@@ -1,5 +1,7 @@
 # B001: ForgeGraph - Relational Discovery
 
+> Note: Most of this blueprint's tasks (T02-T04, T06-T10) have been deferred (marked DEPRECATED) pending T05's architectural evaluation, which itself depends on S0004 (Anvil)'s engine decision — Rig, if selected, ships its own reusable vector-store abstraction (including SQLite/LanceDB backends) that may substantially change this blueprint's design. Only T05 is currently active. The blueprint will be re-authored by the Planner once both decisions land, rather than resuming the deferred tasks as-is.
+
 ## 1. OBJECTIVE
 - INTENT: Satisfy S0013 by implementing a pre-indexed, semantic, and relational map of the codebase.
 - GOAL: Minimize exploration overhead by indexing symbols (Tree-Sitter), generating local embeddings (fastembed-rs), mapping LCOV coverage, and exposing structured symbol queries.

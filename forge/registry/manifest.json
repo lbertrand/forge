@@ -880,42 +880,156 @@
             },
             {
               "id": "T05",
-              "title": "Technical Evaluation: Rig vs Goose vs Zerostack for Anvil Foundation",
-              "status": "READY"
+              "title": "Technical Evaluation: Rig vs Goose vs Zerostack for Anvil Foundation (DEPRECATED: Superseded by B002-T01)",
+              "status": "DEPRECATED"
             },
             {
               "id": "T06",
-              "title": "Implement 'Language Proof' PoC (Thin Slice on Python/Pytest)",
+              "title": "Implement 'Language Proof' PoC (Thin Slice on Python/Pytest) (DEPRECATED: Superseded by B005-T02)",
+              "status": "DEPRECATED",
               "depends_on": [
                 "T05"
               ]
             },
             {
               "id": "T07",
-              "title": "Anvil Engine Selection: Way Forward Memorandum",
+              "title": "Anvil Engine Selection: Way Forward Memorandum (DEPRECATED: Merged into B002-T01)",
+              "status": "DEPRECATED",
               "depends_on": [
                 "T06"
               ]
             },
             {
               "id": "T08",
-              "title": "Selected Engine Integration & Forge Protocol Wrapper",
+              "title": "Selected Engine Integration & Forge Protocol Wrapper (DEPRECATED: Decomposed into B003 and B004)",
+              "status": "DEPRECATED",
               "depends_on": [
                 "T07"
               ]
             },
             {
               "id": "T09",
-              "title": "Implement Unified Audit Log & Stagnation Detection (Native)",
+              "title": "Implement Unified Audit Log & Stagnation Detection (Native) (DEPRECATED: Decomposed into B004-T02, B004-T03)",
+              "status": "DEPRECATED",
               "depends_on": [
                 "T08"
               ]
             },
             {
               "id": "T10",
-              "title": "Migrate CLI Launchers (vision, plan, work, review) to Native Engine",
+              "title": "Migrate CLI Launchers (vision, plan, work, review) to Native Engine (DEPRECATED: Rescoped to tactical roles only per B005; Vision/Plan remain on the Bridge, S0016)",
+              "status": "DEPRECATED",
               "depends_on": [
                 "T09"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "B002",
+          "title": "Anvil Foundation & Decision",
+          "tasks": [
+            {
+              "id": "T01",
+              "title": "Technical Evaluation & Spike: Rig vs Hand-Rolled Fallback — Confirm ADR",
+              "status": "READY"
+            },
+            {
+              "id": "T02",
+              "title": "Implement AnvilClient Trait and Rig-Backed Provider (Text-Only)",
+              "depends_on": [
+                "T01"
+              ]
+            },
+            {
+              "id": "T03",
+              "title": "Implement MockAnvilClient and Fixture-Recording Test Harness",
+              "depends_on": [
+                "T02"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "B003",
+          "title": "Anvil Tool-Calling Loop",
+          "tasks": [
+            {
+              "id": "T01",
+              "title": "Compose Selected Library's MCP Client with the Existing Furnace Server"
+            },
+            {
+              "id": "T02",
+              "title": "Implement Single-Round-Trip Turn Loop (Tool Call Dispatch & Result Feedback)",
+              "depends_on": [
+                "T01"
+              ]
+            },
+            {
+              "id": "T03",
+              "title": "Implement Multi-Turn Conversation State and Termination Condition",
+              "depends_on": [
+                "T02"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "B004",
+          "title": "Anvil Protocol Enforcement & Safety",
+          "tasks": [
+            {
+              "id": "T01",
+              "title": "Verify and Wire Role/Scope Gate Enforcement into the Native Dispatch Path"
+            },
+            {
+              "id": "T02",
+              "title": "Implement Turn-Limit and Stagnation Detection (StagnationError)"
+            },
+            {
+              "id": "T03",
+              "title": "Wire Unified Audit Logging into the Existing audit.log Format"
+            },
+            {
+              "id": "T04",
+              "title": "Harden Credential Handling and Leak-Prevention Tests"
+            }
+          ]
+        },
+        {
+          "id": "B005",
+          "title": "Anvil Staged Rollout",
+          "tasks": [
+            {
+              "id": "T01",
+              "title": "Feature-Flag Rollout to Inspector (Read-Only Role)"
+            },
+            {
+              "id": "T02",
+              "title": "Language Proof PoC via the Fully-Wrapped Native Engine (Python/Pytest)",
+              "depends_on": [
+                "T01"
+              ]
+            },
+            {
+              "id": "T03",
+              "title": "Feature-Flag Rollout to Auditor",
+              "depends_on": [
+                "T02"
+              ]
+            },
+            {
+              "id": "T04",
+              "title": "Feature-Flag Rollout to Smith (Code-Writing Role) with Fallback Preserved",
+              "depends_on": [
+                "T03"
+              ]
+            },
+            {
+              "id": "T05",
+              "title": "Feature-Flag Rollout to Foreman and Chief",
+              "depends_on": [
+                "T04"
               ]
             }
           ]
@@ -940,7 +1054,8 @@
             },
             {
               "id": "T02",
-              "title": "Implement Facility Heartbeat (Idle Polling)",
+              "title": "Implement Facility Heartbeat (Idle Polling) (DEPRECATED: Blocked on T11 (deferred); re-scope on revisit — may only need general Governor autonomy, not the full Choreographer)",
+              "status": "DEPRECATED",
               "depends_on": [
                 "T07",
                 "T11"
@@ -953,7 +1068,8 @@
             },
             {
               "id": "T04",
-              "title": "Implement Priority-Driven Orchestration and Emergency Escalation",
+              "title": "Implement Priority-Driven Orchestration and Emergency Escalation (DEPRECATED: Blocked on T02/T11 (deferred); re-scope on revisit — may only need general Governor autonomy, not the full Choreographer)",
+              "status": "DEPRECATED",
               "depends_on": [
                 "T02",
                 "T11"
@@ -970,7 +1086,8 @@
             },
             {
               "id": "T06",
-              "title": "Implement autonomous Governor activation trigger",
+              "title": "Implement autonomous Governor activation trigger (DEPRECATED: Blocked on T11 (deferred); re-scope on revisit — may only need general Governor autonomy, not the full Choreographer)",
+              "status": "DEPRECATED",
               "depends_on": [
                 "T07",
                 "T11"
@@ -1006,31 +1123,34 @@
             },
             {
               "id": "T10",
-              "title": "Implement AtomicTransaction Lease Storage in Registry JSON",
-              "status": "READY"
+              "title": "Implement AtomicTransaction Lease Storage in Registry JSON (DEPRECATED: Deferred pending S0004 architecture — cross-process leasing may be unnecessary once native async execution lands; re-architect on revisit)",
+              "status": "DEPRECATED"
             },
             {
               "id": "T11",
-              "title": "Implement Choreographer Polling Loop and Lease Acquisition",
+              "title": "Implement Choreographer Polling Loop and Lease Acquisition (DEPRECATED: Deferred pending S0004 architecture — cross-process leasing may be unnecessary once native async execution lands; re-architect on revisit)",
+              "status": "DEPRECATED",
               "depends_on": [
                 "T10"
               ]
             },
             {
               "id": "T12",
-              "title": "Implement Parallel Safety Verification (Race/Ghosting integration tests)",
+              "title": "Implement Parallel Safety Verification (Race/Ghosting integration tests) (DEPRECATED: Deferred pending S0004 architecture — cross-process leasing may be unnecessary once native async execution lands; re-architect on revisit)",
+              "status": "DEPRECATED",
               "depends_on": [
                 "T11"
               ]
             },
             {
               "id": "T13",
-              "title": "Implement TUI Backend (State Streaming Foundation)",
-              "status": "READY"
+              "title": "Implement TUI Backend (State Streaming Foundation) (DEPRECATED: Deferred — low priority without concurrent execution to observe; revisit alongside T10-T12)",
+              "status": "DEPRECATED"
             },
             {
               "id": "T14",
-              "title": "Implement TUI Frontend (ratatui Dashboard)",
+              "title": "Implement TUI Frontend (ratatui Dashboard) (DEPRECATED: Deferred — low priority without concurrent execution to observe; revisit alongside T10-T12)",
+              "status": "DEPRECATED",
               "depends_on": [
                 "T13"
               ]
@@ -1764,7 +1884,8 @@
             },
             {
               "id": "T02",
-              "title": "The Furnace: ForgeGraph MCP Tool Integration",
+              "title": "The Furnace: ForgeGraph MCP Tool Integration (DEPRECATED: Deferred pending S0004 Rig decision — to be re-planned by Planner)",
+              "status": "DEPRECATED",
               "depends_on": [
                 "T07"
               ],
@@ -1774,14 +1895,16 @@
             },
             {
               "id": "T03",
-              "title": "Agent Evolution: ForgeGraph Mandates & Directives",
+              "title": "Agent Evolution: ForgeGraph Mandates & Directives (DEPRECATED: Deferred pending S0004 Rig decision — to be re-planned by Planner)",
+              "status": "DEPRECATED",
               "depends_on": [
                 "T02"
               ]
             },
             {
               "id": "T04",
-              "title": "Coverage Integration: LCOV Ingestion & Symbol Mapping",
+              "title": "Coverage Integration: LCOV Ingestion & Symbol Mapping (DEPRECATED: Duplicate of T09, also deferred pending S0004 Rig decision)",
+              "status": "DEPRECATED",
               "depends_on": [
                 "T07"
               ],
@@ -1799,33 +1922,37 @@
             },
             {
               "id": "T06",
-              "title": "Define Relational Schema and SQLite Storage Layer for ForgeGraph",
-              "status": "READY"
+              "title": "Define Relational Schema and SQLite Storage Layer for ForgeGraph (DEPRECATED: Deferred pending S0004 Rig decision — to be re-planned by Planner)",
+              "status": "DEPRECATED"
             },
             {
               "id": "T07",
-              "title": "Implement Tree-Sitter Ingestion (Rust Baseline)",
+              "title": "Implement Tree-Sitter Ingestion (Rust Baseline) (DEPRECATED: Deferred pending S0004 Rig decision — to be re-planned by Planner)",
+              "status": "DEPRECATED",
               "depends_on": [
                 "T06"
               ]
             },
             {
               "id": "T08",
-              "title": "Integrate fastembed-rs for Semantic Vector Search",
+              "title": "Integrate fastembed-rs for Semantic Vector Search (DEPRECATED: Deferred pending S0004 Rig decision — to be re-planned by Planner)",
+              "status": "DEPRECATED",
               "depends_on": [
                 "T07"
               ]
             },
             {
               "id": "T09",
-              "title": "Implement LCOV Ingestion and Symbol-Mapping Logic",
+              "title": "Implement LCOV Ingestion and Symbol-Mapping Logic (DEPRECATED: Deferred pending S0004 Rig decision — to be re-planned by Planner)",
+              "status": "DEPRECATED",
               "depends_on": [
                 "T07"
               ]
             },
             {
               "id": "T10",
-              "title": "Polyglot Expansion: Add support for Python and TypeScript",
+              "title": "Polyglot Expansion: Add support for Python and TypeScript (DEPRECATED: Deferred pending S0004 Rig decision — to be re-planned by Planner)",
+              "status": "DEPRECATED",
               "depends_on": [
                 "T07"
               ]

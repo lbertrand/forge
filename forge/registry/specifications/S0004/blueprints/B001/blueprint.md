@@ -1,5 +1,7 @@
 # B001: Core Agent Framework & Native Anvil Engine
 
+> Note: This blueprint's scope is now limited to T01-T04 (spawning, delegation protocol, agent-led conflict resolution, and dynamic priority management) — infrastructure independent of which reasoning engine the Anvil ultimately uses. The native Anvil Engine work itself (originally T05-T10 here, now DEPRECATED) has been decomposed into dedicated blueprints B002 (Foundation & Decision), B003 (Tool-Calling Loop), B004 (Protocol Enforcement & Safety), and B005 (Staged Rollout).
+
 ## 1. OBJECTIVE
 - INTENT: Satisfy S0004 by establishing a decentralized agent swarm, evaluating/integrating a Rust-native reasoning engine ("The Anvil"), and migrating CLI launchers.
 - GOAL: Implement centralized spawning, feedback/delegation protocols, and integrate a native Rust agent framework that executes a cross-language TDD pulse successfully.
