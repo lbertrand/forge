@@ -1,1 +1,0 @@
-../forge/assets/facility.md

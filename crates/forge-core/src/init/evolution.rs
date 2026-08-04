@@ -7,7 +7,6 @@ pub fn evolve(path: &Path) -> Result<()> {
     override_asset_directories(path)?;
     sync_core_assets(path)?;
     update_furnace_mcp_config(path)?;
-    setup_agents_symlink(path)?;
 
     // 5. Update Manifest with latest standard fields (non-destructive)
     let manifest_json = path.join("forge/registry/manifest.json");
@@ -23,7 +22,6 @@ pub fn restore_assets(path: &Path) -> Result<()> {
     override_asset_directories(path)?;
     sync_core_assets(path)?;
     update_furnace_mcp_config(path)?;
-    setup_agents_symlink(path)?;
     Ok(())
 }
 fn override_asset_directories(path: &Path) -> Result<()> {
@@ -124,36 +122,6 @@ fn update_furnace_mcp_config(path: &Path) -> Result<()> {
     Ok(())
 }
 
-fn setup_agents_symlink(path: &Path) -> Result<()> {
-    // 4b. Create symlink for .agents/AGENTS.md pointing to forge/assets/facility.md for auto-loading support
-    let forge_md_target = "forge/assets/facility.md";
-
-    // Explicitly clean up root AGENTS.md if it exists
-    let root_agents = path.join("AGENTS.md");
-    if root_agents.exists() || std::fs::symlink_metadata(&root_agents).is_ok() {
-        let _ = std::fs::remove_file(&root_agents);
-    }
-
-    let agy_dir = path.join(".agents");
-    std::fs::create_dir_all(&agy_dir)?;
-
-    let link_path = agy_dir.join("AGENTS.md");
-    if link_path.exists() || std::fs::symlink_metadata(&link_path).is_ok() {
-        let _ = std::fs::remove_file(&link_path);
-    }
-
-    let rel_target = "../forge/assets/facility.md";
-    let symlink_res = symlink(rel_target, &link_path);
-
-    if symlink_res.is_err() {
-        // Fallback to copying content if symlinking is not allowed / supported
-        if let Ok(content) = std::fs::read_to_string(path.join(forge_md_target)) {
-            let _ = std::fs::write(&link_path, content);
-        }
-    }
-    Ok(())
-}
-
 pub fn patch_manifest(path: PathBuf) -> Result<()> {
     if !path.exists() {
         return Ok(());
@@ -246,25 +214,4 @@ pub fn patch_file_block(
     }
 
     Ok(())
-}
-
-#[cfg(test)]
-thread_local! {
-    pub static SYMLINK_FAIL: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
-}
-
-#[cfg(test)]
-fn symlink<P: AsRef<Path>, Q: AsRef<Path>>(original: P, link: Q) -> std::io::Result<()> {
-    if SYMLINK_FAIL.with(|fail_cell| fail_cell.get()) {
-        return Err(std::io::Error::new(
-            std::io::ErrorKind::PermissionDenied,
-            "mocked symlink failure",
-        ));
-    }
-    std::os::unix::fs::symlink(original, link)
-}
-
-#[cfg(not(test))]
-fn symlink<P: AsRef<Path>, Q: AsRef<Path>>(original: P, link: Q) -> std::io::Result<()> {
-    std::os::unix::fs::symlink(original, link)
 }

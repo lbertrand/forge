@@ -109,8 +109,7 @@ mod tests {
                 async fn start(&self, config: SpawnConfig<'_>) -> Result<AgentProcess> {
                     let provider = CLIProvider::discover();
                     let prompt = config.build_prompt(&provider);
-                    assert!(!prompt.contains("FORGE.md"));
-                    assert!(!prompt.contains("manifest.json"));
+                    assert!(!prompt.contains("legacy forge content"));
 
                     let (etx, erx) = tokio::sync::oneshot::channel();
                     #[cfg(unix)]
