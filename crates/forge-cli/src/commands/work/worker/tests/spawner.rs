@@ -18,6 +18,8 @@ fn create_test_config<'a>(path: &'a Path, global_id: &'a str) -> SpawnConfig<'a>
         is_interactive: false,
         extra_instruction: None,
         timeout_minutes: Some(1),
+        model: None,
+        effort: None,
     }
 }
 

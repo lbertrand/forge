@@ -7,6 +7,7 @@ pub mod merge_engine;
 #[cfg(test)]
 mod merge_engine_tests;
 pub mod migration;
+pub mod model_resolution;
 pub mod referential_integrity;
 pub mod task_machine;
 pub mod task_markdown;

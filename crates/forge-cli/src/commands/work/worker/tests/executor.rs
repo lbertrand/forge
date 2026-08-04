@@ -14,6 +14,8 @@ fn create_test_config(path: &Path) -> SpawnConfig<'_> {
         is_interactive: false,
         extra_instruction: None,
         timeout_minutes: None,
+        model: None,
+        effort: None,
     }
 }
 

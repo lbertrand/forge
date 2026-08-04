@@ -90,6 +90,34 @@ impl AgentExecutor for RealExecutor {
             "--add-dir".to_string(),
             config.workspace_path.to_str().unwrap().to_string(),
         ];
+
+        let runtime_dir = config.project_root.join("forge/_runtime");
+        let matrix =
+            forge_core::pure::model_resolution::PersonaMatrix::read_from_file(&runtime_dir);
+
+        let resolved_model = config.model.or_else(|| {
+            matrix
+                .as_ref()
+                .and_then(|m| m.get(config.persona_name))
+                .map(|c| c.model.as_str())
+        });
+
+        let resolved_effort = config.effort.or_else(|| {
+            matrix
+                .as_ref()
+                .and_then(|m| m.get(config.persona_name))
+                .map(|c| c.effort.as_str())
+        });
+
+        if let Some(model) = resolved_model {
+            args.push("--model".to_string());
+            args.push(model.to_string());
+        }
+
+        if let Some(effort) = resolved_effort {
+            args.push("--effort".to_string());
+            args.push(effort.to_string());
+        }
         if config.is_interactive {
             args.push("--prompt-interactive".to_string());
             args.push(config.build_prompt(&provider));

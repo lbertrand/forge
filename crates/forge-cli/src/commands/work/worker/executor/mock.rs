@@ -14,6 +14,8 @@ pub struct OwnedSpawnConfig {
     pub is_interactive: bool,
     pub extra_instruction: Option<String>,
     pub timeout_minutes: Option<u64>,
+    pub model: Option<String>,
+    pub effort: Option<String>,
 }
 
 impl From<SpawnConfig<'_>> for OwnedSpawnConfig {
@@ -29,6 +31,8 @@ impl From<SpawnConfig<'_>> for OwnedSpawnConfig {
             is_interactive: config.is_interactive,
             extra_instruction: config.extra_instruction.map(|s| s.to_string()),
             timeout_minutes: config.timeout_minutes,
+            model: config.model.map(|s| s.to_string()),
+            effort: config.effort.map(|s| s.to_string()),
         }
     }
 }

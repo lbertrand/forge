@@ -8,7 +8,22 @@ struct LockFileGuard {
 
 impl LockFileGuard {
     fn create(path: PathBuf) -> Result<Self> {
-        fs::write(&path, std::process::id().to_string())?;
+        use std::io::Write;
+        let pid = std::process::id().to_string();
+        let mut file = fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&path)
+            .map_err(|e| {
+                if e.kind() == std::io::ErrorKind::AlreadyExists {
+                    anyhow::anyhow!(
+                        "The Furnace lock file was created by another process concurrently."
+                    )
+                } else {
+                    anyhow::Error::from(e)
+                }
+            })?;
+        file.write_all(pid.as_bytes())?;
         Ok(Self { path })
     }
 }
@@ -65,6 +80,7 @@ where
                 "Detected stale lock file from dead process {}. Overwriting...",
                 pid
             );
+            let _ = fs::remove_file(&lock_file_path);
         }
     }
 

@@ -490,6 +490,8 @@ fn create_test_config<'a>(path: &'a Path, gid: &'a str) -> SpawnConfig<'a> {
         is_interactive: false,
         extra_instruction: None,
         timeout_minutes: None,
+        model: None,
+        effort: None,
     }
 }
 

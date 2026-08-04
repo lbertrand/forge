@@ -17,6 +17,8 @@ fn create_test_config(path: &Path, is_interactive: bool) -> SpawnConfig<'_> {
         is_interactive,
         extra_instruction: None,
         timeout_minutes: None,
+        model: None,
+        effort: None,
     }
 }
 
@@ -174,6 +176,41 @@ mod when_executing_with_antigravity {
         assert!(
             antigravity_arguments.contains("--prompt-interactive"),
             "Missing --prompt-interactive"
+        );
+    }
+
+    #[tokio::test]
+    async fn should_pass_model_and_effort_flags_when_configured() {
+        let _guard = SERIAL_TEST.lock().await.unwrap();
+        clean_env();
+
+        let temp_dir = tempdir().unwrap();
+        let project_path = temp_dir.path();
+        setup_mock_cli_provider(project_path, 0);
+        let executor = RealExecutor;
+        let mut config = create_test_config(project_path, false);
+        config.model = Some("gemini-3.6-flash-high");
+        config.effort = Some("high");
+
+        let executed_process = executor
+            .start(config)
+            .await
+            .expect("Failed to start process");
+        let _ = executed_process
+            .exit_status
+            .await
+            .expect("Failed to get exit status");
+
+        let antigravity_arguments = fs::read_to_string(project_path.join("agy_args.log"))
+            .expect("Failed to read agy_args.log");
+
+        assert!(
+            antigravity_arguments.contains("--model gemini-3.6-flash-high"),
+            "Missing --model flag"
+        );
+        assert!(
+            antigravity_arguments.contains("--effort high"),
+            "Missing --effort flag"
         );
     }
 }

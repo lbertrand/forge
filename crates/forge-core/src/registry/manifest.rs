@@ -370,6 +370,7 @@ pub fn read_manifest_ext(
                     schema_version: final_version,
                     agent: "SYSTEM".to_string(),
                     entry_type: FindingType::StateChange,
+                    finding_class: None,
                     verdict: None,
                     details: format!(
                         "Migrated manifest.json from V{} to V{}",

@@ -105,6 +105,7 @@ pub fn read_crisis(project_root: &Path, gid: &str) -> Result<Crisis> {
                 schema_version: final_version,
                 agent: "SYSTEM".to_string(),
                 entry_type: crate::registry::pulse::FindingType::StateChange,
+                finding_class: None,
                 verdict: None,
                 details: format!(
                     "Migrated crisis.json from V{} to V{}",

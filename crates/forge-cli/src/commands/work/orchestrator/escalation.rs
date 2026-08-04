@@ -79,6 +79,8 @@ pub async fn escalate_dead_letter<W: Write, R: std::io::Read>(
             is_interactive,
             extra_instruction: Some(&instruction),
             timeout_minutes: None,
+            model: None,
+            effort: None,
         },
         shutdown_rx,
     )
@@ -161,6 +163,8 @@ pub async fn escalate_stuck_task<W: Write, R: std::io::Read>(
             is_interactive,
             extra_instruction: Some(&instruction),
             timeout_minutes: None,
+            model: None,
+            effort: None,
         },
         shutdown_rx,
     )

@@ -55,6 +55,28 @@ pub fn is_transient_error(message: &str) -> bool {
         || message.contains("failed to get oauth token")
 }
 
+/// Evaluates whether a high rework count (>= 5) should trigger a hard DeadLetter cliff
+/// or convert pure hardening nitpicks into recorded review debt.
+pub fn should_convert_rework_to_debt(findings: &[crate::registry::pulse::FindingLogEntry]) -> bool {
+    use crate::registry::pulse::FindingClass;
+
+    if findings.is_empty() {
+        return false;
+    }
+
+    let has_plan_correctness = findings
+        .iter()
+        .any(|f| f.finding_class == Some(FindingClass::PlanCorrectness));
+
+    if has_plan_correctness {
+        return false; // Cannot convert functional correctness failures to debt
+    }
+
+    findings
+        .iter()
+        .any(|f| f.finding_class == Some(FindingClass::VerificationHardening))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -80,5 +102,30 @@ mod tests {
         assert!(is_transient_error("http 503 service unavailable"));
         assert!(is_transient_error("econnreset"));
         assert!(!is_transient_error("some unrelated error"));
+    }
+
+    #[test]
+    fn should_evaluate_graduated_review_debt() {
+        use crate::registry::pulse::{FindingClass, FindingLogEntry, FindingType};
+
+        let hardening_entry = FindingLogEntry {
+            entry_type: FindingType::Verdict,
+            finding_class: Some(FindingClass::VerificationHardening),
+            ..Default::default()
+        };
+
+        let correctness_entry = FindingLogEntry {
+            entry_type: FindingType::Verdict,
+            finding_class: Some(FindingClass::PlanCorrectness),
+            ..Default::default()
+        };
+
+        assert!(should_convert_rework_to_debt(std::slice::from_ref(
+            &hardening_entry
+        )));
+        assert!(!should_convert_rework_to_debt(&[
+            hardening_entry,
+            correctness_entry
+        ]));
     }
 }

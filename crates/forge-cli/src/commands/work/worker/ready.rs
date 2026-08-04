@@ -287,6 +287,8 @@ async fn try_process_ready_task<E: AgentExecutor>(ctx: TaskProcessingContext<'_,
 
             extra_instruction: extra_instruction.as_deref(),
             timeout_minutes: pulse_timeout,
+            model: None,
+            effort: None,
         },
         ctx.shutdown_rx.clone(),
     )

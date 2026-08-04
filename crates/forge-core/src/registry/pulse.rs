@@ -64,6 +64,13 @@ impl Default for TaskPulse {
 
 impl crate::transaction::RegistryData for TaskPulse {}
 
+#[derive(Debug, Serialize, Deserialize, PartialEq, Eq, Clone, Copy)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum FindingClass {
+    PlanCorrectness,
+    VerificationHardening,
+}
+
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum FindingType {
@@ -83,6 +90,8 @@ pub struct FindingLogEntry {
     #[serde(rename = "type")]
     pub entry_type: FindingType,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub finding_class: Option<FindingClass>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub verdict: Option<String>,
     pub details: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -98,6 +107,7 @@ impl Default for FindingLogEntry {
             schema_version: crate::pure::migration::CURRENT_SCHEMA_VERSION,
             agent: "UNKNOWN".to_string(),
             entry_type: FindingType::Checkpoint,
+            finding_class: None,
             verdict: None,
             details: String::new(),
             data: None,
@@ -175,6 +185,7 @@ impl TaskPulse {
                             schema_version: final_version,
                             agent: "SYSTEM".to_string(),
                             entry_type: FindingType::StateChange,
+                            finding_class: None,
                             verdict: None,
                             details: format!(
                                 "Migrated pulse.json from V{} to V{}",

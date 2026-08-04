@@ -252,11 +252,22 @@ fn handle_append_finding(
         .unwrap_or_default()
         .as_secs();
 
+    let finding_class = match arguments["finding_class"].as_str() {
+        Some("PLAN_CORRECTNESS") => {
+            Some(forge_core::registry::pulse::FindingClass::PlanCorrectness)
+        }
+        Some("VERIFICATION_HARDENING") => {
+            Some(forge_core::registry::pulse::FindingClass::VerificationHardening)
+        }
+        _ => None,
+    };
+
     let entry = forge_core::registry::pulse::FindingLogEntry {
         timestamp_secs,
         schema_version: forge_core::pure::migration::CURRENT_SCHEMA_VERSION,
         agent,
         entry_type,
+        finding_class,
         verdict: arguments["verdict"].as_str().map(|s| s.to_string()),
         details: details.to_string(),
         data: arguments["data"].as_object().map(|o| serde_json::json!(o)),

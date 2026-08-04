@@ -85,6 +85,8 @@ pub async fn process_approved_task_inner<R: std::io::Read>(
             is_interactive: false,
             extra_instruction: None,
             timeout_minutes: Some(30), // Integration can take time (global tests)
+            model: None,
+            effort: None,
         },
         shutdown_rx.clone(),
     )

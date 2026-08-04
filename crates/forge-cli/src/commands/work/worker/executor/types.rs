@@ -87,6 +87,8 @@ pub struct SpawnConfig<'a> {
     pub is_interactive: bool,
     pub extra_instruction: Option<&'a str>,
     pub timeout_minutes: Option<u64>,
+    pub model: Option<&'a str>,
+    pub effort: Option<&'a str>,
 }
 
 impl<'a> SpawnConfig<'a> {
@@ -202,6 +204,8 @@ mod tests {
                 is_interactive: false,
                 extra_instruction: None,
                 timeout_minutes: None,
+                model: None,
+                effort: None,
             }
         }
 

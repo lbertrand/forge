@@ -312,6 +312,8 @@ pub(crate) async fn try_process_review_task<E: AgentExecutor>(
 
             extra_instruction: None,
             timeout_minutes: Some(120),
+            model: None,
+            effort: None,
         },
         ctx.shutdown_rx.clone(),
     )
@@ -387,29 +389,54 @@ pub(crate) async fn check_escalation<E: AgentExecutor>(
         return Ok(true);
     }
 
-    // 2. DEAD-LETTER: Check for excessive rework (rework_count >= 5)
+    // 2. DEAD-LETTER or REVIEW-DEBT: Check for excessive rework (rework_count >= 5)
     if let Some(context) = updated_pulse
         .context
         .as_ref()
         .filter(|c| c.rework_count >= 5)
     {
-        let _ = ctx.tx.send(format!(
-            "[{}] [GOVERNOR] [{}] Rework count reached {}. Escalating to DEAD-LETTER.",
-            timestamp(),
-            ctx.paths.global_id,
-            context.rework_count
-        ));
+        let findings = registry::TaskPulse::read_findings(ctx.paths.cwd, ctx.global_id)?;
+        if forge_core::pure::error_classification::should_convert_rework_to_debt(&findings) {
+            let _ = ctx.tx.send(format!(
+                "[{}] [GOVERNOR] [{}] Rework count reached {}, but findings are pure hardening nitpicks. Converting to RECORDED REVIEW DEBT.",
+                timestamp(),
+                ctx.paths.global_id,
+                context.rework_count
+            ));
+            let _ = registry::TaskPulse::append_finding(
+                ctx.paths.cwd,
+                ctx.global_id,
+                registry::pulse::FindingLogEntry {
+                    timestamp_secs: crate::commands::work::utils::timestamp_secs(),
+                    schema_version: forge_core::pure::migration::CURRENT_SCHEMA_VERSION,
+                    agent: "GOVERNOR".to_string(),
+                    entry_type: registry::pulse::FindingType::Checkpoint,
+                    finding_class: Some(registry::pulse::FindingClass::VerificationHardening),
+                    verdict: Some("REVIEW_DEBT_RECORDED".to_string()),
+                    details: "Graduated review debt conversion: task completed with recorded hardening debt.".to_string(),
+                    data: None,
+                    extra: std::collections::BTreeMap::new(),
+                },
+            );
+        } else {
+            let _ = ctx.tx.send(format!(
+                "[{}] [GOVERNOR] [{}] Rework count reached {}. Escalating to DEAD-LETTER.",
+                timestamp(),
+                ctx.paths.global_id,
+                context.rework_count
+            ));
 
-        registry::transition_task(
-            ctx.paths.task_path,
-            updated_task.status,
-            TaskStatus::DeadLetter,
-            Some(AgentRole::Governor),
-            Some(ctx.global_id),
-            None,
-        )?;
+            registry::transition_task(
+                ctx.paths.task_path,
+                updated_task.status,
+                TaskStatus::DeadLetter,
+                Some(AgentRole::Governor),
+                Some(ctx.global_id),
+                None,
+            )?;
 
-        return Ok(true);
+            return Ok(true);
+        }
     }
 
     // 3. STUCK: Check for persistent protocol violations (failure_count >= 3)
@@ -444,6 +471,8 @@ pub(crate) async fn check_escalation<E: AgentExecutor>(
                 is_interactive: false,
                 extra_instruction: Some(&instruction),
                 timeout_minutes: None,
+                model: None,
+                effort: None,
             },
             ctx.shutdown_rx.clone(),
         )

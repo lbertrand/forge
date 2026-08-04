@@ -302,6 +302,8 @@ mod when_running_in_interactive_mode {
             is_interactive: true,
             extra_instruction: None,
             timeout_minutes: Some(1),
+            model: None,
+            effort: None,
         }
     }
 

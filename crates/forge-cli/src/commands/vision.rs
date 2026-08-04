@@ -31,6 +31,8 @@ pub async fn run_with_executor(
         is_interactive: true,
         extra_instruction: None,
         timeout_minutes: None,
+        model: None,
+        effort: None,
     };
 
     spawn_agent(executor, config, shutdown_rx).await

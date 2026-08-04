@@ -35,6 +35,74 @@ pub fn run_with_writer<W: std::io::Write>(cwd: PathBuf, writer: &mut W) -> Resul
         manifest.version
     )?;
 
+    let runtime_dir = root.join("forge/_runtime");
+    let matrix = if let Some(m) =
+        forge_core::pure::model_resolution::PersonaMatrix::read_from_file(&runtime_dir)
+    {
+        m
+    } else {
+        let provider = crate::commands::work::worker::executor::CLIProvider::discover();
+        let generated_matrix = if let Ok(output) = std::process::Command::new(provider.bin_path())
+            .arg("models")
+            .output()
+        {
+            let output_str = String::from_utf8_lossy(&output.stdout);
+            let prompt =
+                forge_core::pure::model_resolution::build_classification_prompt(&output_str);
+            if let Ok(res) = std::process::Command::new(provider.bin_path())
+                .arg("--log-file")
+                .arg("/dev/stderr")
+                .arg("--dangerously-skip-permissions")
+                .arg("--print")
+                .arg(&prompt)
+                .output()
+            {
+                let stdout_str = String::from_utf8_lossy(&res.stdout);
+                forge_core::pure::model_resolution::parse_ai_matrix_json(&stdout_str)
+                    .unwrap_or_default()
+            } else {
+                forge_core::pure::model_resolution::PersonaMatrix::default()
+            }
+        } else {
+            forge_core::pure::model_resolution::PersonaMatrix::default()
+        };
+
+        if !generated_matrix.assignments.is_empty() {
+            let _ = generated_matrix.write_to_file(&runtime_dir);
+        }
+        generated_matrix
+    };
+
+    if !matrix.assignments.is_empty() {
+        writeln!(writer, "{}", style("Persona Model Matrix:").bold().cyan())?;
+        for (persona, cfg) in &matrix.assignments {
+            let pairing_label =
+                if (persona == "inspector" || persona == "auditor" || persona == "chief")
+                    && matrix.adversarial_pairing_active
+                {
+                    format!(" {}", style("[Adversarial: Active]").green().dim())
+                } else {
+                    "".to_string()
+                };
+            writeln!(
+                writer,
+                "  • {:<11} -> {:<25} (effort: {:<6}){}",
+                style(persona).white().bold(),
+                style(&cfg.model).yellow(),
+                style(&cfg.effort).cyan(),
+                pairing_label
+            )?;
+        }
+        writeln!(writer)?;
+    } else {
+        writeln!(
+            writer,
+            "{} {}\n",
+            style("Persona Model Matrix:").bold().cyan(),
+            style("CLI System Default (Unpinned)").dim()
+        )?;
+    }
+
     // 1. Run Registry Sync Audit (Read-Only)
     let sync_tool = SyncTool::new(&root);
     if let Some(report) = sync_tool.sync().ok().filter(|r| !r.is_empty()) {
