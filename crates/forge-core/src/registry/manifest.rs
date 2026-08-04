@@ -158,6 +158,17 @@ pub struct ModularityConfig {
     pub max_file_lines: usize,
     #[serde(default = "default_max_test_lines")]
     pub max_test_file_lines: usize,
+    /// Path-component names that mark a file as test code, regardless of language
+    /// (e.g. Rust/Python `tests`, JS `__tests__`, generic `spec`).
+    #[serde(default = "default_test_directories")]
+    pub test_directories: Vec<String>,
+    /// Filename-stem markers that mark a file as test code across ecosystems
+    /// (stem = filename with the final extension stripped). A marker ending in
+    /// `_` is matched as a prefix (`stem.starts_with(marker)`, e.g. Python's
+    /// `test_foo.py`); any other marker is matched as a suffix
+    /// (`stem.ends_with(marker)`, e.g. `foo_test.go`, `foo.test.ts`, `FooTest.java`).
+    #[serde(default = "default_test_filename_markers")]
+    pub test_filename_markers: Vec<String>,
 }
 
 impl Default for ModularityConfig {
@@ -165,6 +176,8 @@ impl Default for ModularityConfig {
         Self {
             max_file_lines: default_max_lines(),
             max_test_file_lines: default_max_test_lines(),
+            test_directories: default_test_directories(),
+            test_filename_markers: default_test_filename_markers(),
         }
     }
 }
@@ -175,6 +188,30 @@ fn default_max_lines() -> usize {
 
 fn default_max_test_lines() -> usize {
     6000
+}
+
+pub fn default_test_directories() -> Vec<String> {
+    vec![
+        "tests".to_string(),
+        "test".to_string(),
+        "property_tests".to_string(),
+        "__tests__".to_string(),
+        "spec".to_string(),
+        "specs".to_string(),
+    ]
+}
+
+pub fn default_test_filename_markers() -> Vec<String> {
+    vec![
+        "test_".to_string(),
+        "_test".to_string(),
+        "_tests".to_string(),
+        ".test".to_string(),
+        ".spec".to_string(),
+        "Test".to_string(),
+        "Tests".to_string(),
+        "Spec".to_string(),
+    ]
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]

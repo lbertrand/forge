@@ -80,7 +80,17 @@
           "additionalProperties": false,
           "properties": {
             "max_file_lines": { "type": "integer", "default": 500, "description": "Maximum allowed lines per file." },
-            "max_test_file_lines": { "type": "integer", "default": 6000, "description": "Maximum allowed lines per test file." }
+            "max_test_file_lines": { "type": "integer", "default": 6000, "description": "Maximum allowed lines per test file." },
+            "test_directories": {
+              "type": "array",
+              "items": { "type": "string" },
+              "description": "Path-component names that mark a file as test code, regardless of language."
+            },
+            "test_filename_markers": {
+              "type": "array",
+              "items": { "type": "string" },
+              "description": "Filename-stem markers that mark a file as test code. A marker ending in '_' is matched as a prefix; any other marker is matched as a suffix."
+            }
           }
         },
         "stack": {

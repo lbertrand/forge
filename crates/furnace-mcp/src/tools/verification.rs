@@ -148,18 +148,31 @@ pub async fn call_tool(
             }
 
             let manifest_path = project_root.join("forge/registry/manifest.json");
-            let (limit, test_limit) = if let Ok(m) =
+            let (limit, test_limit, test_directories, test_filename_markers) = if let Ok(m) =
                 forge_core::registry::manifest::read_manifest(&manifest_path, scope.as_deref())
             {
                 (
                     m.config.modularity.max_file_lines,
                     m.config.modularity.max_test_file_lines,
+                    m.config.modularity.test_directories,
+                    m.config.modularity.test_filename_markers,
                 )
             } else {
-                (500, 1500)
+                (
+                    500,
+                    1500,
+                    forge_core::registry::manifest::default_test_directories(),
+                    forge_core::registry::manifest::default_test_filename_markers(),
+                )
             };
 
-            match ModularityValidator::check_file_health(&full_path, limit, test_limit) {
+            match ModularityValidator::check_file_health(
+                &full_path,
+                limit,
+                test_limit,
+                &test_directories,
+                &test_filename_markers,
+            ) {
                 Ok(report) => tool_result(report),
                 Err(e) => tool_error(format!("Modularity analysis failure: {}", e)),
             }

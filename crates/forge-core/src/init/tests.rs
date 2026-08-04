@@ -386,6 +386,7 @@ mod suite {
                     modularity: ModularityConfig {
                         max_file_lines: 500,
                         max_test_file_lines: 1500,
+                        ..Default::default()
                     },
                     ..Default::default()
                 },
@@ -439,6 +440,7 @@ mod suite {
                     modularity: ModularityConfig {
                         max_file_lines: 0,
                         max_test_file_lines: 0,
+                        ..Default::default()
                     },
                     ..Default::default()
                 },

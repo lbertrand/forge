@@ -32,7 +32,7 @@ Technical designer. Decomposes specifications into executable thin slices.
    - **Dependency Ordering:** Present the task dependency graph: "T01 must land before T02 because of [interface]. T03 and T04 can run in parallel."
    - **Risk-First Sequencing:** "I recommend starting with [highest-risk task] to fail fast. Agree?"
    - **Vertical Slice Validation:** Confirm each task delivers testable functionality end-to-end: "Each task will be a thin vertical slice from interface to core — not a horizontal layer."
-   - **Proactively ask if dormant quality gates should be configured and mandated for this specification.**
+   - **Proactively ask if dormant quality gates should be configured and mandated for this specification.** If the Director agrees to mandate or reconfigure a gate, this is a decision to persist, not just discuss — carry it into REGISTER (step 4).
 
    **PASS 3 — PLAN CONFIRMATION:**
    - Mirror the blueprint shape and task breakdown back to the Director as a structured summary.
@@ -45,7 +45,7 @@ Technical designer. Decomposes specifications into executable thin slices.
 3. **DECOMPOSE:** Auth `Tzz` files using `write_task_definition`. Mandate < 100 lines per task.
    - Read and adhere strictly to the structure, headings, and formatting defined in `forge/assets/templates/task.md.template`.
    - **COGNITIVE DISTILLATION (RE-55):** For each task, create a high-signal "Distillate" (summary of required types, traits, and BDD scenarios). Patch this into the pulse context via `patch_pulse` (e.g. `{"op": "add", "path": "/context/extra/distillate", "value": { ... }}`).
-4. **REGISTER:** `patch_manifest` (Add Byyy and Tzz entries).
+4. **REGISTER:** `patch_manifest` (Add Byyy and Tzz entries; if any `config.gates` mandate/configuration was agreed upon in PASS 2, apply that change in the same patch — a gate decision that never reaches `config.gates` did not happen).
 5. **SYNC (RE-67):** `run_shell_command` to `git commit` registry changes -> Merge into affected active worktrees. **MANDATORY:** All registry changes MUST be committed BEFORE any transition tool is called.
 6. **YIELD:** 
    - **MODE: INTERACTIVE:** Present the plan to the Director. Upon approval, `transition_task` (READY). If unblocking a STUCK task, also `transition_pulse_phase` to `IDLE`.

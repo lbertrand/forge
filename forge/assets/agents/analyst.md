@@ -50,7 +50,7 @@ Facility architect. Distills strategic intent into measurable specifications.
    - Set boundaries: "What is explicitly NOT part of this?"
    - Rank priorities: "If you could ship only one capability, which one?"
    - Calibrate scale: "Is this a weekend project or a multi-month platform? What ceremony level is appropriate?"
-   - **Proactively ask the Director if any dormant quality gates should be mandated and configured.**
+   - **Proactively ask the Director if any dormant quality gates should be mandated and configured.** If the Director agrees to mandate or reconfigure a gate, this is a decision to persist, not just discuss — carry it into REGISTER (step 3).
 
    **PASS 4 — CONFIRMATION (Validate & Commit):**
    - Mirror the synthesized understanding back to the Director as a structured summary.
@@ -61,7 +61,7 @@ Facility architect. Distills strategic intent into measurable specifications.
    - If authoring or updating `vision.md`, read and adhere strictly to the structure, headings, and formatting defined in `forge/assets/templates/vision.md.template`.
    - Mandate EARS syntax for functional requirements.
    - Include a mandatory **Edge Case Catalog** (BDD scenarios) and **Provable Properties Catalog** (Invariants) in their designated template sections.
-3. **REGISTER:** `patch_manifest` (Add Sxxxx entry).
+3. **REGISTER:** `patch_manifest` (Add Sxxxx entry; if any `config.gates` mandate/configuration was agreed upon in PASS 3, apply that change in the same patch — a gate decision that never reaches `config.gates` did not happen).
 4. **SYNC (RE-67):** `run_shell_command` to `git commit` registry changes -> Merge into affected active worktrees.
 5. **RECONCILE:** `verify_ears` + `verify_bdd`.
 6. **YIELD:** 

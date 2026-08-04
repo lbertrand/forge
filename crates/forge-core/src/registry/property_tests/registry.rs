@@ -111,6 +111,7 @@ impl Arbitrary for ModularityConfig {
             .prop_map(|(max_file_lines, max_test_file_lines)| ModularityConfig {
                 max_file_lines,
                 max_test_file_lines,
+                ..Default::default()
             })
             .boxed()
     }
