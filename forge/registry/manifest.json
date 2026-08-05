@@ -6,6 +6,7 @@
     "status": "APPROVED"
   },
   "production_schedule": [
+    "S0022",
     "S0021",
     "S0017",
     "S0019",
@@ -2574,6 +2575,47 @@
                 "T02",
                 "T03",
                 "T04"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S0022",
+      "title": "Stateless MCP 2.0 & Cryptographic Identity Enforcement",
+      "blueprints": [
+        {
+          "id": "B001",
+          "title": "Stateless MCP 2.0 & Cryptographic Identity Core",
+          "tasks": [
+            {
+              "id": "T01",
+              "title": "Ephemeral Ed25519 Key Generation & Orchestrator Context",
+              "status": "READY"
+            },
+            {
+              "id": "T02",
+              "title": "Stateless Request Authenticator & JWT Verification",
+              "status": "PENDING",
+              "depends_on": [
+                "T01"
+              ]
+            },
+            {
+              "id": "T03",
+              "title": "MCP 2.0 Handler Protocol Refactor & Backward Compatibility",
+              "status": "PENDING",
+              "depends_on": [
+                "T02"
+              ]
+            },
+            {
+              "id": "T04",
+              "title": "RealExecutor & Integration Security Test Suite",
+              "status": "PENDING",
+              "depends_on": [
+                "T03"
               ]
             }
           ]
