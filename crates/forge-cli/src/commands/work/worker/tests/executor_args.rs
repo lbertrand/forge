@@ -72,7 +72,7 @@ mod when_building_executor_arguments {
         config.is_interactive = true;
         let executor_arguments = executor.args(&config);
 
-        assert!(executor_arguments.contains(&"--log-file".to_string()));
+        assert!(!executor_arguments.contains(&"--log-file".to_string()));
         assert!(executor_arguments.contains(&"--add-dir".to_string()));
         assert!(executor_arguments.contains(&config.workspace_path.to_str().unwrap().to_string()));
         assert!(executor_arguments.contains(&"--prompt-interactive".to_string()));
