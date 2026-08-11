@@ -186,16 +186,20 @@ impl<M: FurnaceManager, E: EnvProvider> Launcher<M, E> {
             return Ok(());
         }
 
-        if let Some(version) = self.manager.get_furnace_version(port).await {
-            if version == self.manager.get_cli_version() {
-                return Ok(());
+        for _ in 0..50 {
+            if let Some(version) = self.manager.get_furnace_version(port).await {
+                if version == self.manager.get_cli_version() {
+                    return Ok(());
+                }
+                anyhow::bail!(
+                    "Furnace started but version is not aligned: expected {}, got {}",
+                    self.manager.get_cli_version(),
+                    version
+                );
             }
-            anyhow::bail!(
-                "Furnace started but version is not aligned: expected {}, got {}",
-                self.manager.get_cli_version(),
-                version
-            );
+            tokio::time::sleep(std::time::Duration::from_millis(100)).await;
         }
+
         anyhow::bail!("Furnace started but could not verify version")
     }
 }

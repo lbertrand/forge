@@ -15,6 +15,7 @@ use tokio::sync::mpsc;
 pub async fn run_server(addr: String, state: AppState) -> anyhow::Result<()> {
     let app = Router::new()
         .route("/health", get(health_handler))
+        .route("/metadata", get(metadata_handler))
         .route("/sse", get(sse_handler))
         .route("/messages", post(messages_handler))
         .route("/initialize", post(initialize_handler))
@@ -28,6 +29,17 @@ pub async fn run_server(addr: String, state: AppState) -> anyhow::Result<()> {
 
 async fn health_handler() -> StatusCode {
     StatusCode::OK
+}
+
+async fn metadata_handler() -> Json<serde_json::Value> {
+    Json(serde_json::json!({
+        "result": {
+            "serverInfo": {
+                "name": "furnace",
+                "version": env!("CARGO_PKG_VERSION")
+            }
+        }
+    }))
 }
 
 async fn initialize_handler(
@@ -151,6 +163,22 @@ mod tests {
 
             let req = Request::builder()
                 .uri("/health")
+                .body(Body::empty())
+                .unwrap();
+            let res = app.oneshot(req).await.unwrap();
+            assert_eq!(res.status(), StatusCode::OK);
+        }
+
+        #[tokio::test]
+        async fn should_return_version_info_on_metadata() {
+            let temp = tempdir().unwrap();
+            let state = AppState::new(temp.path().to_path_buf());
+            let app = Router::new()
+                .route("/metadata", get(metadata_handler))
+                .with_state(state);
+
+            let req = Request::builder()
+                .uri("/metadata")
                 .body(Body::empty())
                 .unwrap();
             let res = app.oneshot(req).await.unwrap();
