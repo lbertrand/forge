@@ -170,8 +170,8 @@ mod when_executing_with_antigravity {
             .expect("Failed to read agy_args.log");
 
         assert!(
-            antigravity_arguments.contains("--log-file /dev/stderr"),
-            "Missing --log-file /dev/stderr"
+            !antigravity_arguments.contains("--log-file"),
+            "Interactive mode should not specify --log-file /dev/stderr"
         );
         assert!(
             antigravity_arguments.contains("--prompt-interactive"),
