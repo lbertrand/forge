@@ -105,21 +105,9 @@ impl AgentExecutor for RealExecutor {
                 .map(|c| c.model.as_str())
         });
 
-        let resolved_effort = config.effort.or_else(|| {
-            matrix
-                .as_ref()
-                .and_then(|m| m.get(config.persona_name))
-                .map(|c| c.effort.as_str())
-        });
-
         if let Some(model) = resolved_model {
             args.push("--model".to_string());
             args.push(model.to_string());
-        }
-
-        if let Some(effort) = resolved_effort {
-            args.push("--effort".to_string());
-            args.push(effort.to_string());
         }
         if config.is_interactive {
             args.push("--prompt-interactive".to_string());

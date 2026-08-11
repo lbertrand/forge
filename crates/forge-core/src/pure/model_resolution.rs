@@ -37,6 +37,16 @@ impl PersonaMatrix {
     }
 }
 
+/// Determines if a given CLI model supports the `--effort` flag.
+/// Models such as Claude or GPT variants do not accept `--effort` parameters in `agy`.
+pub fn supports_effort(model: Option<&str>) -> bool {
+    let Some(m) = model else {
+        return true;
+    };
+    let lower = m.to_lowercase();
+    !lower.contains("claude") && !lower.contains("gpt")
+}
+
 /// Builds a pure AI classification prompt asking AGY to map available models to personas based on intent.
 /// Zero vendor or model name knowledge is hardcoded in Rust source code.
 pub fn build_classification_prompt(available_models_output: &str) -> String {
@@ -127,5 +137,16 @@ mod tests {
         let matrix = parse_ai_matrix_json(fenced_json).expect("Failed to parse fenced JSON");
         assert!(!matrix.adversarial_pairing_active);
         assert_eq!(matrix.get("smith").unwrap().model, "model-a");
+    }
+
+    #[test]
+    fn should_identify_models_that_support_effort() {
+        assert!(supports_effort(Some("gemini-3.6-flash-medium")));
+        assert!(supports_effort(Some("gemini-3.1-pro-high")));
+        assert!(supports_effort(None));
+
+        assert!(!supports_effort(Some("claude-sonnet-4-6")));
+        assert!(!supports_effort(Some("claude-opus-4-6-thinking")));
+        assert!(!supports_effort(Some("gpt-4o")));
     }
 }

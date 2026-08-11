@@ -137,4 +137,31 @@ mod when_building_executor_arguments {
             std::env::remove_var("FORGE_PRINT_TIMEOUT");
         }
     }
+
+    #[tokio::test]
+    async fn should_omit_effort_flag_for_all_models() {
+        let _guard = SERIAL_TEST.lock().await.unwrap();
+        let temp_dir = tempdir().unwrap();
+        let project_path = temp_dir.path();
+
+        unsafe {
+            std::env::set_var("FORGE_FORCE_CLI", "agy");
+            std::env::set_var("FORGE_AGY_BINARY", "agy-test");
+        }
+
+        let executor = RealExecutor;
+        let mut config = create_test_config(project_path);
+        config.model = Some("gemini-3.6-flash-high");
+        config.effort = Some("high");
+        let executor_arguments = executor.args(&config);
+
+        assert!(executor_arguments.contains(&"--model".to_string()));
+        assert!(executor_arguments.contains(&"gemini-3.6-flash-high".to_string()));
+        assert!(!executor_arguments.contains(&"--effort".to_string()));
+
+        unsafe {
+            std::env::remove_var("FORGE_FORCE_CLI");
+            std::env::remove_var("FORGE_AGY_BINARY");
+        }
+    }
 }

@@ -180,7 +180,7 @@ mod when_executing_with_antigravity {
     }
 
     #[tokio::test]
-    async fn should_pass_model_and_effort_flags_when_configured() {
+    async fn should_pass_model_flag_and_omit_effort_flag_when_configured() {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         clean_env();
 
@@ -209,8 +209,8 @@ mod when_executing_with_antigravity {
             "Missing --model flag"
         );
         assert!(
-            antigravity_arguments.contains("--effort high"),
-            "Missing --effort flag"
+            !antigravity_arguments.contains("--effort"),
+            "Should not pass --effort flag"
         );
     }
 }
