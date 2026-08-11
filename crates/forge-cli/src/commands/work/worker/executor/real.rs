@@ -147,7 +147,7 @@ impl AgentExecutor for RealExecutor {
 
         let mut cmd = tokio::process::Command::new(provider.bin_path());
         #[cfg(unix)]
-        {
+        if !config.is_interactive {
             cmd.process_group(0);
         }
 
@@ -184,7 +184,11 @@ impl AgentExecutor for RealExecutor {
         }
 
         let mut child = cmd.spawn()?;
-        let pgid = child.id().map(|id| id as i32);
+        let pgid = if config.is_interactive {
+            None
+        } else {
+            child.id().map(|id| id as i32)
+        };
 
         if !config.is_interactive
             && let Some(mut stdin) = child.stdin.take()
