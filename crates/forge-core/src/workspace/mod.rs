@@ -90,6 +90,10 @@ impl WorkspaceManager {
         self.with_git_lock(|| self.git.commit_all(message))
     }
 
+    pub fn commit_facility_update(&self, message: &str) -> Result<bool> {
+        self.with_git_lock(|| self.git.commit_facility_update(message))
+    }
+
     pub fn find_forge_root() -> PathBuf {
         PathDiscovery::find_forge_root()
     }

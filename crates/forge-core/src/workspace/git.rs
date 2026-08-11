@@ -199,4 +199,57 @@ impl GitManager {
         }
         Ok(())
     }
+
+    pub fn commit_facility_update(&self, message: &str) -> Result<bool> {
+        let git_check = Command::new("git")
+            .arg("-C")
+            .arg(&self.repo_path)
+            .args(["rev-parse", "--is-inside-work-tree"])
+            .output();
+
+        if git_check.is_err() || !git_check.unwrap().status.success() {
+            return Err(anyhow!("Not a git repository"));
+        }
+
+        let add_output = Command::new("git")
+            .arg("-C")
+            .arg(&self.repo_path)
+            .arg("add")
+            .args(["forge", ".agents", ".gitignore"])
+            .output()?;
+
+        if !add_output.status.success() {
+            return Err(anyhow!(
+                "Failed to stage facility changes: {}",
+                String::from_utf8_lossy(&add_output.stderr)
+            ));
+        }
+
+        let staged_output = Command::new("git")
+            .arg("-C")
+            .arg(&self.repo_path)
+            .args(["diff", "--cached", "--exit-code"])
+            .output()?;
+
+        if staged_output.status.success() {
+            return Ok(false);
+        }
+
+        let commit_output = Command::new("git")
+            .arg("-C")
+            .arg(&self.repo_path)
+            .arg("commit")
+            .arg("-m")
+            .arg(message)
+            .output()?;
+
+        if !commit_output.status.success() {
+            let stderr = String::from_utf8_lossy(&commit_output.stderr);
+            if stderr.contains("nothing to commit") {
+                return Ok(false);
+            }
+            return Err(anyhow!("Failed to commit facility changes: {}", stderr));
+        }
+        Ok(true)
+    }
 }

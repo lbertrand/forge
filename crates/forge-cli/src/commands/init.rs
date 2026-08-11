@@ -47,6 +47,17 @@ pub async fn run(check_deps: fn(&Path) -> Vec<DependencyCheck>, cwd: PathBuf) ->
     // 2. Bootstrap Facility (Source of Truth)
     bootstrap(&cwd)?;
 
+    // 3. Automatically commit facility initialization if inside git repository
+    let manager = forge_core::workspace::WorkspaceManager::new(&cwd);
+    if manager.is_inside_work_tree() {
+        let committed = manager
+            .commit_facility_update("chore(forge): initialize forge facility")?;
+        if committed {
+            println!("Forge facility initialized and committed successfully.");
+            return Ok(());
+        }
+    }
+
     println!("Forge facility initialized successfully.");
     Ok(())
 }
@@ -138,6 +149,58 @@ mod tests {
             let result = run(mock_check_fail, path).await;
             let err = result.unwrap_err();
             assert!(err.to_string().contains("Environment verification failed"));
+        }
+
+        #[tokio::test]
+        async fn should_commit_initialized_facility_files_in_git_repo() {
+            use std::process::Command;
+            let temp_dir = tempdir().unwrap();
+            let path = temp_dir.path().to_path_buf();
+
+            Command::new("git").arg("init").arg(&path).output().unwrap();
+            Command::new("git")
+                .arg("-C")
+                .arg(&path)
+                .args(["config", "user.email", "test@example.com"])
+                .output()
+                .unwrap();
+            Command::new("git")
+                .arg("-C")
+                .arg(&path)
+                .args(["config", "user.name", "test"])
+                .output()
+                .unwrap();
+
+            // Make initial commit
+            std::fs::write(path.join("README.md"), "# Init Test").unwrap();
+            Command::new("git")
+                .arg("-C")
+                .arg(&path)
+                .args(["add", "."])
+                .output()
+                .unwrap();
+            Command::new("git")
+                .arg("-C")
+                .arg(&path)
+                .args(["commit", "-m", "initial commit"])
+                .output()
+                .unwrap();
+
+            let cmd = InitCommand::with_deps_check(path.clone(), mock_check_success);
+            let result = cmd.run().await;
+            assert!(result.is_ok());
+
+            let manager = forge_core::workspace::WorkspaceManager::new(&path);
+            assert!(manager.is_sanitary().unwrap());
+
+            let log_output = Command::new("git")
+                .arg("-C")
+                .arg(&path)
+                .args(["log", "-1", "--pretty=%s"])
+                .output()
+                .unwrap();
+            let log_str = String::from_utf8_lossy(&log_output.stdout);
+            assert!(log_str.contains("chore(forge): initialize forge facility"));
         }
     }
 }
