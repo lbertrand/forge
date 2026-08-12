@@ -133,11 +133,49 @@ impl AgentExecutor for RealExecutor {
 
         let provider = CLIProvider::discover();
 
+        let args = self.args(&config);
+
+        if config.is_interactive {
+            let mut std_cmd = std::process::Command::new(provider.bin_path());
+            std_cmd
+                .current_dir(config.workspace_path)
+                .args(&args)
+                .env("FORGE_AGENT_ROLE", config.persona_name.to_uppercase())
+                .env("FORGE_ROOT", config.project_root)
+                .stdin(std::process::Stdio::inherit())
+                .stdout(std::process::Stdio::inherit())
+                .stderr(std::process::Stdio::inherit());
+
+            if let Ok(home) = std::env::var("HOME") {
+                let gemini_dir = std::path::Path::new(&home).join(".gemini/antigravity-cli");
+                std_cmd.env("GEMINI_DIR", gemini_dir);
+            }
+
+            if let Some(gid) = config.global_id {
+                std_cmd.env("FORGE_TASK_SCOPE", gid).env("FORGE_GLOBAL_ID", gid);
+            }
+
+            if let Ok(model) = std::env::var("FORGE_MODEL") {
+                std_cmd.env("ANTIGRAVITY_MODEL", &model);
+            }
+
+            let (tx, rx) = tokio::sync::oneshot::channel();
+            tokio::task::spawn_blocking(move || {
+                let status = std_cmd.status().map_err(|e| anyhow::anyhow!(e));
+                let _ = tx.send(status);
+            });
+
+            return Ok(AgentProcess {
+                stdout: None,
+                stderr: None,
+                exit_status: rx,
+                pgid: None,
+            });
+        }
+
         let mut cmd = tokio::process::Command::new(provider.bin_path());
         #[cfg(unix)]
-        if !config.is_interactive {
-            cmd.process_group(0);
-        }
+        cmd.process_group(0);
 
         cmd.kill_on_drop(true)
             .current_dir(config.workspace_path)
@@ -153,34 +191,19 @@ impl AgentExecutor for RealExecutor {
             cmd.env("FORGE_TASK_SCOPE", gid).env("FORGE_GLOBAL_ID", gid);
         }
 
-        // Parse FORGE_MODEL if set
         if let Ok(model) = std::env::var("FORGE_MODEL") {
             cmd.env("ANTIGRAVITY_MODEL", &model);
         }
 
-        let args = self.args(&config);
         cmd.args(&args);
-
-        if config.is_interactive {
-            cmd.stdin(Stdio::inherit())
-                .stdout(Stdio::inherit())
-                .stderr(Stdio::inherit());
-        } else {
-            cmd.stdin(Stdio::piped())
-                .stdout(Stdio::piped())
-                .stderr(Stdio::piped());
-        }
+        cmd.stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
 
         let mut child = cmd.spawn()?;
-        let pgid = if config.is_interactive {
-            None
-        } else {
-            child.id().map(|id| id as i32)
-        };
+        let pgid = child.id().map(|id| id as i32);
 
-        if !config.is_interactive
-            && let Some(mut stdin) = child.stdin.take()
-        {
+        if let Some(mut stdin) = child.stdin.take() {
             tokio::spawn(async move {
                 use tokio::io::AsyncWriteExt;
                 let _ = stdin.shutdown().await;
