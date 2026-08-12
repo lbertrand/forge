@@ -160,10 +160,8 @@ impl AgentExecutor for RealExecutor {
             }
 
             let (tx, rx) = tokio::sync::oneshot::channel();
-            tokio::task::spawn_blocking(move || {
-                let status = std_cmd.status().map_err(|e| anyhow::anyhow!(e));
-                let _ = tx.send(status);
-            });
+            let status = std_cmd.status().map_err(|e| anyhow::anyhow!(e));
+            let _ = tx.send(status);
 
             return Ok(AgentProcess {
                 stdout: None,
