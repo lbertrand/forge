@@ -65,6 +65,7 @@ Persona Intents & Operational Requirements:
 - planner (Blueprint Contracts): High-precision interface and contract formulation (effort: high).
 - foreman (Task Dispatcher): Fast status evaluation and baton passing (effort: medium).
 - chief (Final Acceptance): Independent high-reasoning final sign-off (effort: high).
+- integrator (Industrial Merge): Clean workspace branch merging, global verification, and archival sweep (effort: medium).
 
 Return ONLY a single valid JSON object in this exact schema with no extra text or markdown formatting:
 {{
@@ -75,7 +76,8 @@ Return ONLY a single valid JSON object in this exact schema with no extra text o
     "analyst": {{ "model": "selected_model_id", "effort": "high" }},
     "planner": {{ "model": "selected_model_id", "effort": "high" }},
     "foreman": {{ "model": "selected_model_id", "effort": "medium" }},
-    "chief": {{ "model": "selected_model_id", "effort": "high" }}
+    "chief": {{ "model": "selected_model_id", "effort": "high" }},
+    "integrator": {{ "model": "selected_model_id", "effort": "medium" }}
   }},
   "adversarial_pairing_active": true
 }}"#,
