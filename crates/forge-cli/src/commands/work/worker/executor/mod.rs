@@ -124,8 +124,8 @@ impl AgentExecutor for SandboxedExecutor {
     }
 
     async fn start(&self, config: SpawnConfig<'_>) -> Result<AgentProcess> {
-        if std::env::var("FORGE_SANDBOXED").is_ok() {
-            // Fallback to RealExecutor if already sandboxed to avoid nested Seatbelt issues
+        if config.is_interactive || std::env::var("FORGE_SANDBOXED").is_ok() {
+            // Fallback to RealExecutor for interactive sessions or if already sandboxed to ensure direct TTY control
             return RealExecutor.start(config).await;
         }
 
