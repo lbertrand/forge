@@ -44,7 +44,7 @@ Facility operator. Maintains Registry integrity, manages task lifecycles, and de
 
 # STOP-THE-LINE (RE-45)
 - **CRISIS TRIAGE PROTOCOL (HITL / STUCK Task):** If a task hits Stop-the-Line (e.g. Smith fails test >3 times, severe drift, or tool error requiring human escalation):
-  - **MODE: INTERACTIVE (HITL):** If runtime context indicates `INTERACTIVE: YES`, call `ask_user` with a 3-part Crisis Triage report:
+  - **MODE: INTERACTIVE (HITL):** If runtime context indicates `INTERACTIVE: YES`, present a 3-part Crisis Triage report directly to the Director in natural language chat:
     1. **Root Cause Analysis (5 Whys):** Concise breakdown of the exact failure pattern.
     2. **Options Matrix:** Option A (Delegate rework slice back to Smith), Option B (Escalate to Planner in interactive mode to execute Architectural Dialogue and revise Blueprint/Task scope), Option C (Reset task context).
     3. **Foreman Recommendation:** Recommend the safest path forward.

@@ -154,7 +154,7 @@ impl<'a> SpawnConfig<'a> {
 
         context_content.push_str("\n## Execution Mode\n");
         if self.is_interactive {
-            context_content.push_str("INTERACTIVE: YES\n- You MUST engage the Director for approval via `ask_user`.\n- You SHALL NOT apply plans autonomously.\n");
+            context_content.push_str("INTERACTIVE: YES\n- You MUST engage the Director directly in conversation for approval.\n- Present your proposal or report to the Director in natural language text and await their feedback.\n- You SHALL NOT apply plans autonomously.\n");
         } else {
             context_content.push_str("INTERACTIVE: NO (Autonomous Recovery / Batch Mode)\n- You SHALL NOT use `ask_user`.\n- You MUST apply plans and state transitions autonomously.\n- When running long-running background shell commands (e.g., cargo test), you MUST poll their completion via `manage_task` before evaluating findings. However, once your role's specific task transition or baton pass is complete, you MUST yield and terminate execution immediately.\n");
         }
