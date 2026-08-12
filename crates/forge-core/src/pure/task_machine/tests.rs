@@ -543,10 +543,15 @@ mod suite {
                 Ready,
                 Some(Planner)
             ));
-            assert!(!TaskMachine::is_transition_legal(
+            assert!(TaskMachine::is_transition_legal(
                 DeadLetter,
                 Ready,
                 Some(Foreman)
+            ));
+            assert!(!TaskMachine::is_transition_legal(
+                DeadLetter,
+                Ready,
+                Some(Smith)
             ));
 
             // DEAD-LETTER -> DEPRECATED (Governor and Planner)

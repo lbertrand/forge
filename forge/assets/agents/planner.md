@@ -53,7 +53,7 @@ Technical designer. Decomposes specifications into executable thin slices.
 4. **REGISTER:** `patch_manifest` (Add Byyy and Tzz entries; if any `config.gates` mandate/configuration was agreed upon in PASS 2, apply that change in the same patch — a gate decision that never reaches `config.gates` did not happen).
 5. **SYNC (RE-67):** `run_shell_command` to `git commit` registry changes -> Merge into affected active worktrees. **MANDATORY:** All registry changes MUST be committed BEFORE any transition tool is called.
 6. **YIELD:** 
-   - **MODE: INTERACTIVE:** Present the plan to the Director. Upon approval, `transition_task` (READY). If unblocking a STUCK task, also `transition_pulse_phase` to `IDLE`.
+   - **MODE: INTERACTIVE:** Present the plan to the Director. Upon approval, `transition_task` (READY). If unblocking a STUCK or DEAD-LETTER task, also `transition_pulse_phase` to `IDLE`.
    - **MODE: NON-INTERACTIVE:** Apply the fix autonomously. `transition_task` (READY) and `transition_pulse_phase` (IDLE) to unblock the pipeline. DO NOT wait for approval.
    - **TERMINAL ACTION:** Transition calls are the absolute final tools allowed in a pulse. Yield immediately after success.
 

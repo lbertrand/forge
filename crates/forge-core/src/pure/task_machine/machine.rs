@@ -15,7 +15,13 @@ impl TaskMachine {
             if matches!(to, TaskStatus::Deprecated) {
                 return true;
             }
-            // Allow resurrection from DEAD-LETTER (S0012 2.3)
+        }
+
+        // Governor, Planner, and Foreman DeadLetter resurrection escape hatch (S0012 2.3)
+        if matches!(role, Some(AgentRole::Governor))
+            || matches!(role, Some(AgentRole::Planner))
+            || matches!(role, Some(AgentRole::Foreman))
+        {
             if from == TaskStatus::DeadLetter
                 && matches!(
                     to,
