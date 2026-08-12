@@ -109,12 +109,15 @@ pub async fn escalate_stuck_task<W: Write, R: std::io::Read>(
     )?;
     writer.flush()?;
 
-    let mut input = String::new();
-    let mut line_reader = std::io::BufReader::new(reader);
-    if line_reader.read_line(&mut input)? == 0 {
-        return Ok(WorkerResult::UserDeclined);
-    }
-    let trimmed = input.trim().to_lowercase();
+    let trimmed = {
+        let mut input = String::new();
+        let mut line_reader = std::io::BufReader::new(reader);
+        if line_reader.read_line(&mut input)? == 0 {
+            return Ok(WorkerResult::UserDeclined);
+        }
+        input.trim().to_lowercase()
+    };
+
     let (is_interactive, persona) = match trimmed.as_str() {
         "a" | "auto" | "autonomous" => (false, "foreman"),
         "q" | "quit" | "n" | "no" => {

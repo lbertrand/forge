@@ -88,6 +88,16 @@ pub async fn spawn_agent(
         display_args.join(" ")
     );
 
+    if config.is_interactive {
+        println!(
+            "[{}] [GOVERNOR] [{}] Interactive {} session starting (awaiting AI response...)",
+            timestamp(),
+            gid_display,
+            agent_tag
+        );
+        let _ = std::io::stdout().flush();
+    }
+
     if let Some(f) = log_file.as_mut() {
         let _ = writeln!(f, "--- AGENT PROMPT ---\n{}\n--------------------", prompt);
     }
@@ -96,7 +106,20 @@ pub async fn spawn_agent(
     let _guard = ProcessGuard(agent_process.pgid);
 
     if config.is_interactive {
-        let status = agent_process.exit_status.await??;
+        let status_res = agent_process.exit_status.await;
+        let status = match status_res {
+            Ok(Ok(s)) => s,
+            Ok(Err(_)) | Err(_) => {
+                println!(
+                    "[{}] [{}] [{}] Interactive session ended.",
+                    timestamp(),
+                    agent_tag,
+                    gid_display
+                );
+                return Ok(());
+            }
+        };
+
         if status.success() {
             if let Some(f) = log_file.as_mut() {
                 let _ = writeln!(
