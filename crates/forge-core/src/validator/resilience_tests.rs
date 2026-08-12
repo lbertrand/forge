@@ -99,8 +99,8 @@ mod when_evaluating_task_machine_transitions {
             Some(Governor)
         ));
 
-        // Verify rejection by others
-        assert!(!TaskMachine::is_transition_legal(
+        // Verify Foreman can unblock Stuck tasks, while Smith cannot
+        assert!(TaskMachine::is_transition_legal(
             Stuck,
             Ready,
             Some(Foreman)

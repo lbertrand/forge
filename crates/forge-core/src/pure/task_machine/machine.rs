@@ -73,10 +73,12 @@ impl TaskMachine {
             (TaskStatus::Stuck, TaskStatus::Ready) => {
                 matches!(role, Some(AgentRole::Governor))
                     || matches!(role, Some(AgentRole::Planner))
+                    || matches!(role, Some(AgentRole::Foreman))
             }
             (TaskStatus::Stuck, TaskStatus::InProgress) => {
                 matches!(role, Some(AgentRole::Governor))
                     || matches!(role, Some(AgentRole::Planner))
+                    || matches!(role, Some(AgentRole::Foreman))
             }
             (TaskStatus::Approved, TaskStatus::Completed) => {
                 matches!(role, Some(AgentRole::Governor))

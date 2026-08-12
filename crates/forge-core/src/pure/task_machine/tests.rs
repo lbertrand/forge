@@ -498,7 +498,7 @@ mod suite {
                 Some(Foreman)
             ));
 
-            // STUCK -> READY (Governor and Planner)
+            // STUCK -> READY (Governor, Planner, and Foreman)
             assert!(TaskMachine::is_transition_legal(
                 Stuck,
                 Ready,
@@ -508,6 +508,16 @@ mod suite {
                 Stuck,
                 Ready,
                 Some(Planner)
+            ));
+            assert!(TaskMachine::is_transition_legal(
+                Stuck,
+                Ready,
+                Some(Foreman)
+            ));
+            assert!(TaskMachine::is_transition_legal(
+                Stuck,
+                InProgress,
+                Some(Foreman)
             ));
 
             // STUCK -> DEAD-LETTER (Governor only)
@@ -637,7 +647,7 @@ mod suite {
                 Some(Chief)
             ));
 
-            // STUCK -> IN_PROGRESS (Governor and Planner)
+            // STUCK -> IN_PROGRESS (Governor, Planner, and Foreman)
             assert!(TaskMachine::is_transition_legal(
                 Stuck,
                 InProgress,
@@ -648,7 +658,7 @@ mod suite {
                 InProgress,
                 Some(Planner)
             ));
-            assert!(!TaskMachine::is_transition_legal(
+            assert!(TaskMachine::is_transition_legal(
                 Stuck,
                 InProgress,
                 Some(Foreman)
