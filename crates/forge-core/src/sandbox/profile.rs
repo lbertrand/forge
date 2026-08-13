@@ -45,8 +45,7 @@ impl SandboxProfile {
 
         profile.push_str(";; --- Security Perimeter (Minimalist Blacklist) ---\n");
 
-        // 1. Block Read/Write to Secrets
-        profile.push_str(";; 1. Block Secrets\n");
+        // 1. Block Read/Write to Secrets and Credentials
         if let Ok(home) = std::env::var("HOME") {
             let home_path = std::path::Path::new(&home);
 
@@ -62,6 +61,15 @@ impl SandboxProfile {
                 profile.push_str(&format!("(deny file-write* (subpath \"{}\"))\n", home));
             }
 
+            // Re-allow writing to ANY hidden dot-directory in HOME (e.g. ~/.zig-cache, ~/.cache, ~/.cargo, ~/.npm, etc.)
+            // LAST MATCH WINS: This appears AFTER the broad HOME deny, automatically allowing tools for any present or future language.
+            let home_escaped = escape_regex(&home);
+            profile.push_str(&format!(
+                "(allow file-read* file-write* file-lock (regex #\"^{}/\\.\"))\n",
+                home_escaped
+            ));
+
+            // Re-assert secrets deny AFTER the generic dot-directory regex so credentials are strictly blocked
             let secrets = vec![
                 ".ssh",
                 ".aws",
@@ -73,6 +81,8 @@ impl SandboxProfile {
                 ".netrc",
                 ".pypirc",
                 ".git-credentials",
+                ".config/gh",
+                ".config/gcloud",
             ];
             for dir in secrets {
                 let p = home_path.join(dir);
@@ -106,8 +116,8 @@ impl SandboxProfile {
         }
         profile.push('\n');
 
-        // 3. Selective Home Protection (RE-11)
-        profile.push_str(";; 3. Selective Home Protection\n");
+        // 3. Selective Home Protection (Personal Documents & Sensitive Directories)
+        profile.push_str(";; 3. Selective Home Protection (Personal Folders)\n");
         if let Ok(home) = std::env::var("HOME") {
             let home_path = std::path::Path::new(&home);
             let sensitive = vec![
@@ -117,6 +127,8 @@ impl SandboxProfile {
                 "Pictures",
                 "Movies",
                 "Music",
+                "Library/Keychains",
+                "Library/Application Support",
             ];
             for dir in sensitive {
                 let p = home_path.join(dir);
@@ -172,18 +184,6 @@ impl SandboxProfile {
             }
         }
 
-        // Re-allow writing to specific home tool directories that were blocked by broad HOME deny
-        if let Ok(home) = std::env::var("HOME") {
-            profile.push_str(&format!(
-                "(allow file-read* file-write* (subpath \"{}/.gemini\"))\n",
-                home
-            ));
-            profile.push_str(&format!(
-                "(allow file-read* file-write* (subpath \"{}/.antigravity\"))\n",
-                home
-            ));
-        }
-
         // 7. Network Restriction
         profile.push_str("\n;; 7. Network Restriction\n");
         profile.push_str("(deny network-outbound)\n");
@@ -218,4 +218,18 @@ impl SandboxProfile {
 
         Ok(profile)
     }
+}
+
+fn escape_regex(s: &str) -> String {
+    let mut escaped = String::with_capacity(s.len() * 2);
+    for c in s.chars() {
+        match c {
+            '.' | '+' | '*' | '?' | '^' | '$' | '(' | ')' | '[' | ']' | '{' | '}' | '|' | '\\' => {
+                escaped.push('\\');
+                escaped.push(c);
+            }
+            _ => escaped.push(c),
+        }
+    }
+    escaped
 }
