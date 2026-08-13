@@ -121,6 +121,18 @@ pub fn is_model_exhausted(model_id: &str, usage_list: &[ModelQuotaInfo]) -> bool
     false
 }
 
+/// Checks if a PersonaMatrix contains any model that is currently exhausted based on parse_usage_output.
+pub fn matrix_has_exhausted_models(matrix: &PersonaMatrix, usage_output: &str) -> bool {
+    let usage_list = parse_usage_output(usage_output);
+    if usage_list.is_empty() {
+        return false;
+    }
+    matrix
+        .assignments
+        .values()
+        .any(|cfg| is_model_exhausted(&cfg.model, &usage_list))
+}
+
 /// Sanitizes a PersonaMatrix against real-time usage output.
 /// If any persona is assigned to a quota-exhausted model, it is automatically re-mapped
 /// to a healthy model with active quota. Returns true if any assignments were modified.

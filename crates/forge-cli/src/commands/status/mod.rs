@@ -36,26 +36,7 @@ pub fn run_with_writer<W: std::io::Write>(cwd: PathBuf, writer: &mut W) -> Resul
     )?;
 
     let runtime_dir = root.join("forge/_runtime");
-    let matrix = if let Some(mut m) =
-        forge_core::pure::model_resolution::PersonaMatrix::read_from_file(&runtime_dir)
-    {
-        let provider = crate::commands::work::worker::executor::CLIProvider::discover();
-        if let Ok(usage_res) = std::process::Command::new(provider.bin_path())
-            .arg("--log-file")
-            .arg("/dev/stderr")
-            .arg("--dangerously-skip-permissions")
-            .arg("--print")
-            .arg("/usage")
-            .output()
-        {
-            let usage_str = String::from_utf8_lossy(&usage_res.stdout);
-            if forge_core::pure::model_resolution::sanitize_matrix_against_quota(&mut m, &usage_str)
-            {
-                let _ = m.write_to_file(&runtime_dir);
-            }
-        }
-        m
-    } else {
+    let matrix = 'matrix_block: {
         let provider = crate::commands::work::worker::executor::CLIProvider::discover();
         let usage_output_str = std::process::Command::new(provider.bin_path())
             .arg("--log-file")
@@ -66,6 +47,17 @@ pub fn run_with_writer<W: std::io::Write>(cwd: PathBuf, writer: &mut W) -> Resul
             .output()
             .ok()
             .map(|o| String::from_utf8_lossy(&o.stdout).to_string());
+
+        if let Some(m) =
+            forge_core::pure::model_resolution::PersonaMatrix::read_from_file(&runtime_dir)
+        {
+            let has_exhausted = usage_output_str.as_ref().map_or(false, |usage| {
+                forge_core::pure::model_resolution::matrix_has_exhausted_models(&m, usage)
+            });
+            if !has_exhausted {
+                break 'matrix_block m;
+            }
+        }
 
         let generated_matrix = if let Ok(output) = std::process::Command::new(provider.bin_path())
             .arg("models")

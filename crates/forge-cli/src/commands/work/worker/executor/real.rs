@@ -98,19 +98,48 @@ impl AgentExecutor for RealExecutor {
         let mut matrix =
             forge_core::pure::model_resolution::PersonaMatrix::read_from_file(&runtime_dir);
 
-        if let Some(ref mut m) = matrix {
-            if let Ok(usage_res) = std::process::Command::new(provider.bin_path())
-                .arg("--log-file")
-                .arg("/dev/stderr")
-                .arg("--dangerously-skip-permissions")
-                .arg("--print")
-                .arg("/usage")
+        let usage_output_str = std::process::Command::new(provider.bin_path())
+            .arg("--log-file")
+            .arg("/dev/stderr")
+            .arg("--dangerously-skip-permissions")
+            .arg("--print")
+            .arg("/usage")
+            .output()
+            .ok()
+            .map(|o| String::from_utf8_lossy(&o.stdout).to_string());
+
+        let needs_reclassification = match (&matrix, &usage_output_str) {
+            (Some(m), Some(usage)) => {
+                forge_core::pure::model_resolution::matrix_has_exhausted_models(m, usage)
+            }
+            _ => matrix.is_none(),
+        };
+
+        if needs_reclassification {
+            if let Ok(output) = std::process::Command::new(provider.bin_path())
+                .arg("models")
                 .output()
             {
-                let usage_str = String::from_utf8_lossy(&usage_res.stdout);
-                if forge_core::pure::model_resolution::sanitize_matrix_against_quota(m, &usage_str)
+                let output_str = String::from_utf8_lossy(&output.stdout);
+                let prompt = forge_core::pure::model_resolution::build_classification_prompt(
+                    &output_str,
+                    usage_output_str.as_deref(),
+                );
+                if let Ok(res) = std::process::Command::new(provider.bin_path())
+                    .arg("--log-file")
+                    .arg("/dev/stderr")
+                    .arg("--dangerously-skip-permissions")
+                    .arg("--print")
+                    .arg(&prompt)
+                    .output()
                 {
-                    let _ = m.write_to_file(&runtime_dir);
+                    let stdout_str = String::from_utf8_lossy(&res.stdout);
+                    if let Some(new_matrix) =
+                        forge_core::pure::model_resolution::parse_ai_matrix_json(&stdout_str)
+                    {
+                        let _ = new_matrix.write_to_file(&runtime_dir);
+                        matrix = Some(new_matrix);
+                    }
                 }
             }
         }
