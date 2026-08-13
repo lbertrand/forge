@@ -266,6 +266,7 @@ mod when_ensuring_furnace_is_running {
         // Pop 0.1.0 on first call, then empty/returns None on second call
         env.set_var("FORGE_MOCK_FURNACE_VERSION", "0.1.0");
         env.set_var("FORGE_CLI_VERSION_OVERRIDE", "0.2.0");
+        env.set_var("FURNACE_PORT", "59998");
 
         // Test command that will touch the file representing a restart
         let mut test_cmd = std::process::Command::new("sh");
@@ -389,10 +390,10 @@ mod when_getting_furnace_version {
     async fn should_attempt_network_call_and_fail_if_dev_env_has_active_port() {
         let env = MockEnvProvider::new();
         env.set_var("CARGO_MANIFEST_DIR", "some_path");
-        env.set_var("FURNACE_PORT", "4000");
+        env.set_var("FURNACE_PORT", "59999");
 
         // It should skip dev shortcut and attempt network call, which will fail here
-        let version = get_furnace_version(&env, 3000).await;
+        let version = get_furnace_version(&env, 10).await;
         assert!(version.is_none());
     }
 

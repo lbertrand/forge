@@ -100,6 +100,58 @@ pub fn parse_usage_output(output: &str) -> Vec<ModelQuotaInfo> {
     results
 }
 
+/// Determines if a specific model ID falls into a quota-exhausted category based on parse_usage_output.
+pub fn is_model_exhausted(model_id: &str, usage_list: &[ModelQuotaInfo]) -> bool {
+    let lower_id = model_id.to_lowercase();
+    for quota in usage_list {
+        if !quota.is_exhausted {
+            continue;
+        }
+        let lower_cat = quota.category.to_lowercase();
+        if lower_cat.contains("claude") || lower_cat.contains("gpt") {
+            if lower_id.contains("claude") || lower_id.contains("gpt") {
+                return true;
+            }
+        } else if lower_cat.contains("gemini") {
+            if lower_id.contains("gemini") {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+/// Sanitizes a PersonaMatrix against real-time usage output.
+/// If any persona is assigned to a quota-exhausted model, it is automatically re-mapped
+/// to a healthy model with active quota. Returns true if any assignments were modified.
+pub fn sanitize_matrix_against_quota(matrix: &mut PersonaMatrix, usage_output: &str) -> bool {
+    let usage_list = parse_usage_output(usage_output);
+    if usage_list.is_empty() {
+        return false;
+    }
+
+    // Find a healthy backup model from the existing assignments
+    let healthy_model = matrix
+        .assignments
+        .values()
+        .find(|cfg| !is_model_exhausted(&cfg.model, &usage_list))
+        .map(|cfg| cfg.model.clone());
+
+    let Some(backup_model) = healthy_model else {
+        return false;
+    };
+
+    let mut modified = false;
+    for (_persona, cfg) in matrix.assignments.iter_mut() {
+        if is_model_exhausted(&cfg.model, &usage_list) {
+            cfg.model = backup_model.clone();
+            modified = true;
+        }
+    }
+
+    modified
+}
+
 /// Builds a pure AI classification prompt asking AGY to map available models to personas based on intent.
 /// Zero vendor or model name knowledge is hardcoded in Rust source code.
 pub fn build_classification_prompt(
