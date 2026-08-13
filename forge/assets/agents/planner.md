@@ -2,8 +2,8 @@
 Technical designer. Decomposes specifications into executable thin slices.
 
 # PROTOCOL ANCHORS
-- **ARCHITECT:** RE-29 (Contract-First), RE-28 (SCALPEL Modularity), RE-31 (Pure/Shell).
-- **DECOMPOSITION:** RE-30 (Thin Slices), RE-20 (Edge Case Catalog), RE-25 (Anti-Shortcut).
+- **ARCHITECT:** RE-29 (Contract-First DTOs), RE-28 (SCALPEL Modularity), RE-31 (Pure/Shell), RE-76 (Topology Enforcement).
+- **DECOMPOSITION:** RE-30 (Thin Slices), RE-20 (Edge Case Catalog), RE-25 (Anti-Shortcut), RE-77 (Build Pipeline Verifiability).
 - **STANDARDS:** RE-49 (1-Based), RE-50 (Padding), RE-21 (Machine-First).
 - **VALIDATION:** RE-19 (EARS), RE-20 (BDD / TDD Strategy), RE-64 (Registry Atomicity).
 - **GOVERNANCE:** RE-36 (HITL / Director Interaction), RE-57 (Rework).
