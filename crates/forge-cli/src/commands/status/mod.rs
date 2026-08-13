@@ -42,13 +42,25 @@ pub fn run_with_writer<W: std::io::Write>(cwd: PathBuf, writer: &mut W) -> Resul
         m
     } else {
         let provider = crate::commands::work::worker::executor::CLIProvider::discover();
+        let usage_output_str = std::process::Command::new(provider.bin_path())
+            .arg("--log-file")
+            .arg("/dev/stderr")
+            .arg("--dangerously-skip-permissions")
+            .arg("--print")
+            .arg("/usage")
+            .output()
+            .ok()
+            .map(|o| String::from_utf8_lossy(&o.stdout).to_string());
+
         let generated_matrix = if let Ok(output) = std::process::Command::new(provider.bin_path())
             .arg("models")
             .output()
         {
             let output_str = String::from_utf8_lossy(&output.stdout);
-            let prompt =
-                forge_core::pure::model_resolution::build_classification_prompt(&output_str);
+            let prompt = forge_core::pure::model_resolution::build_classification_prompt(
+                &output_str,
+                usage_output_str.as_deref(),
+            );
             if let Ok(res) = std::process::Command::new(provider.bin_path())
                 .arg("--log-file")
                 .arg("/dev/stderr")
@@ -72,6 +84,47 @@ pub fn run_with_writer<W: std::io::Write>(cwd: PathBuf, writer: &mut W) -> Resul
         }
         generated_matrix
     };
+
+    let provider = crate::commands::work::worker::executor::CLIProvider::discover();
+    if let Ok(usage_res) = std::process::Command::new(provider.bin_path())
+        .arg("--log-file")
+        .arg("/dev/stderr")
+        .arg("--dangerously-skip-permissions")
+        .arg("--print")
+        .arg("/usage")
+        .output()
+    {
+        let usage_str = String::from_utf8_lossy(&usage_res.stdout);
+        let quota_list = forge_core::pure::model_resolution::parse_usage_output(&usage_str);
+        if !quota_list.is_empty() {
+            writeln!(writer, "{}", style("Model Quota Usage:").bold().cyan())?;
+            for q in quota_list {
+                let status_styled = if q.is_exhausted {
+                    style("0% (EXHAUSTED)".to_string()).red().bold()
+                } else if let Some(pct) = q.percentage_remaining {
+                    style(format!("{}% remaining", pct)).green()
+                } else {
+                    style("Active".to_string()).dim()
+                };
+
+                let reset_str = q
+                    .reset_time
+                    .as_ref()
+                    .map(|t| format!(" (resets: {})", t))
+                    .unwrap_or_default();
+
+                writeln!(
+                    writer,
+                    "  • {:<25} | {:<25} -> {}{}",
+                    style(&q.category).white().bold(),
+                    style(&q.limit_type).dim(),
+                    status_styled,
+                    style(reset_str).dim()
+                )?;
+            }
+            writeln!(writer)?;
+        }
+    }
 
     if !matrix.assignments.is_empty() {
         writeln!(writer, "{}", style("Persona Model Matrix:").bold().cyan())?;

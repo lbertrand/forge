@@ -47,15 +47,91 @@ pub fn supports_effort(model: Option<&str>) -> bool {
     !lower.contains("claude") && !lower.contains("gpt")
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ModelQuotaInfo {
+    pub category: String,
+    pub limit_type: String,
+    pub percentage_remaining: Option<u8>,
+    pub is_exhausted: bool,
+    pub reset_time: Option<String>,
+}
+
+/// Parses the tab-separated output returned by `agy --print "/usage"`.
+pub fn parse_usage_output(output: &str) -> Vec<ModelQuotaInfo> {
+    let mut results = Vec::new();
+    for line in output.lines() {
+        let trimmed = line.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        let parts: Vec<&str> = trimmed.split('\t').collect();
+        if parts.len() >= 3 {
+            let category = parts[0].trim().to_string();
+            let limit_type = parts[1].trim().to_string();
+            let val_str = parts[2].trim();
+            let reset_time = parts
+                .get(3)
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty());
+
+            let (percentage_remaining, is_exhausted) = if val_str == "0%" {
+                (Some(0), true)
+            } else if val_str.ends_with('%') {
+                if let Ok(pct) = val_str.trim_end_matches('%').parse::<u8>() {
+                    (Some(pct), pct == 0)
+                } else {
+                    (None, false)
+                }
+            } else if val_str.to_lowercase() == "disabled" || val_str.to_lowercase() == "exhausted" {
+                (Some(0), true)
+            } else {
+                (None, false)
+            };
+
+            results.push(ModelQuotaInfo {
+                category,
+                limit_type,
+                percentage_remaining,
+                is_exhausted,
+                reset_time,
+            });
+        }
+    }
+    results
+}
+
 /// Builds a pure AI classification prompt asking AGY to map available models to personas based on intent.
 /// Zero vendor or model name knowledge is hardcoded in Rust source code.
-pub fn build_classification_prompt(available_models_output: &str) -> String {
+pub fn build_classification_prompt(
+    available_models_output: &str,
+    usage_output: Option<&str>,
+) -> String {
+    let usage_section = if let Some(usage) = usage_output.filter(|s| !s.trim().is_empty()) {
+        let parsed = parse_usage_output(usage);
+        let exhausted: Vec<_> = parsed
+            .iter()
+            .filter(|q| q.is_exhausted)
+            .map(|q| format!("- {} ({})", q.category, q.limit_type))
+            .collect();
+
+        if !exhausted.is_empty() {
+            format!(
+                "\n\nReal-time Model Quota Warning:\nThe following provider/model categories are currently EXHAUSTED (0% quota remaining):\n{}\nDO NOT assign models from these exhausted categories.",
+                exhausted.join("\n")
+            )
+        } else {
+            String::new()
+        }
+    } else {
+        String::new()
+    };
+
     format!(
         r#"# FORGE PERSONA MODEL RESOLUTION PROTOCOL
 Analyze the list of available CLI models below and assign the most appropriate model and reasoning effort level (low|medium|high) for each Forge persona role based on their operational intent.
 
 Available Models Output:
-{}
+{}{}
 
 Persona Intents & Operational Requirements:
 - smith (Builder): High-volume code generation and TDD refactoring (effort: medium).
@@ -81,7 +157,8 @@ Return ONLY a single valid JSON object in this exact schema with no extra text o
   }},
   "adversarial_pairing_active": true
 }}"#,
-        available_models_output.trim()
+        available_models_output.trim(),
+        usage_section
     )
 }
 
@@ -106,9 +183,27 @@ mod tests {
     #[test]
     fn should_build_classification_prompt() {
         let sample_models = "model-a   Model A (Fast)\nmodel-b   Model B (Pro)";
-        let prompt = build_classification_prompt(sample_models);
+        let prompt = build_classification_prompt(sample_models, None);
         assert!(prompt.contains("FORGE PERSONA MODEL RESOLUTION PROTOCOL"));
         assert!(prompt.contains("model-a   Model A (Fast)"));
+    }
+
+    #[test]
+    fn should_parse_usage_output() {
+        let sample_usage = "Gemini Models\tWeekly Limit Remaining\t51%\t2026-08-18T20:37:06Z\nClaude and GPT models\tWeekly Limit Remaining\t0%\t2026-08-18T22:43:50Z";
+        let parsed = parse_usage_output(sample_usage);
+        assert_eq!(parsed.len(), 2);
+        assert_eq!(parsed[0].category, "Gemini Models");
+        assert_eq!(parsed[0].percentage_remaining, Some(51));
+        assert!(!parsed[0].is_exhausted);
+
+        assert_eq!(parsed[1].category, "Claude and GPT models");
+        assert_eq!(parsed[1].percentage_remaining, Some(0));
+        assert!(parsed[1].is_exhausted);
+
+        let prompt = build_classification_prompt("model-a", Some(sample_usage));
+        assert!(prompt.contains("Claude and GPT models"));
+        assert!(prompt.contains("EXHAUSTED"));
     }
 
     #[test]
