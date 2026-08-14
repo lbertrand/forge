@@ -133,35 +133,126 @@ pub fn matrix_has_exhausted_models(matrix: &PersonaMatrix, usage_output: &str) -
         .any(|cfg| is_model_exhausted(&cfg.model, &usage_list))
 }
 
-/// Sanitizes a PersonaMatrix against real-time usage output.
-/// If any persona is assigned to a quota-exhausted model, it is automatically re-mapped
-/// to a healthy model with active quota. Returns true if any assignments were modified.
-pub fn sanitize_matrix_against_quota(matrix: &mut PersonaMatrix, usage_output: &str) -> bool {
-    let usage_list = parse_usage_output(usage_output);
-    if usage_list.is_empty() {
-        return false;
+/// Trait abstraction for retrieving model quota status and running classification prompts.
+pub trait ModelQuotaProvider: Send + Sync {
+    fn fetch_usage_output(&self, bin_path: &str) -> Option<String>;
+    fn fetch_models_output(&self, bin_path: &str) -> Option<String>;
+    fn execute_classification_prompt(&self, bin_path: &str, prompt: &str) -> Option<String>;
+}
+
+fn run_command_with_timeout(
+    mut cmd: std::process::Command,
+    timeout: std::time::Duration,
+) -> Option<String> {
+    use std::io::Read;
+    cmd.stdout(std::process::Stdio::piped());
+    cmd.stderr(std::process::Stdio::null());
+
+    let mut child = cmd.spawn().ok()?;
+    let mut stdout = child.stdout.take()?;
+
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let mut buf = Vec::new();
+        let _ = stdout.read_to_end(&mut buf);
+        let _ = tx.send(buf);
+    });
+
+    match rx.recv_timeout(timeout) {
+        Ok(buf) => {
+            let _ = child.wait();
+            String::from_utf8(buf).ok()
+        }
+        Err(_) => {
+            let _ = child.kill();
+            let _ = child.wait();
+            None
+        }
+    }
+}
+
+/// Production implementation of ModelQuotaProvider that spawns external CLI commands.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct CLIModelQuotaProvider;
+
+impl ModelQuotaProvider for CLIModelQuotaProvider {
+    fn fetch_usage_output(&self, bin_path: &str) -> Option<String> {
+        let mut cmd = std::process::Command::new(bin_path);
+        cmd.arg("--log-file")
+            .arg("/dev/stderr")
+            .arg("--dangerously-skip-permissions")
+            .arg("--print")
+            .arg("/usage");
+        run_command_with_timeout(cmd, std::time::Duration::from_millis(1500))
     }
 
-    // Find a healthy backup model from the existing assignments
-    let healthy_model = matrix
-        .assignments
-        .values()
-        .find(|cfg| !is_model_exhausted(&cfg.model, &usage_list))
-        .map(|cfg| cfg.model.clone());
+    fn fetch_models_output(&self, bin_path: &str) -> Option<String> {
+        let mut cmd = std::process::Command::new(bin_path);
+        cmd.arg("models");
+        run_command_with_timeout(cmd, std::time::Duration::from_millis(1500))
+    }
 
-    let Some(backup_model) = healthy_model else {
-        return false;
-    };
+    fn execute_classification_prompt(&self, bin_path: &str, prompt: &str) -> Option<String> {
+        let mut cmd = std::process::Command::new(bin_path);
+        cmd.arg("--log-file")
+            .arg("/dev/stderr")
+            .arg("--dangerously-skip-permissions")
+            .arg("--print")
+            .arg(prompt);
+        run_command_with_timeout(cmd, std::time::Duration::from_secs(10))
+    }
+}
 
-    let mut modified = false;
-    for (_persona, cfg) in matrix.assignments.iter_mut() {
-        if is_model_exhausted(&cfg.model, &usage_list) {
-            cfg.model = backup_model.clone();
-            modified = true;
+/// No-op implementation for offline, test, or fallback environments.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct NoopModelQuotaProvider;
+
+impl ModelQuotaProvider for NoopModelQuotaProvider {
+    fn fetch_usage_output(&self, _bin_path: &str) -> Option<String> {
+        None
+    }
+    fn fetch_models_output(&self, _bin_path: &str) -> Option<String> {
+        None
+    }
+    fn execute_classification_prompt(&self, _bin_path: &str, _prompt: &str) -> Option<String> {
+        None
+    }
+}
+
+/// Loads the PersonaMatrix from disk, verifies it against real-time usage quotas,
+/// and re-classifies via LLM if any assigned model is exhausted or if no matrix exists.
+pub fn resolve_or_reclassify_matrix(
+    runtime_dir: &std::path::Path,
+    provider_bin: &str,
+    quota_provider: &dyn ModelQuotaProvider,
+) -> PersonaMatrix {
+    let usage_output = quota_provider.fetch_usage_output(provider_bin);
+    let cached_matrix = PersonaMatrix::read_from_file(runtime_dir);
+
+    if let Some(m) = cached_matrix.as_ref() {
+        let is_stale = usage_output.as_ref().map_or(false, |usage| {
+            matrix_has_exhausted_models(m, usage)
+        });
+        if !is_stale {
+            return m.clone();
         }
     }
 
-    modified
+    if let Some(models_output) = quota_provider.fetch_models_output(provider_bin) {
+        let prompt = build_classification_prompt(&models_output, usage_output.as_deref());
+        if let Some(response_json) =
+            quota_provider.execute_classification_prompt(provider_bin, &prompt)
+        {
+            if let Some(new_matrix) = parse_ai_matrix_json(&response_json) {
+                if !new_matrix.assignments.is_empty() {
+                    let _ = new_matrix.write_to_file(runtime_dir);
+                    return new_matrix;
+                }
+            }
+        }
+    }
+
+    cached_matrix.unwrap_or_default()
 }
 
 /// Builds a pure AI classification prompt asking AGY to map available models to personas based on intent.
@@ -309,5 +400,53 @@ mod tests {
         assert!(!supports_effort(Some("claude-sonnet-4-6")));
         assert!(!supports_effort(Some("claude-opus-4-6-thinking")));
         assert!(!supports_effort(Some("gpt-4o")));
+    }
+
+    struct MockProvider {
+        usage: Option<String>,
+        models: Option<String>,
+        ai_response: Option<String>,
+    }
+
+    impl ModelQuotaProvider for MockProvider {
+        fn fetch_usage_output(&self, _bin_path: &str) -> Option<String> {
+            self.usage.clone()
+        }
+        fn fetch_models_output(&self, _bin_path: &str) -> Option<String> {
+            self.models.clone()
+        }
+        fn execute_classification_prompt(&self, _bin_path: &str, _prompt: &str) -> Option<String> {
+            self.ai_response.clone()
+        }
+    }
+
+    #[test]
+    fn should_resolve_matrix_via_noop_provider_without_error() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let matrix = resolve_or_reclassify_matrix(temp_dir.path(), "agy", &NoopModelQuotaProvider);
+        assert!(matrix.assignments.is_empty());
+    }
+
+    #[test]
+    fn should_reclassify_matrix_when_stale_model_detected() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let mut initial_matrix = PersonaMatrix::default();
+        initial_matrix.assignments.insert(
+            "smith".to_string(),
+            PersonaModelConfig {
+                model: "claude-opus-4-6-thinking".to_string(),
+                effort: "high".to_string(),
+            },
+        );
+        initial_matrix.write_to_file(temp_dir.path()).unwrap();
+
+        let mock = MockProvider {
+            usage: Some("Claude and GPT models\tWeekly Limit Remaining\t0%\t2026-08-18T22:43:50Z".to_string()),
+            models: Some("gemini-3.6-flash   Gemini Flash".to_string()),
+            ai_response: Some(r#"{"assignments":{"smith":{"model":"gemini-3.6-flash","effort":"medium"}},"adversarial_pairing_active":false}"#.to_string()),
+        };
+
+        let updated = resolve_or_reclassify_matrix(temp_dir.path(), "agy", &mock);
+        assert_eq!(updated.get("smith").unwrap().model, "gemini-3.6-flash");
     }
 }

@@ -95,60 +95,15 @@ impl AgentExecutor for RealExecutor {
         args.push(config.workspace_path.to_str().unwrap().to_string());
 
         let runtime_dir = config.project_root.join("forge/_runtime");
-        let mut matrix =
-            forge_core::pure::model_resolution::PersonaMatrix::read_from_file(&runtime_dir);
-
-        let usage_output_str = std::process::Command::new(provider.bin_path())
-            .arg("--log-file")
-            .arg("/dev/stderr")
-            .arg("--dangerously-skip-permissions")
-            .arg("--print")
-            .arg("/usage")
-            .output()
-            .ok()
-            .map(|o| String::from_utf8_lossy(&o.stdout).to_string());
-
-        let needs_reclassification = match (&matrix, &usage_output_str) {
-            (Some(m), Some(usage)) => {
-                forge_core::pure::model_resolution::matrix_has_exhausted_models(m, usage)
-            }
-            _ => matrix.is_none(),
-        };
-
-        if needs_reclassification {
-            if let Ok(output) = std::process::Command::new(provider.bin_path())
-                .arg("models")
-                .output()
-            {
-                let output_str = String::from_utf8_lossy(&output.stdout);
-                let prompt = forge_core::pure::model_resolution::build_classification_prompt(
-                    &output_str,
-                    usage_output_str.as_deref(),
-                );
-                if let Ok(res) = std::process::Command::new(provider.bin_path())
-                    .arg("--log-file")
-                    .arg("/dev/stderr")
-                    .arg("--dangerously-skip-permissions")
-                    .arg("--print")
-                    .arg(&prompt)
-                    .output()
-                {
-                    let stdout_str = String::from_utf8_lossy(&res.stdout);
-                    if let Some(new_matrix) =
-                        forge_core::pure::model_resolution::parse_ai_matrix_json(&stdout_str)
-                    {
-                        let _ = new_matrix.write_to_file(&runtime_dir);
-                        matrix = Some(new_matrix);
-                    }
-                }
-            }
-        }
+        let quota_provider = forge_core::pure::model_resolution::CLIModelQuotaProvider;
+        let matrix = forge_core::pure::model_resolution::resolve_or_reclassify_matrix(
+            &runtime_dir,
+            provider.bin_path(),
+            &quota_provider,
+        );
 
         let resolved_model = config.model.or_else(|| {
-            matrix
-                .as_ref()
-                .and_then(|m| m.get(config.persona_name))
-                .map(|c| c.model.as_str())
+            matrix.get(config.persona_name).map(|c| c.model.as_str())
         });
 
         if let Some(model) = resolved_model {

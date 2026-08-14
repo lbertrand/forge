@@ -149,7 +149,11 @@ mod when_running_status_command {
         let manifest = r#"{"project":"Test","version":"1","specifications":[]}"#;
         fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
 
-        let res = super::super::run(path);
+        let res = super::super::run_with_writer_and_provider(
+            path,
+            &mut Vec::new(),
+            &forge_core::pure::model_resolution::NoopModelQuotaProvider,
+        );
         assert!(res.is_ok());
     }
 
@@ -265,7 +269,11 @@ mod when_running_status_command {
         )
         .unwrap();
 
-        let res = super::super::run(path);
+        let res = super::super::run_with_writer_and_provider(
+            path,
+            &mut Vec::new(),
+            &forge_core::pure::model_resolution::NoopModelQuotaProvider,
+        );
         assert!(res.is_ok());
     }
 
@@ -273,7 +281,11 @@ mod when_running_status_command {
     fn should_report_error_if_manifest_is_not_found() {
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
-        let res = super::super::run(path);
+        let res = super::super::run_with_writer_and_provider(
+            path,
+            &mut Vec::new(),
+            &forge_core::pure::model_resolution::NoopModelQuotaProvider,
+        );
         let err = res.unwrap_err();
         assert!(err.to_string().contains("Manifest not found"));
     }
@@ -286,7 +298,11 @@ mod when_running_status_command {
         fs::create_dir_all(&reg_dir).unwrap();
         fs::write(reg_dir.join("manifest.json"), "invalid json").unwrap();
 
-        let res = super::super::run(path);
+        let res = super::super::run_with_writer_and_provider(
+            path,
+            &mut Vec::new(),
+            &forge_core::pure::model_resolution::NoopModelQuotaProvider,
+        );
         assert!(res.is_err());
     }
 
@@ -319,7 +335,11 @@ mod when_running_status_command {
         fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
 
         let mut buffer = Vec::new();
-        let res = super::super::run_with_writer(path, &mut buffer);
+        let res = super::super::run_with_writer_and_provider(
+            path,
+            &mut buffer,
+            &forge_core::pure::model_resolution::NoopModelQuotaProvider,
+        );
         assert!(res.is_ok());
 
         let output = String::from_utf8_lossy(&buffer);
@@ -384,7 +404,11 @@ mod when_running_status_command {
         .unwrap();
 
         let mut buffer = Vec::new();
-        let res = super::super::run_with_writer(path, &mut buffer);
+        let res = super::super::run_with_writer_and_provider(
+            path,
+            &mut buffer,
+            &forge_core::pure::model_resolution::NoopModelQuotaProvider,
+        );
         assert!(res.is_ok());
         let output = String::from_utf8_lossy(&buffer);
         assert!(output.contains("Facility Backlog (1)"));

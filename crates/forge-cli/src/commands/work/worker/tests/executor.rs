@@ -19,6 +19,15 @@ fn create_test_config(path: &Path) -> SpawnConfig<'_> {
     }
 }
 
+async fn await_with_timeout(
+    process: crate::commands::work::worker::executor::AgentProcess,
+) -> Result<std::process::ExitStatus, anyhow::Error> {
+    tokio::time::timeout(std::time::Duration::from_secs(5), process.exit_status)
+        .await
+        .map_err(|_| anyhow::anyhow!("Test process execution timed out after 5s"))?
+        .map_err(|e| anyhow::anyhow!(e))?
+}
+
 mod when_using_mock_executor {
     use super::*;
 
@@ -29,7 +38,7 @@ mod when_using_mock_executor {
         let config = create_test_config(project_path);
 
         let executed_process = executor.start(config).await.unwrap();
-        let execution_result = executed_process.exit_status.await.unwrap();
+        let execution_result = await_with_timeout(executed_process).await;
         assert!(execution_result.is_ok());
         assert_eq!(executor.call_count.load(Ordering::SeqCst), 1);
     }
@@ -56,7 +65,7 @@ mod when_using_mock_executor {
 
         let executed_process = executor.start(config).await.unwrap();
         let start_time = std::time::Instant::now();
-        let execution_result = executed_process.exit_status.await.unwrap();
+        let execution_result = await_with_timeout(executed_process).await;
         assert!(execution_result.is_ok());
         assert!(start_time.elapsed() >= std::time::Duration::from_millis(100));
     }
@@ -81,7 +90,7 @@ mod when_using_real_executor {
         let config = create_test_config(project_path);
 
         let executed_process = executor.start(config).await.unwrap();
-        let execution_result = executed_process.exit_status.await.unwrap();
+        let execution_result = await_with_timeout(executed_process).await;
         assert!(execution_result.is_ok());
     }
 
@@ -97,7 +106,7 @@ mod when_using_real_executor {
         let config = create_test_config(project_path);
 
         let executed_process = executor.start(config).await.unwrap();
-        let execution_result = executed_process.exit_status.await.unwrap();
+        let execution_result = await_with_timeout(executed_process).await;
         assert!(execution_result.is_ok());
         assert!(!execution_result.unwrap().success());
     }
@@ -190,7 +199,7 @@ mod when_using_real_executor {
         let config = create_test_config(&isolated_project_path);
 
         let executed_process = executor.start(config).await.unwrap();
-        let execution_result = executed_process.exit_status.await.unwrap();
+        let execution_result = await_with_timeout(executed_process).await;
         assert!(execution_result.is_ok());
 
         // Clean up
@@ -228,7 +237,7 @@ mod when_using_sandboxed_executor {
         let config = create_test_config(project_path);
 
         let executed_process = executor.start(config).await.unwrap();
-        let execution_result = executed_process.exit_status.await.unwrap();
+        let execution_result = await_with_timeout(executed_process).await;
         assert!(execution_result.is_ok());
     }
 
@@ -252,7 +261,7 @@ mod when_using_sandboxed_executor {
         let config = create_test_config(project_path);
 
         let executed_process = executor.start(config).await.unwrap();
-        let execution_result = executed_process.exit_status.await.unwrap();
+        let execution_result = await_with_timeout(executed_process).await;
         assert!(execution_result.is_ok());
         assert!(!execution_result.unwrap().success());
     }

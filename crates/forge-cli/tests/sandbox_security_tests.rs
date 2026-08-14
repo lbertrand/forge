@@ -19,6 +19,55 @@ fn assert_rule_precedence(profile: &str, first: &str, second: &str) {
     );
 }
 
+use tokio::io::AsyncReadExt;
+
+async fn collect_process_output(
+    mut process: forge_cli::commands::work::worker::executor::AgentProcess,
+) -> (
+    Result<std::process::ExitStatus, anyhow::Error>,
+    String,
+    String,
+) {
+    let pgid = process.pgid;
+    let mut stdout_buf = String::new();
+    let mut stderr_buf = String::new();
+
+    let mut stdout = process.stdout.take();
+    let mut stderr = process.stderr.take();
+
+    let read_future = async {
+        let read_stdout = async {
+            if let Some(ref mut s) = stdout {
+                let _ = s.read_to_string(&mut stdout_buf).await;
+            }
+        };
+        let read_stderr = async {
+            if let Some(ref mut s) = stderr {
+                let _ = s.read_to_string(&mut stderr_buf).await;
+            }
+        };
+        tokio::join!(read_stdout, read_stderr);
+        process.exit_status.await
+    };
+
+    match tokio::time::timeout(std::time::Duration::from_secs(5), read_future).await {
+        Ok(res) => {
+            let exit_res = res.map_err(|e| anyhow::anyhow!(e)).and_then(|r| r);
+            (exit_res, stdout_buf, stderr_buf)
+        }
+        Err(_) => {
+            if let Some(p) = pgid {
+                let _ = forge_core::process_manager::ProcessManager::kill_group(p);
+            }
+            (
+                Err(anyhow::anyhow!("Process execution timed out after 5s")),
+                stdout_buf,
+                stderr_buf,
+            )
+        }
+    }
+}
+
 #[tokio::test]
 async fn test_sandbox_prevents_unauthorized_write() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
@@ -67,17 +116,8 @@ fi
     let config = create_test_config(&path, "S0008-B001-T05");
     let profile = executor.generate_profile(&config).unwrap();
 
-    let mut process = executor.start(config).await.unwrap();
-    let mut stdout = process.stdout.take().unwrap();
-    let mut stderr = process.stderr.take().unwrap();
-    let mut stdout_buf = String::new();
-    let mut stderr_buf = String::new();
-
-    let res = process.exit_status.await.unwrap();
-
-    use tokio::io::AsyncReadExt;
-    let _ = stdout.read_to_string(&mut stdout_buf).await;
-    let _ = stderr.read_to_string(&mut stderr_buf).await;
+    let process = executor.start(config).await.unwrap();
+    let (res, stdout_buf, stderr_buf) = collect_process_output(process).await;
 
     if stderr_buf.contains("sandbox_apply: Operation not permitted") {
         println!("Nested sandboxing blocked by host. Verifying profile structure and precedence.");
@@ -158,17 +198,8 @@ fi
     let config = create_test_config(&path, "S0008-B001-T05");
     let profile = executor.generate_profile(&config).unwrap();
 
-    let mut process = executor.start(config).await.unwrap();
-    let mut stdout = process.stdout.take().unwrap();
-    let mut stderr = process.stderr.take().unwrap();
-    let mut stdout_buf = String::new();
-    let mut stderr_buf = String::new();
-
-    let res = process.exit_status.await.unwrap();
-
-    use tokio::io::AsyncReadExt;
-    let _ = stdout.read_to_string(&mut stdout_buf).await;
-    let _ = stderr.read_to_string(&mut stderr_buf).await;
+    let process = executor.start(config).await.unwrap();
+    let (res, stdout_buf, stderr_buf) = collect_process_output(process).await;
 
     if stderr_buf.contains("sandbox_apply: Operation not permitted") {
         println!("Nested sandboxing blocked by host. Verifying profile structure and precedence.");
@@ -247,17 +278,8 @@ fi
     let config = create_test_config(&path, "S0008-B001-T05");
     let profile = executor.generate_profile(&config).unwrap();
 
-    let mut process = executor.start(config).await.unwrap();
-    let mut stdout = process.stdout.take().unwrap();
-    let mut stderr = process.stderr.take().unwrap();
-    let mut stdout_buf = String::new();
-    let mut stderr_buf = String::new();
-
-    let res = process.exit_status.await.unwrap();
-
-    use tokio::io::AsyncReadExt;
-    let _ = stdout.read_to_string(&mut stdout_buf).await;
-    let _ = stderr.read_to_string(&mut stderr_buf).await;
+    let process = executor.start(config).await.unwrap();
+    let (res, stdout_buf, stderr_buf) = collect_process_output(process).await;
 
     if stderr_buf.contains("sandbox_apply: Operation not permitted") {
         println!("Nested sandboxing blocked by host. Verifying profile structure and precedence.");
@@ -337,16 +359,9 @@ exit 0
     let config = create_test_config(&path, "S0008-B001-T05");
     let _profile = executor.generate_profile(&config).unwrap();
 
-    let mut process = executor.start(config).await.unwrap();
+    let process = executor.start(config).await.unwrap();
     let pgid = process.pgid.expect("Should have a PGID");
-
-    let mut stderr = process.stderr.take().unwrap();
-    let mut stderr_buf = String::new();
-
-    let res = process.exit_status.await.unwrap();
-
-    use tokio::io::AsyncReadExt;
-    let _ = stderr.read_to_string(&mut stderr_buf).await;
+    let (res, _stdout_buf, stderr_buf) = collect_process_output(process).await;
 
     if stderr_buf.contains("sandbox_apply: Operation not permitted") {
         println!("Nested sandboxing blocked. Verifying PGID assignment only.");
@@ -398,14 +413,13 @@ async fn test_sandbox_permits_cwd_metadata() {
     fs::create_dir_all(&bin_dir).unwrap();
     let bin_path = bin_dir.join("agy");
 
-    // Test script that runs 'pwd' and exits. If metadata read is blocked, pwd/cwd fails.
     let script = r#"#!/bin/sh
-CURRENT_DIR=$(pwd)
-if [ -n "$CURRENT_DIR" ]; then
-    echo "SUCCESS: CWD discovered: $CURRENT_DIR"
+stat -f "%Sp %u %g" . 2>/dev/null
+if [ $? -eq 0 ]; then
+    echo "SUCCESS: CWD metadata read permitted."
     exit 0
 else
-    echo "FAILURE: Could not discover CWD"
+    echo "VIOLATION: CWD metadata read failed!"
     exit 1
 fi
 "#;
@@ -436,19 +450,10 @@ fi
     let config = create_test_config(&path, "S0008-B001-T05");
     let profile = executor.generate_profile(&config).unwrap();
 
-    let mut process = executor.start(config).await.unwrap();
-    let mut stdout = process.stdout.take().unwrap();
-    let mut stdout_buf = String::new();
-
-    let res = process.exit_status.await.unwrap();
-    use tokio::io::AsyncReadExt;
-    let _ = stdout.read_to_string(&mut stdout_buf).await;
+    let process = executor.start(config).await.unwrap();
+    let (res, stdout_buf, stderr_buf) = collect_process_output(process).await;
 
     if stdout_buf.is_empty() {
-        // Stderr capture for debugging
-        let mut stderr = process.stderr.take().unwrap();
-        let mut stderr_buf = String::new();
-        let _ = stderr.read_to_string(&mut stderr_buf).await;
         if stderr_buf.contains("sandbox_apply: Operation not permitted") {
             println!("Nested sandboxing blocked. Falling back to structural verification.");
             assert!(profile.contains("(allow default)"));
@@ -543,17 +548,8 @@ fi
     let config = create_test_config(&path, "S0008-B001-T05");
     let profile = executor.generate_profile(&config).unwrap();
 
-    let mut process = executor.start(config).await.unwrap();
-    let mut stdout = process.stdout.take().unwrap();
-    let mut stderr = process.stderr.take().unwrap();
-    let mut stdout_buf = String::new();
-    let mut stderr_buf = String::new();
-
-    let res = process.exit_status.await.unwrap();
-
-    use tokio::io::AsyncReadExt;
-    let _ = stdout.read_to_string(&mut stdout_buf).await;
-    let _ = stderr.read_to_string(&mut stderr_buf).await;
+    let process = executor.start(config).await.unwrap();
+    let (res, stdout_buf, stderr_buf) = collect_process_output(process).await;
 
     if stderr_buf.contains("sandbox_apply: Operation not permitted") {
         println!("Nested sandboxing blocked by host. Verifying profile structure and precedence.");
@@ -647,17 +643,8 @@ fi
     let config = create_test_config(&path, "S0008-B001-T05");
     let profile = executor.generate_profile(&config).unwrap();
 
-    let mut process = executor.start(config).await.unwrap();
-    let mut stdout = process.stdout.take().unwrap();
-    let mut stderr = process.stderr.take().unwrap();
-    let mut stdout_buf = String::new();
-    let mut stderr_buf = String::new();
-
-    let res = process.exit_status.await.unwrap();
-
-    use tokio::io::AsyncReadExt;
-    let _ = stdout.read_to_string(&mut stdout_buf).await;
-    let _ = stderr.read_to_string(&mut stderr_buf).await;
+    let process = executor.start(config).await.unwrap();
+    let (res, stdout_buf, stderr_buf) = collect_process_output(process).await;
 
     if stderr_buf.contains("sandbox_apply: Operation not permitted") {
         println!("Nested sandboxing blocked by host. Verifying profile structure and precedence.");
@@ -750,16 +737,8 @@ fi
     let config = create_test_config(&path, "S0008-B001-T05");
     let profile = executor.generate_profile(&config).unwrap();
 
-    let mut process = executor.start(config).await.unwrap();
-    let mut stdout = process.stdout.take().unwrap();
-    let mut stderr = process.stderr.take().unwrap();
-    let mut stdout_buf = String::new();
-    let mut stderr_buf = String::new();
-
-    let res = process.exit_status.await.unwrap();
-    use tokio::io::AsyncReadExt;
-    let _ = stdout.read_to_string(&mut stdout_buf).await;
-    let _ = stderr.read_to_string(&mut stderr_buf).await;
+    let process = executor.start(config).await.unwrap();
+    let (res, stdout_buf, stderr_buf) = collect_process_output(process).await;
 
     if stderr_buf.contains("sandbox_apply: Operation not permitted") {
         println!("Nested sandboxing blocked by host. Verifying profile structure and precedence.");
@@ -843,16 +822,8 @@ fi
     let config = create_test_config(&path, "S0008-B001-T05");
     let profile = executor.generate_profile(&config).unwrap();
 
-    let mut process = executor.start(config).await.unwrap();
-    let mut stdout = process.stdout.take().unwrap();
-    let mut stderr = process.stderr.take().unwrap();
-    let mut stdout_buf = String::new();
-    let mut stderr_buf = String::new();
-
-    let res = process.exit_status.await.unwrap();
-    use tokio::io::AsyncReadExt;
-    let _ = stdout.read_to_string(&mut stdout_buf).await;
-    let _ = stderr.read_to_string(&mut stderr_buf).await;
+    let process = executor.start(config).await.unwrap();
+    let (res, stdout_buf, stderr_buf) = collect_process_output(process).await;
 
     if stderr_buf.contains("sandbox_apply: Operation not permitted") {
         println!("Nested sandboxing blocked by host. Verifying profile structure and precedence.");
@@ -942,17 +913,8 @@ fi
     let config = create_test_config(&path, "S0008-B001-T05");
     let profile = executor.generate_profile(&config).unwrap();
 
-    let mut process = executor.start(config).await.unwrap();
-    let mut stdout = process.stdout.take().unwrap();
-    let mut stderr = process.stderr.take().unwrap();
-    let mut stdout_buf = String::new();
-    let mut stderr_buf = String::new();
-
-    let res = process.exit_status.await.unwrap();
-
-    use tokio::io::AsyncReadExt;
-    let _ = stdout.read_to_string(&mut stdout_buf).await;
-    let _ = stderr.read_to_string(&mut stderr_buf).await;
+    let process = executor.start(config).await.unwrap();
+    let (res, stdout_buf, stderr_buf) = collect_process_output(process).await;
 
     if stderr_buf.contains("sandbox_apply: Operation not permitted") {
         println!("Nested sandboxing blocked by host. Verifying profile structure and precedence.");
@@ -1032,17 +994,8 @@ fi
     let config = create_test_config(&path, "S0008-B001-T05");
     let profile = executor.generate_profile(&config).unwrap();
 
-    let mut process = executor.start(config).await.unwrap();
-    let mut stdout = process.stdout.take().unwrap();
-    let mut stderr = process.stderr.take().unwrap();
-    let mut stdout_buf = String::new();
-    let mut stderr_buf = String::new();
-
-    let res = process.exit_status.await.unwrap();
-
-    use tokio::io::AsyncReadExt;
-    let _ = stdout.read_to_string(&mut stdout_buf).await;
-    let _ = stderr.read_to_string(&mut stderr_buf).await;
+    let process = executor.start(config).await.unwrap();
+    let (res, stdout_buf, stderr_buf) = collect_process_output(process).await;
 
     if stderr_buf.contains("sandbox_apply: Operation not permitted") {
         println!("Nested sandboxing blocked by host. Verifying profile structure and precedence.");
@@ -1132,16 +1085,8 @@ fi
     let config = create_test_config(&path, "S0008-B001-T05");
     let profile = executor.generate_profile(&config).unwrap();
 
-    let mut process = executor.start(config).await.unwrap();
-    let mut stdout = process.stdout.take().unwrap();
-    let mut stderr = process.stderr.take().unwrap();
-    let mut stdout_buf = String::new();
-    let mut stderr_buf = String::new();
-
-    let res = process.exit_status.await.unwrap();
-    use tokio::io::AsyncReadExt;
-    let _ = stdout.read_to_string(&mut stdout_buf).await;
-    let _ = stderr.read_to_string(&mut stderr_buf).await;
+    let process = executor.start(config).await.unwrap();
+    let (res, stdout_buf, stderr_buf) = collect_process_output(process).await;
 
     if stderr_buf.contains("sandbox_apply: Operation not permitted") {
         println!("Nested sandboxing blocked by host. Verifying profile structure and precedence.");
@@ -1223,17 +1168,8 @@ fi
     let config = create_test_config(&path, "S0008-B001-T05");
     let profile = executor.generate_profile(&config).unwrap();
 
-    let mut process = executor.start(config).await.unwrap();
-    let mut stdout = process.stdout.take().unwrap();
-    let mut stderr = process.stderr.take().unwrap();
-    let mut stdout_buf = String::new();
-    let mut stderr_buf = String::new();
-
-    let res = process.exit_status.await.unwrap();
-
-    use tokio::io::AsyncReadExt;
-    let _ = stdout.read_to_string(&mut stdout_buf).await;
-    let _ = stderr.read_to_string(&mut stderr_buf).await;
+    let process = executor.start(config).await.unwrap();
+    let (res, stdout_buf, stderr_buf) = collect_process_output(process).await;
 
     if stderr_buf.contains("sandbox_apply: Operation not permitted") {
         println!("Nested sandboxing blocked by host. Verifying profile structure and precedence.");
@@ -1323,17 +1259,8 @@ fi
     let config = create_test_config(&path, "S0008-B001-T05");
     let profile = executor.generate_profile(&config).unwrap();
 
-    let mut process = executor.start(config).await.unwrap();
-    let mut stdout = process.stdout.take().unwrap();
-    let mut stderr = process.stderr.take().unwrap();
-    let mut stdout_buf = String::new();
-    let mut stderr_buf = String::new();
-
-    let res = process.exit_status.await.unwrap();
-
-    use tokio::io::AsyncReadExt;
-    let _ = stdout.read_to_string(&mut stdout_buf).await;
-    let _ = stderr.read_to_string(&mut stderr_buf).await;
+    let process = executor.start(config).await.unwrap();
+    let (res, stdout_buf, stderr_buf) = collect_process_output(process).await;
 
     if stderr_buf.contains("sandbox_apply: Operation not permitted") {
         println!("Nested sandboxing blocked by host. Verifying profile structure and precedence.");

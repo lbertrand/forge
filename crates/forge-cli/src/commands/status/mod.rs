@@ -2,6 +2,7 @@ use anyhow::Result;
 use console::style;
 use forge_core::registry;
 use forge_core::sync::SyncTool;
+use forge_core::pure::model_resolution::ModelQuotaProvider;
 use std::path::PathBuf;
 
 pub mod dashboard;
@@ -12,10 +13,20 @@ pub mod ui;
 mod tests;
 
 pub fn run(cwd: PathBuf) -> Result<()> {
-    run_with_writer(cwd, &mut std::io::stdout())
+    let quota_provider = forge_core::pure::model_resolution::CLIModelQuotaProvider;
+    run_with_writer_and_provider(cwd, &mut std::io::stdout(), &quota_provider)
 }
 
 pub fn run_with_writer<W: std::io::Write>(cwd: PathBuf, writer: &mut W) -> Result<()> {
+    let quota_provider = forge_core::pure::model_resolution::CLIModelQuotaProvider;
+    run_with_writer_and_provider(cwd, writer, &quota_provider)
+}
+
+pub fn run_with_writer_and_provider<W: std::io::Write>(
+    cwd: PathBuf,
+    writer: &mut W,
+    quota_provider: &dyn ModelQuotaProvider,
+) -> Result<()> {
     let root = forge_core::workspace_manager::WorkspaceManager::find_forge_root_from(&cwd)
         .unwrap_or_else(|| cwd.clone());
     let manifest_path = root.join("forge/registry/manifest.json");
@@ -36,72 +47,14 @@ pub fn run_with_writer<W: std::io::Write>(cwd: PathBuf, writer: &mut W) -> Resul
     )?;
 
     let runtime_dir = root.join("forge/_runtime");
-    let matrix = 'matrix_block: {
-        let provider = crate::commands::work::worker::executor::CLIProvider::discover();
-        let usage_output_str = std::process::Command::new(provider.bin_path())
-            .arg("--log-file")
-            .arg("/dev/stderr")
-            .arg("--dangerously-skip-permissions")
-            .arg("--print")
-            .arg("/usage")
-            .output()
-            .ok()
-            .map(|o| String::from_utf8_lossy(&o.stdout).to_string());
-
-        if let Some(m) =
-            forge_core::pure::model_resolution::PersonaMatrix::read_from_file(&runtime_dir)
-        {
-            let has_exhausted = usage_output_str.as_ref().map_or(false, |usage| {
-                forge_core::pure::model_resolution::matrix_has_exhausted_models(&m, usage)
-            });
-            if !has_exhausted {
-                break 'matrix_block m;
-            }
-        }
-
-        let generated_matrix = if let Ok(output) = std::process::Command::new(provider.bin_path())
-            .arg("models")
-            .output()
-        {
-            let output_str = String::from_utf8_lossy(&output.stdout);
-            let prompt = forge_core::pure::model_resolution::build_classification_prompt(
-                &output_str,
-                usage_output_str.as_deref(),
-            );
-            if let Ok(res) = std::process::Command::new(provider.bin_path())
-                .arg("--log-file")
-                .arg("/dev/stderr")
-                .arg("--dangerously-skip-permissions")
-                .arg("--print")
-                .arg(&prompt)
-                .output()
-            {
-                let stdout_str = String::from_utf8_lossy(&res.stdout);
-                forge_core::pure::model_resolution::parse_ai_matrix_json(&stdout_str)
-                    .unwrap_or_default()
-            } else {
-                forge_core::pure::model_resolution::PersonaMatrix::default()
-            }
-        } else {
-            forge_core::pure::model_resolution::PersonaMatrix::default()
-        };
-
-        if !generated_matrix.assignments.is_empty() {
-            let _ = generated_matrix.write_to_file(&runtime_dir);
-        }
-        generated_matrix
-    };
-
     let provider = crate::commands::work::worker::executor::CLIProvider::discover();
-    if let Ok(usage_res) = std::process::Command::new(provider.bin_path())
-        .arg("--log-file")
-        .arg("/dev/stderr")
-        .arg("--dangerously-skip-permissions")
-        .arg("--print")
-        .arg("/usage")
-        .output()
-    {
-        let usage_str = String::from_utf8_lossy(&usage_res.stdout);
+    let matrix = forge_core::pure::model_resolution::resolve_or_reclassify_matrix(
+        &runtime_dir,
+        provider.bin_path(),
+        quota_provider,
+    );
+
+    if let Some(usage_str) = quota_provider.fetch_usage_output(provider.bin_path()) {
         let quota_list = forge_core::pure::model_resolution::parse_usage_output(&usage_str);
         if !quota_list.is_empty() {
             writeln!(writer, "{}", style("Model Quota Usage:").bold().cyan())?;
