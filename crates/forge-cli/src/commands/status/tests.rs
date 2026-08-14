@@ -159,7 +159,6 @@ mod when_running_status_command {
 
     #[tokio::test]
     async fn should_succeed_with_comprehensive_manifest_data() {
-        let _guard = forge_core::test_utils::SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         let reg_dir = path.join("forge/registry");

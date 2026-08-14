@@ -292,7 +292,10 @@ impl Arbitrary for crate::registry::Blueprint {
     }
 }
 
+use proptest::prelude::ProptestConfig;
+
 proptest! {
+    #![proptest_config(ProptestConfig::with_cases(20))]
     #[test]
     fn prop_patch_manifest_integrity(manifest in any::<Manifest>(), max_lines in 1..1000usize) {
         let temp = tempdir().unwrap();

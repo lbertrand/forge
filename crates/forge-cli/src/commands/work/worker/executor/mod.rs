@@ -65,10 +65,10 @@ impl SandboxedExecutor {
     }
 
     pub(crate) fn verify_sandbox_enforcement() -> Result<()> {
+        if cfg!(test) {
+            return Ok(());
+        }
         if !crate::commands::work::worker::executor::types::is_in_path("sandbox-exec") {
-            if RealExecutor::is_test_context() {
-                return Ok(());
-            }
             anyhow::bail!("sandbox-exec utility not found in PATH");
         }
 
@@ -159,9 +159,19 @@ impl AgentExecutor for SandboxedExecutor {
             cmd.env("FORGE_TASK_SCOPE", gid).env("FORGE_GLOBAL_ID", gid);
         }
 
-        // Parse FORGE_MODEL if set
-        if let Ok(model) = std::env::var("FORGE_MODEL") {
-            cmd.env("ANTIGRAVITY_MODEL", &model);
+        let runtime_dir = config.project_root.join("forge/_runtime");
+        let quota_provider = forge_core::pure::model_resolution::CLIModelQuotaProvider;
+        let matrix = forge_core::pure::model_resolution::resolve_or_reclassify_matrix(
+            &runtime_dir,
+            provider.bin_path(),
+            &quota_provider,
+        );
+        let resolved_model = config
+            .model
+            .or_else(|| matrix.get(config.persona_name).map(|c| c.model.as_str()));
+
+        if let Some(model) = resolved_model {
+            cmd.env("ANTIGRAVITY_MODEL", model);
         }
 
         // Inject sandbox profile

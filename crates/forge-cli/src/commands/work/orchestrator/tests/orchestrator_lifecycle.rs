@@ -42,7 +42,7 @@ mod when_orchestrating_lifecycle {
         };
         use forge_core::pure::task_machine::PulsePhase;
         use forge_core::registry::{self, TaskStatus, write_task};
-        use forge_core::test_utils::SERIAL_TEST;
+
         use std::io::Cursor;
         use tempfile::tempdir;
 
@@ -201,7 +201,6 @@ mod when_orchestrating_lifecycle {
 
         #[tokio::test]
         async fn should_report_user_decline_when_prompted() {
-            let _guard = SERIAL_TEST.lock().await.unwrap();
             let temp = tempdir().unwrap();
             let path = temp.path().to_path_buf();
             setup_test_hierarchy(&path);
@@ -241,7 +240,6 @@ mod when_orchestrating_lifecycle {
 
         #[tokio::test]
         async fn should_reject_and_request_rework_when_rework_is_requested() {
-            let _guard = SERIAL_TEST.lock().await.unwrap();
             let temp = tempdir().unwrap();
             let path = temp.path().to_path_buf();
             setup_test_hierarchy(&path);
@@ -300,14 +298,13 @@ mod when_orchestrating_lifecycle {
         use crate::commands::work::worker::MockExecutor;
         use forge_core::pure::task_machine::TaskStatus;
         use forge_core::registry::{Task, write_task};
-        use forge_core::test_utils::SERIAL_TEST;
+
         use std::fs;
         use std::process::Command;
         use tempfile::tempdir;
 
         #[tokio::test]
         async fn should_complete_a_pulse_cycle_successfully() {
-            let _guard = SERIAL_TEST.lock().await.unwrap();
             let temp = tempdir().unwrap();
             let path = temp.path().to_path_buf();
             setup_test_hierarchy(&path);
@@ -418,14 +415,13 @@ mod when_orchestrating_lifecycle {
         use crate::commands::work::orchestrator::run_with_writer_inner;
         use crate::commands::work::worker::MockExecutor;
         use forge_core::registry::{self, TaskStatus, write_task};
-        use forge_core::test_utils::SERIAL_TEST;
+
         use std::io::Cursor;
         use tempfile::tempdir;
         use tokio::sync::watch;
 
         #[tokio::test]
         async fn should_execute_review_task_path_successfully() {
-            let _guard = SERIAL_TEST.lock().await.unwrap();
             let temp = tempdir().unwrap();
             let path = temp.path().to_path_buf();
             setup_test_hierarchy(&path);
@@ -472,14 +468,13 @@ mod when_orchestrating_lifecycle {
         use crate::commands::work::worker::MockExecutor;
         use forge_core::pure::task_machine::PulsePhase;
         use forge_core::registry::{self, TaskStatus, pulse::TaskPulse, write_task};
-        use forge_core::test_utils::SERIAL_TEST;
+
         use std::io::Cursor;
         use tempfile::tempdir;
         use tokio::sync::watch;
 
         #[tokio::test]
         async fn should_reconcile_ready_status_with_review_phase() {
-            let _guard = SERIAL_TEST.lock().await.unwrap();
             let temp = tempdir().unwrap();
             let path = temp.path().to_path_buf();
             setup_test_hierarchy(&path);

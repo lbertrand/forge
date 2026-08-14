@@ -50,8 +50,8 @@ pub async fn run(check_deps: fn(&Path) -> Vec<DependencyCheck>, cwd: PathBuf) ->
     // 3. Automatically commit facility initialization if inside git repository
     let manager = forge_core::workspace::WorkspaceManager::new(&cwd);
     if manager.is_inside_work_tree() {
-        let committed = manager
-            .commit_facility_update("chore(forge): initialize forge facility")?;
+        let committed =
+            manager.commit_facility_update("chore(forge): initialize forge facility")?;
         if committed {
             println!("Forge facility initialized and committed successfully.");
             return Ok(());

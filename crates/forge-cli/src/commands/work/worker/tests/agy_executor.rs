@@ -1,17 +1,16 @@
 use crate::commands::work::worker::executor::{AgentExecutor, RealExecutor, SpawnConfig};
-use crate::commands::work::worker::tests::{clean_env, setup_mock_cli_provider};
-use forge_core::test_utils::SERIAL_TEST;
+use crate::commands::work::worker::tests::setup_mock_cli_provider;
 use std::fs;
 use std::path::Path;
 use tempfile::tempdir;
 
-fn create_test_config(path: &Path, is_interactive: bool) -> SpawnConfig<'_> {
+fn create_test_config<'a>(path: &'a Path, is_interactive: bool) -> SpawnConfig<'a> {
     SpawnConfig {
         project_root: path,
         workspace_path: path,
         task_id: Some("T01"),
-        global_id: Some("S0017-B001-T01"),
-        specification_id: Some("S0017"),
+        global_id: Some("S0001-B001-T01"),
+        specification_id: Some("S0001"),
         blueprint_id: Some("B001"),
         persona_name: "smith",
         is_interactive,
@@ -27,20 +26,13 @@ mod when_executing_with_antigravity {
 
     #[tokio::test]
     async fn should_pass_correct_non_interactive_flags() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
-        clean_env();
-
         let temp_dir = tempdir().unwrap();
         let project_path = temp_dir.path();
         setup_mock_cli_provider(project_path, 0);
 
-        // Set FORGE_MODEL to test environment mapping
-        unsafe {
-            std::env::set_var("FORGE_MODEL", "agy-test-model");
-        }
-
         let executor = RealExecutor;
-        let config = create_test_config(project_path, false);
+        let mut config = create_test_config(project_path, false);
+        config.model = Some("agy-test-model");
 
         let executed_process = executor
             .start(config)
@@ -65,18 +57,10 @@ mod when_executing_with_antigravity {
             antigravity_environment.contains("ANTIGRAVITY_MODEL=agy-test-model"),
             "Missing ANTIGRAVITY_MODEL in env"
         );
-
-        // Cleanup
-        unsafe {
-            std::env::remove_var("FORGE_MODEL");
-        }
     }
 
     #[tokio::test]
     async fn should_validate_required_flags_in_mock() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
-        clean_env();
-
         let temp_dir = tempdir().unwrap();
         let project_path = temp_dir.path();
 
@@ -117,9 +101,6 @@ mod when_executing_with_antigravity {
 
     #[tokio::test]
     async fn should_validate_environment_model_mapping_in_mock() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
-        clean_env();
-
         let temp_dir = tempdir().unwrap();
         let project_path = temp_dir.path();
 
@@ -148,9 +129,6 @@ mod when_executing_with_antigravity {
 
     #[tokio::test]
     async fn should_pass_correct_interactive_flags() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
-        clean_env();
-
         let temp_dir = tempdir().unwrap();
         let project_path = temp_dir.path();
         setup_mock_cli_provider(project_path, 0);
@@ -181,9 +159,6 @@ mod when_executing_with_antigravity {
 
     #[tokio::test]
     async fn should_pass_model_flag_and_omit_effort_flag_when_configured() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
-        clean_env();
-
         let temp_dir = tempdir().unwrap();
         let project_path = temp_dir.path();
         setup_mock_cli_provider(project_path, 0);

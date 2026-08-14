@@ -48,7 +48,7 @@ pub fn setup_mock_cli(path: &Path, bin_name: &str, exit_code: i32) -> PathBuf {
     setup_mock_cli_ext(path, bin_name, exit_code, true)
 }
 
-pub fn setup_mock_cli_ext(path: &Path, bin_name: &str, exit_code: i32, force: bool) -> PathBuf {
+pub fn setup_mock_cli_ext(path: &Path, bin_name: &str, exit_code: i32, _force: bool) -> PathBuf {
     let bin_dir = path.join("bin");
     fs::create_dir_all(&bin_dir).unwrap();
     let bin_path = bin_dir.join(bin_name);
@@ -197,21 +197,6 @@ exit {exit_code}"#,
         let mut perms = fs::metadata(&bin_path).unwrap().permissions();
         perms.set_mode(0o755);
         fs::set_permissions(&bin_path, perms).unwrap();
-    }
-
-    // Set environment variables based on bin_name
-    unsafe {
-        if bin_name == "agy" {
-            std::env::set_var("FORGE_AGY_BINARY", &bin_path);
-            if force {
-                std::env::set_var("FORGE_FORCE_CLI", "agy");
-            }
-        } else if bin_name == "other-cli" {
-            std::env::set_var("FORGE_OTHER_CLI_BINARY", &bin_path);
-            if force {
-                std::env::set_var("FORGE_FORCE_CLI", "other-cli");
-            }
-        }
     }
 
     bin_path

@@ -5,7 +5,7 @@ mod promoter;
 pub mod tests;
 
 use crate::commands::work::utils::timestamp;
-use crate::commands::work::worker::{AgentExecutor, RealExecutor, SandboxedExecutor, WorkerResult};
+use crate::commands::work::worker::{AgentExecutor, SandboxedExecutor, WorkerResult};
 use anyhow::{Result, anyhow};
 use dispatcher::Dispatcher;
 use forge_core::industrial::merge::archival::perform_archival_sweep;
@@ -27,8 +27,9 @@ pub async fn run_with_writer<W: Write + Send + 'static>(
     writer: &mut W,
     shutdown_rx: tokio::sync::watch::Receiver<bool>,
 ) -> Result<()> {
-    run_with_writer_inner(
+    run_with_writer_ext(
         &SandboxedExecutor,
+        &forge_core::launcher::RealFurnaceLauncher,
         cwd,
         writer,
         std::io::stdin(),
@@ -43,6 +44,30 @@ pub async fn run_with_writer_inner<
     R: std::io::Read + Send,
 >(
     executor: &E,
+    cwd: PathBuf,
+    writer: &mut W,
+    reader: R,
+    shutdown_rx: tokio::sync::watch::Receiver<bool>,
+) -> Result<()> {
+    run_with_writer_ext(
+        executor,
+        &forge_core::launcher::NoopFurnaceLauncher,
+        cwd,
+        writer,
+        reader,
+        shutdown_rx,
+    )
+    .await
+}
+
+pub async fn run_with_writer_ext<
+    E: AgentExecutor,
+    F: forge_core::launcher::FurnaceLauncher,
+    W: Write + Send + 'static,
+    R: std::io::Read + Send,
+>(
+    executor: &E,
+    furnace_launcher: &F,
     cwd: PathBuf,
     writer: &mut W,
     mut reader: R,
@@ -67,10 +92,8 @@ pub async fn run_with_writer_inner<
         ));
     }
 
-    // Ensure the furnace is running in production environment
-    if !RealExecutor::is_test_context() {
-        forge_core::launcher::ensure_furnace_running_in_dir(&root).await?;
-    }
+    // Ensure the furnace daemon is running via injected launcher
+    furnace_launcher.ensure_running(&root).await?;
 
     check_registry_consistency(&root, writer)?;
 

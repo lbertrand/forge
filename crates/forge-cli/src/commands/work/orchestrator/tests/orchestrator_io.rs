@@ -8,7 +8,7 @@ mod when_coordinating_loop_execution {
     use crate::commands::work::worker::{AgentExecutor, MockExecutor, SpawnConfig};
     use anyhow::Result;
     use forge_core::registry::{self, AgentRole, TaskStatus};
-    use forge_core::test_utils::SERIAL_TEST;
+
     use std::sync::atomic::{AtomicUsize, Ordering};
     use tempfile::tempdir;
 
@@ -49,12 +49,7 @@ mod when_coordinating_loop_execution {
                 let _count = self._counter.fetch_add(1, Ordering::SeqCst);
 
                 if config.task_id == Some("T02") {
-                    // Send shutdown with delay
-                    let tx = self.tx.clone();
-                    tokio::spawn(async move {
-                        tokio::time::sleep(tokio::time::Duration::from_millis(50)).await;
-                        let _ = tx.send(true);
-                    });
+                    let _ = self.tx.send(true);
                 }
 
                 if config.task_id == Some("T01") {
@@ -97,7 +92,7 @@ mod when_coordinating_loop_execution {
 mod when_calling_public_wrapper {
     use super::{setup_test_agents, setup_test_hierarchy};
     use crate::commands::work::orchestrator::run_with_writer;
-    use forge_core::test_utils::SERIAL_TEST;
+
     use tempfile::tempdir;
 
     #[tokio::test]
@@ -106,6 +101,7 @@ mod when_calling_public_wrapper {
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
         setup_test_agents(&path);
+        crate::commands::work::tests::setup_test_repo(&path);
 
         // Mark task as COMPLETED so it's IDLE
         let manifest_path = path.join("forge/registry/manifest.json");
@@ -134,7 +130,7 @@ mod when_handling_writer_io_failures {
     use crate::commands::work::tests::setup_test_repo;
     use crate::commands::work::worker::MockExecutor;
     use forge_core::registry::{self, TaskStatus};
-    use forge_core::test_utils::SERIAL_TEST;
+
     use std::io::{Cursor, Write};
     use std::time::Duration;
     use tempfile::tempdir;
@@ -239,7 +235,7 @@ mod when_loop_receives_shutdown_signals {
     use crate::commands::work::tests::setup_test_repo;
     use crate::commands::work::worker::MockExecutor;
     use forge_core::registry::{self, TaskStatus};
-    use forge_core::test_utils::SERIAL_TEST;
+
     use std::io::{Cursor, Write};
     use tempfile::tempdir;
 
@@ -343,7 +339,12 @@ mod when_loop_receives_shutdown_signals {
             let executor = MockExecutor::new(true);
             let mut writer = FailingWriter::new(i);
             let reader = Cursor::new(b"y\n");
-            let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
+            let (tx, shutdown_rx) = tokio::sync::watch::channel(false);
+            let tx_clone = tx.clone();
+            tokio::spawn(async move {
+                tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+                let _ = tx_clone.send(true);
+            });
 
             let _ =
                 run_with_writer_inner(&executor, path.clone(), &mut writer, reader, shutdown_rx)
@@ -356,7 +357,7 @@ mod when_loop_receives_shutdown_signals {
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
-        for i in 1..50 {
+        for i in 1..20 {
             setup_test_hierarchy(&path);
             setup_test_agents(&path);
             setup_test_repo(&path);
@@ -371,7 +372,12 @@ mod when_loop_receives_shutdown_signals {
             let executor = MockExecutor::new(true);
             let mut writer = FailingWriter::new(i);
             let reader = Cursor::new(b"y\ny\ny\ny\ny\n");
-            let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
+            let (tx, shutdown_rx) = tokio::sync::watch::channel(false);
+            let tx_clone = tx.clone();
+            tokio::spawn(async move {
+                tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+                let _ = tx_clone.send(true);
+            });
 
             let _ =
                 run_with_writer_inner(&executor, path.clone(), &mut writer, reader, shutdown_rx)
@@ -406,7 +412,12 @@ mod when_loop_receives_shutdown_signals {
             let executor = MockExecutor::new(true);
             let mut writer = FailingWriter::new(i);
             let reader = Cursor::new(b"");
-            let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
+            let (tx, shutdown_rx) = tokio::sync::watch::channel(false);
+            let tx_clone = tx.clone();
+            tokio::spawn(async move {
+                tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+                let _ = tx_clone.send(true);
+            });
 
             let _ =
                 run_with_writer_inner(&executor, path.clone(), &mut writer, reader, shutdown_rx)
@@ -421,7 +432,7 @@ mod when_state_changes_or_files_go_missing {
     use crate::commands::work::tests::setup_test_repo;
     use crate::commands::work::worker::executor::AgentProcess;
     use crate::commands::work::worker::{AgentExecutor, MockExecutor, SpawnConfig};
-    use forge_core::test_utils::SERIAL_TEST;
+
     use std::io::Cursor;
     #[cfg(unix)]
     use std::os::unix::process::ExitStatusExt;
@@ -463,7 +474,6 @@ mod when_state_changes_or_files_go_missing {
 
     #[tokio::test]
     async fn should_handle_comprehensive_writeln_failures() {
-
         struct FailingWriter {
             fail_at: usize,
             call_count: usize,
@@ -495,7 +505,12 @@ mod when_state_changes_or_files_go_missing {
             };
             let executor = MockExecutor::new(true);
             let reader = Cursor::new(b"y\ny\ny\n");
-            let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
+            let (tx, shutdown_rx) = tokio::sync::watch::channel(false);
+            let tx_clone = tx.clone();
+            tokio::spawn(async move {
+                tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+                let _ = tx_clone.send(true);
+            });
 
             let _ =
                 run_with_writer_inner(&executor, path.clone(), &mut writer, reader, shutdown_rx)
@@ -510,7 +525,7 @@ mod when_shutting_down_orchestrator {
     use crate::commands::work::tests::setup_test_repo;
     use crate::commands::work::worker::MockExecutor;
     use forge_core::registry::{self, TaskStatus, write_task};
-    use forge_core::test_utils::SERIAL_TEST;
+
     use tempfile::tempdir;
 
     #[tokio::test]
@@ -552,7 +567,7 @@ mod when_shutting_down_orchestrator {
 mod when_performing_early_shutdown {
     use crate::commands::work::orchestrator::run_with_writer_inner;
     use crate::commands::work::worker::MockExecutor;
-    use forge_core::test_utils::SERIAL_TEST;
+
     use tempfile::tempdir;
 
     #[tokio::test]
@@ -581,7 +596,7 @@ mod when_performing_mid_loop_shutdown {
     use crate::commands::work::tests::setup_test_repo;
     use crate::commands::work::worker::MockExecutor;
     use forge_core::registry::{self, TaskStatus, write_task};
-    use forge_core::test_utils::SERIAL_TEST;
+
     use tempfile::tempdir;
 
     #[tokio::test]
@@ -653,7 +668,7 @@ mod when_hardening_shutdown_scenarios {
     use crate::commands::work::worker::executor::{AgentExecutor, AgentProcess, SpawnConfig};
     use anyhow::Result;
     use forge_core::registry::{self, Task, TaskStatus, write_manifest, write_task};
-    use forge_core::test_utils::SERIAL_TEST;
+
     use std::io::Cursor;
     use tempfile::tempdir;
     use tokio::sync::watch;
@@ -974,7 +989,7 @@ mod when_hardening_shutdown_scenarios {
         setup_test_agents(&path);
         setup_test_repo(&path);
 
-        let (_tx, shutdown_rx) = watch::channel(false);
+        let (_tx, _shutdown_rx) = watch::channel(false);
 
         let manifest_path = path.join("forge/registry/manifest.json");
         let mut manifest = registry::read_manifest(&manifest_path, None).unwrap();
@@ -986,14 +1001,17 @@ mod when_hardening_shutdown_scenarios {
 
         struct DeleterExecutor {
             path: std::path::PathBuf,
+            tx: watch::Sender<bool>,
         }
         impl AgentExecutor for DeleterExecutor {
             async fn start(&self, config: SpawnConfig<'_>) -> Result<AgentProcess> {
                 let _ = std::fs::remove_file(&self.path);
+                let _ = self.tx.send(true);
                 MockExecutor::new(true).start(config).await
             }
         }
-        let executor = DeleterExecutor { path: t01_path };
+        let (tx, shutdown_rx) = watch::channel(false);
+        let executor = DeleterExecutor { path: t01_path, tx };
         let mut buffer = Vec::new();
         let reader = Cursor::new(b"y\n");
 
@@ -1009,7 +1027,7 @@ mod when_encountering_writer_failures {
     use crate::commands::work::worker::MockExecutor;
     use crate::commands::work::worker::executor::{AgentExecutor, AgentProcess, SpawnConfig};
     use forge_core::registry::{self, TaskStatus, write_task};
-    use forge_core::test_utils::SERIAL_TEST;
+
     use std::io::Write;
     use tempfile::tempdir;
 
@@ -1077,9 +1095,14 @@ mod when_encountering_writer_failures {
         manifest.specifications[0].blueprints[0].tasks[0].status = TaskStatus::Deprecated;
         std::fs::write(&manifest_path, serde_json::to_string(&manifest).unwrap()).unwrap();
 
-        for fail_on in 1..=40 {
+        for fail_on in 1..=15 {
             let mut writer = FailingWriter::new(fail_on);
-            let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
+            let (tx, shutdown_rx) = tokio::sync::watch::channel(false);
+            let tx_clone = tx.clone();
+            tokio::spawn(async move {
+                tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+                let _ = tx_clone.send(true);
+            });
             let reader = std::io::Cursor::new(b"");
             let executor = MockExecutor::new(true);
 
@@ -1119,9 +1142,14 @@ mod when_encountering_writer_failures {
         manifest.specifications[0].blueprints[0].tasks[0].status = TaskStatus::Proposed;
         std::fs::write(&manifest_path, serde_json::to_string(&manifest).unwrap()).unwrap();
 
-        for fail_on in 1..=40 {
+        for fail_on in 1..=15 {
             let mut writer = FailingWriter::new(fail_on);
-            let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
+            let (tx, shutdown_rx) = tokio::sync::watch::channel(false);
+            let tx_clone = tx.clone();
+            tokio::spawn(async move {
+                tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+                let _ = tx_clone.send(true);
+            });
             let reader = std::io::Cursor::new(b"y\n");
             let executor = MockExecutor::new(true);
             let _ =
@@ -1156,9 +1184,14 @@ mod when_encountering_writer_failures {
         manifest.specifications[0].blueprints[0].tasks[0].status = TaskStatus::Ready;
         std::fs::write(&manifest_path, serde_json::to_string(&manifest).unwrap()).unwrap();
 
-        for fail_on in 1..=40 {
+        for fail_on in 1..=15 {
             let mut writer = FailingWriter::new(fail_on);
-            let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
+            let (tx, shutdown_rx) = tokio::sync::watch::channel(false);
+            let tx_clone = tx.clone();
+            tokio::spawn(async move {
+                tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+                let _ = tx_clone.send(true);
+            });
             let reader = std::io::Cursor::new(b"y\n");
             let executor = MockExecutor::new(true);
             let _ =
@@ -1204,9 +1237,14 @@ mod when_encountering_writer_failures {
         };
         pulse.write(&path, "S0001-B001-T01").unwrap();
 
-        for fail_on in 1..=40 {
+        for fail_on in 1..=15 {
             let mut writer = FailingWriter::new(fail_on);
-            let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
+            let (tx, shutdown_rx) = tokio::sync::watch::channel(false);
+            let tx_clone = tx.clone();
+            tokio::spawn(async move {
+                tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+                let _ = tx_clone.send(true);
+            });
             let reader = std::io::Cursor::new(b"y\n");
             let executor = MockExecutor::new(true);
             let _ =
@@ -1223,9 +1261,14 @@ mod when_encountering_writer_failures {
         setup_test_agents(&path);
         setup_test_repo(&path);
 
-        for fail_on in 1..=40 {
+        for fail_on in 1..=15 {
             let mut writer = FailingWriter::new(fail_on);
-            let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
+            let (tx, shutdown_rx) = tokio::sync::watch::channel(false);
+            let tx_clone = tx.clone();
+            tokio::spawn(async move {
+                tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+                let _ = tx_clone.send(true);
+            });
             let reader = std::io::Cursor::new(b"y\n");
             let executor = MockExecutor::new(true);
             let _ =

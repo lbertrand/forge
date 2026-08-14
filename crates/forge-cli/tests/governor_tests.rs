@@ -138,8 +138,13 @@ async fn test_governor_prioritization() {
 
     // 5. Run Governor
     let mut buffer = Vec::new();
-    let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
+    let (tx, shutdown_rx) = tokio::sync::watch::channel(false);
     let reader = std::io::Cursor::new(b"y\n");
+
+    tokio::spawn(async move {
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        let _ = tx.send(true);
+    });
 
     run_with_writer_inner(
         &RealExecutor,
@@ -214,8 +219,13 @@ async fn test_governor_rework_loop() {
 
     // 3. Run Governor with 'r' input
     let mut buffer = Vec::new();
-    let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
+    let (tx, shutdown_rx) = tokio::sync::watch::channel(false);
     let reader = std::io::Cursor::new(b"r\nPlease fix the things\n");
+
+    tokio::spawn(async move {
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        let _ = tx.send(true);
+    });
 
     run_with_writer_inner(
         &RealExecutor,

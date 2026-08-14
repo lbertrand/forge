@@ -7,26 +7,11 @@ use super::{AgentExecutor, AgentProcess, CLIProvider, SpawnConfig};
 pub struct RealExecutor;
 
 impl RealExecutor {
-    pub(crate) fn is_test_context() -> bool {
-        #[cfg(test)]
-        {
-            true
-        }
-        #[cfg(not(test))]
-        {
-            std::env::var("FORGE_TEST_CONTEXT").is_ok()
-                || std::env::var("CARGO_TARGET_TMPDIR").is_ok()
-                || std::env::current_exe()
-                    .map(|p| {
-                        let path_str = p.to_string_lossy();
-                        path_str.contains("/deps/") || path_str.contains("test")
-                    })
-                    .unwrap_or(false)
-        }
-    }
-
     pub fn check_isolation(project_root: &Path) -> Result<()> {
-        if !Self::is_test_context() {
+        #[cfg(not(test))]
+        if std::env::var("FORGE_TEST_CONTEXT").is_err()
+            && std::env::var("CARGO_TARGET_TMPDIR").is_err()
+        {
             return Ok(());
         }
 
@@ -102,9 +87,9 @@ impl AgentExecutor for RealExecutor {
             &quota_provider,
         );
 
-        let resolved_model = config.model.or_else(|| {
-            matrix.get(config.persona_name).map(|c| c.model.as_str())
-        });
+        let resolved_model = config
+            .model
+            .or_else(|| matrix.get(config.persona_name).map(|c| c.model.as_str()));
 
         if let Some(model) = resolved_model {
             args.push("--model".to_string());
@@ -115,14 +100,9 @@ impl AgentExecutor for RealExecutor {
             args.push(config.build_prompt(&provider));
         } else {
             args.push("--dangerously-skip-permissions".to_string());
-            if let Ok(timeout) = std::env::var("FORGE_PRINT_TIMEOUT") {
-                args.push("--print-timeout".to_string());
-                args.push(timeout);
-            } else {
-                let minutes = config.timeout_minutes.unwrap_or(60);
-                args.push("--print-timeout".to_string());
-                args.push(format!("{}m", minutes));
-            }
+            let minutes = config.timeout_minutes.unwrap_or(60);
+            args.push("--print-timeout".to_string());
+            args.push(format!("{}m", minutes));
             args.push("--print".to_string());
             args.push(config.build_prompt(&provider));
         }
@@ -133,6 +113,16 @@ impl AgentExecutor for RealExecutor {
         Self::check_isolation(config.project_root)?;
 
         let provider = CLIProvider::discover_from_root(config.project_root);
+        let runtime_dir = config.project_root.join("forge/_runtime");
+        let quota_provider = forge_core::pure::model_resolution::CLIModelQuotaProvider;
+        let matrix = forge_core::pure::model_resolution::resolve_or_reclassify_matrix(
+            &runtime_dir,
+            provider.bin_path(),
+            &quota_provider,
+        );
+        let resolved_model = config
+            .model
+            .or_else(|| matrix.get(config.persona_name).map(|c| c.model.as_str()));
 
         let args = self.args(&config);
 
@@ -153,11 +143,13 @@ impl AgentExecutor for RealExecutor {
             }
 
             if let Some(gid) = config.global_id {
-                std_cmd.env("FORGE_TASK_SCOPE", gid).env("FORGE_GLOBAL_ID", gid);
+                std_cmd
+                    .env("FORGE_TASK_SCOPE", gid)
+                    .env("FORGE_GLOBAL_ID", gid);
             }
 
-            if let Ok(model) = std::env::var("FORGE_MODEL") {
-                std_cmd.env("ANTIGRAVITY_MODEL", &model);
+            if let Some(model) = resolved_model {
+                std_cmd.env("ANTIGRAVITY_MODEL", model);
             }
 
             let (tx, rx) = tokio::sync::oneshot::channel();
@@ -190,8 +182,8 @@ impl AgentExecutor for RealExecutor {
             cmd.env("FORGE_TASK_SCOPE", gid).env("FORGE_GLOBAL_ID", gid);
         }
 
-        if let Ok(model) = std::env::var("FORGE_MODEL") {
-            cmd.env("ANTIGRAVITY_MODEL", &model);
+        if let Some(model) = resolved_model {
+            cmd.env("ANTIGRAVITY_MODEL", model);
         }
 
         cmd.args(&args);
@@ -218,10 +210,20 @@ impl AgentExecutor for RealExecutor {
                 as Box<dyn tokio::io::AsyncBufRead + Unpin + Send>
         });
 
-        let (tx, rx) = tokio::sync::oneshot::channel();
+        let (mut tx, rx) = tokio::sync::oneshot::channel();
         tokio::spawn(async move {
-            let res = child.wait().await.map_err(|e| anyhow::anyhow!(e));
-            let _ = tx.send(res);
+            tokio::select! {
+                res = child.wait() => {
+                    let _ = tx.send(res.map_err(|e| anyhow::anyhow!(e)));
+                }
+                _ = tx.closed() => {
+                    if let Some(pgid) = pgid {
+                        let _ = forge_core::process_manager::ProcessManager::kill_group(pgid);
+                    } else {
+                        let _ = child.kill().await;
+                    }
+                }
+            }
         });
 
         Ok(AgentProcess {

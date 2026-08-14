@@ -11,25 +11,23 @@ impl TaskMachine {
         }
 
         // Governor and Planner escape hatches
-        if matches!(role, Some(AgentRole::Governor)) || matches!(role, Some(AgentRole::Planner)) {
-            if matches!(to, TaskStatus::Deprecated) {
-                return true;
-            }
+        if (matches!(role, Some(AgentRole::Governor)) || matches!(role, Some(AgentRole::Planner)))
+            && matches!(to, TaskStatus::Deprecated)
+        {
+            return true;
         }
 
         // Governor, Planner, and Foreman DeadLetter resurrection escape hatch (S0012 2.3)
-        if matches!(role, Some(AgentRole::Governor))
+        if (matches!(role, Some(AgentRole::Governor))
             || matches!(role, Some(AgentRole::Planner))
-            || matches!(role, Some(AgentRole::Foreman))
+            || matches!(role, Some(AgentRole::Foreman)))
+            && from == TaskStatus::DeadLetter
+            && matches!(
+                to,
+                TaskStatus::Proposed | TaskStatus::Pending | TaskStatus::Ready
+            )
         {
-            if from == TaskStatus::DeadLetter
-                && matches!(
-                    to,
-                    TaskStatus::Proposed | TaskStatus::Pending | TaskStatus::Ready
-                )
-            {
-                return true;
-            }
+            return true;
         }
 
         // Governor-only escape hatches

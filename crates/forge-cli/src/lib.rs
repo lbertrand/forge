@@ -187,8 +187,6 @@ mod tests {
 
     #[tokio::test]
     async fn test_run_internal_all_commands() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
-
         struct LocalEnvGuard;
         impl Drop for LocalEnvGuard {
             fn drop(&mut self) {

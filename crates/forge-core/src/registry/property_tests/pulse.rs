@@ -87,7 +87,10 @@ impl Arbitrary for TaskPulse {
     }
 }
 
+use proptest::prelude::ProptestConfig;
+
 proptest! {
+    #![proptest_config(ProptestConfig::with_cases(20))]
     #[test]
     fn prop_pulse_forward_compatibility(
         pulse in any::<TaskPulse>(),

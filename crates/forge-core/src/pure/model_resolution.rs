@@ -82,7 +82,8 @@ pub fn parse_usage_output(output: &str) -> Vec<ModelQuotaInfo> {
                 } else {
                     (None, false)
                 }
-            } else if val_str.to_lowercase() == "disabled" || val_str.to_lowercase() == "exhausted" {
+            } else if val_str.to_lowercase() == "disabled" || val_str.to_lowercase() == "exhausted"
+            {
                 (Some(0), true)
             } else {
                 (None, false)
@@ -108,14 +109,11 @@ pub fn is_model_exhausted(model_id: &str, usage_list: &[ModelQuotaInfo]) -> bool
             continue;
         }
         let lower_cat = quota.category.to_lowercase();
-        if lower_cat.contains("claude") || lower_cat.contains("gpt") {
-            if lower_id.contains("claude") || lower_id.contains("gpt") {
-                return true;
-            }
-        } else if lower_cat.contains("gemini") {
-            if lower_id.contains("gemini") {
-                return true;
-            }
+        if ((lower_cat.contains("claude") || lower_cat.contains("gpt"))
+            && (lower_id.contains("claude") || lower_id.contains("gpt")))
+            || (lower_cat.contains("gemini") && lower_id.contains("gemini"))
+        {
+            return true;
         }
     }
     false
@@ -230,9 +228,9 @@ pub fn resolve_or_reclassify_matrix(
     let cached_matrix = PersonaMatrix::read_from_file(runtime_dir);
 
     if let Some(m) = cached_matrix.as_ref() {
-        let is_stale = usage_output.as_ref().map_or(false, |usage| {
-            matrix_has_exhausted_models(m, usage)
-        });
+        let is_stale = usage_output
+            .as_ref()
+            .is_some_and(|usage| matrix_has_exhausted_models(m, usage));
         if !is_stale {
             return m.clone();
         }
@@ -240,15 +238,11 @@ pub fn resolve_or_reclassify_matrix(
 
     if let Some(models_output) = quota_provider.fetch_models_output(provider_bin) {
         let prompt = build_classification_prompt(&models_output, usage_output.as_deref());
-        if let Some(response_json) =
-            quota_provider.execute_classification_prompt(provider_bin, &prompt)
-        {
-            if let Some(new_matrix) = parse_ai_matrix_json(&response_json) {
-                if !new_matrix.assignments.is_empty() {
-                    let _ = new_matrix.write_to_file(runtime_dir);
-                    return new_matrix;
-                }
-            }
+        let response_json = quota_provider.execute_classification_prompt(provider_bin, &prompt);
+        let new_matrix = response_json.as_deref().and_then(parse_ai_matrix_json);
+        if let Some(matrix) = new_matrix.filter(|m| !m.assignments.is_empty()) {
+            let _ = matrix.write_to_file(runtime_dir);
+            return matrix;
         }
     }
 

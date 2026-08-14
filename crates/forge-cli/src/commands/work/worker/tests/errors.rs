@@ -3,7 +3,6 @@ use crate::commands::work::worker::{
     MockExecutor, TaskPulsePaths, WorkerResult, handle_task_error,
 };
 use forge_core::registry::{Task, TaskPulse, TaskStatus};
-use forge_core::test_utils::SERIAL_TEST;
 use std::fs;
 use tempfile::tempdir;
 

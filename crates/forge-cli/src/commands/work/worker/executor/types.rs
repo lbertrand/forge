@@ -29,23 +29,6 @@ impl CLIProvider {
     }
 
     pub fn discover() -> Self {
-        if let Ok(force) = std::env::var("FORGE_FORCE_CLI") {
-            match force.to_lowercase().as_str() {
-                "agy" | "antigravity" => {
-                    let bin =
-                        std::env::var("FORGE_AGY_BINARY").unwrap_or_else(|_| "agy".to_string());
-                    return CLIProvider { bin };
-                }
-                _ => {}
-            }
-        }
-
-        if let Ok(bin) = std::env::var("FORGE_AGY_BINARY")
-            && !bin.is_empty()
-        {
-            return CLIProvider { bin };
-        }
-
         if is_in_path("agy") {
             return CLIProvider {
                 bin: "agy".to_string(),

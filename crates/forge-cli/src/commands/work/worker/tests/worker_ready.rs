@@ -1,5 +1,4 @@
 use super::*;
-use forge_core::test_utils::SERIAL_TEST;
 
 struct EnvGuard;
 
@@ -191,6 +190,15 @@ mod when_running_ready_task_lifecycles {
         let ws_path = path.join(format!("forge/_runtime/workspaces/{}", global_id));
         std::fs::create_dir_all(&ws_path).unwrap();
         std::fs::write(ws_path.join("MOCK_LOGICALLY_IMPOSSIBLE"), "1").unwrap();
+
+        let _ = std::process::Command::new("git")
+            .current_dir(&path)
+            .args(["add", "."])
+            .output();
+        let _ = std::process::Command::new("git")
+            .current_dir(&path)
+            .args(["commit", "-m", "clean"])
+            .output();
 
         let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
         let res = process_ready_task_inner(

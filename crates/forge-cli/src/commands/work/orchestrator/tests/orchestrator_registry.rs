@@ -4,12 +4,11 @@ mod when_orchestrating_with_corrupted_registry {
     use super::{setup_test_agents, setup_test_hierarchy};
     use crate::commands::work::orchestrator::run_with_writer_inner;
     use crate::commands::work::worker::MockExecutor;
-    use forge_core::test_utils::SERIAL_TEST;
+
     use tempfile::tempdir;
 
     #[tokio::test]
     async fn should_fail_on_corrupted_manifest() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -30,7 +29,6 @@ mod when_orchestrating_with_corrupted_registry {
 
     #[tokio::test]
     async fn should_fail_on_corrupted_task_file() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -52,7 +50,6 @@ mod when_orchestrating_with_corrupted_registry {
 
     #[tokio::test]
     async fn should_fail_on_missing_vision() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -85,13 +82,12 @@ mod when_handling_ears_warnings {
     use crate::commands::work::orchestrator::run_with_writer_inner;
     use crate::commands::work::tests::setup_test_repo;
     use crate::commands::work::worker::RealExecutor;
-    use forge_core::test_utils::SERIAL_TEST;
+
     use std::fs;
     use tempfile::tempdir;
 
     #[tokio::test]
     async fn should_log_ears_warnings_successfully() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -151,13 +147,12 @@ mod when_checking_sync_consistency {
     use crate::commands::work::orchestrator::run_with_writer_inner;
     use crate::commands::work::tests::setup_test_agents;
     use crate::commands::work::worker::RealExecutor;
-    use forge_core::test_utils::SERIAL_TEST;
+
     use std::fs;
     use tempfile::tempdir;
 
     #[tokio::test]
     async fn should_abort_on_missing_task_file() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_agents(&path);
@@ -212,14 +207,13 @@ mod when_circular_dependencies_exist {
     use crate::commands::work::worker::executor::AgentProcess;
     use crate::commands::work::worker::{AgentExecutor, MockExecutor, SpawnConfig};
     use forge_core::registry;
-    use forge_core::test_utils::SERIAL_TEST;
+
     #[cfg(unix)]
     use std::os::unix::process::ExitStatusExt;
     use tempfile::tempdir;
 
     #[tokio::test]
     async fn should_fail_with_circular_dependency_error() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -276,7 +270,6 @@ mod when_circular_dependencies_exist {
 
     #[tokio::test]
     async fn should_detect_circular_dependency_mid_loop() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -333,13 +326,12 @@ mod when_preflight_fails_or_warns {
     use crate::commands::work::tests::setup_test_repo;
     use crate::commands::work::worker::MockExecutor;
     use forge_core::registry::{self, TaskStatus};
-    use forge_core::test_utils::SERIAL_TEST;
+
     use std::fs;
     use tempfile::tempdir;
 
     #[tokio::test]
     async fn should_fail_on_registry_inconsistencies() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -377,7 +369,6 @@ mod when_preflight_fails_or_warns {
 
     #[tokio::test]
     async fn should_warn_on_ears_syntax_warnings() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);

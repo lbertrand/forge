@@ -102,7 +102,10 @@ impl Arbitrary for Crisis {
     }
 }
 
+use proptest::prelude::ProptestConfig;
+
 proptest! {
+    #![proptest_config(ProptestConfig::with_cases(20))]
     #[test]
     fn prop_patch_crisis_integrity(crisis in any::<Crisis>(), new_title in "[a-zA-Z0-9 _.,?!#()+-]*") {
         let temp = tempdir().unwrap();

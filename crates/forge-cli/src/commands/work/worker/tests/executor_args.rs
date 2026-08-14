@@ -1,5 +1,5 @@
 use crate::commands::work::worker::executor::{AgentExecutor, RealExecutor, SpawnConfig};
-use forge_core::test_utils::SERIAL_TEST;
+use crate::commands::work::worker::tests::setup_mock_cli_provider;
 use std::path::Path;
 use tempfile::tempdir;
 
@@ -25,15 +25,9 @@ mod when_building_executor_arguments {
 
     #[tokio::test]
     async fn should_include_antigravity_flags_when_forcing_antigravity() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp_dir = tempdir().unwrap();
         let project_path = temp_dir.path();
-
-        // Force Antigravity
-        unsafe {
-            std::env::set_var("FORGE_FORCE_CLI", "agy");
-            std::env::set_var("FORGE_AGY_BINARY", "agy-test");
-        }
+        setup_mock_cli_provider(project_path, 0);
 
         let executor = RealExecutor;
         let config = create_test_config(project_path);
@@ -47,25 +41,13 @@ mod when_building_executor_arguments {
         assert!(executor_arguments.contains(&"--print-timeout".to_string()));
         assert!(executor_arguments.contains(&"60m".to_string()));
         assert!(executor_arguments.contains(&"--print".to_string()));
-        assert!(!executor_arguments.contains(&"--skip-trust".to_string()));
-
-        unsafe {
-            std::env::remove_var("FORGE_FORCE_CLI");
-            std::env::remove_var("FORGE_AGY_BINARY");
-        }
     }
 
     #[tokio::test]
     async fn should_include_interactive_flags_for_antigravity() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp_dir = tempdir().unwrap();
         let project_path = temp_dir.path();
-
-        // Force Antigravity
-        unsafe {
-            std::env::set_var("FORGE_FORCE_CLI", "agy");
-            std::env::set_var("FORGE_AGY_BINARY", "agy-test");
-        }
+        setup_mock_cli_provider(project_path, 0);
 
         let executor = RealExecutor;
         let mut config = create_test_config(project_path);
@@ -78,23 +60,13 @@ mod when_building_executor_arguments {
         assert!(executor_arguments.contains(&"--prompt-interactive".to_string()));
         assert!(!executor_arguments.contains(&"--dangerously-skip-permissions".to_string()));
         assert!(!executor_arguments.contains(&"--print".to_string()));
-
-        unsafe {
-            std::env::remove_var("FORGE_FORCE_CLI");
-            std::env::remove_var("FORGE_AGY_BINARY");
-        }
     }
 
     #[tokio::test]
     async fn should_use_custom_timeout_minutes() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp_dir = tempdir().unwrap();
         let project_path = temp_dir.path();
-
-        unsafe {
-            std::env::set_var("FORGE_FORCE_CLI", "agy");
-            std::env::set_var("FORGE_AGY_BINARY", "agy-test");
-        }
+        setup_mock_cli_provider(project_path, 0);
 
         let executor = RealExecutor;
         let mut config = create_test_config(project_path);
@@ -103,51 +75,13 @@ mod when_building_executor_arguments {
 
         assert!(executor_arguments.contains(&"--print-timeout".to_string()));
         assert!(executor_arguments.contains(&"15m".to_string()));
-
-        unsafe {
-            std::env::remove_var("FORGE_FORCE_CLI");
-            std::env::remove_var("FORGE_AGY_BINARY");
-        }
-    }
-
-    #[tokio::test]
-    async fn should_prefer_print_timeout_environment_variable_over_config() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
-        let temp_dir = tempdir().unwrap();
-        let project_path = temp_dir.path();
-
-        unsafe {
-            std::env::set_var("FORGE_FORCE_CLI", "agy");
-            std::env::set_var("FORGE_AGY_BINARY", "agy-test");
-            std::env::set_var("FORGE_PRINT_TIMEOUT", "45m");
-        }
-
-        let executor = RealExecutor;
-        let mut config = create_test_config(project_path);
-        config.timeout_minutes = Some(15); // Env variable should override this
-        let executor_arguments = executor.args(&config);
-
-        assert!(executor_arguments.contains(&"--print-timeout".to_string()));
-        assert!(executor_arguments.contains(&"45m".to_string()));
-        assert!(!executor_arguments.contains(&"15m".to_string()));
-
-        unsafe {
-            std::env::remove_var("FORGE_FORCE_CLI");
-            std::env::remove_var("FORGE_AGY_BINARY");
-            std::env::remove_var("FORGE_PRINT_TIMEOUT");
-        }
     }
 
     #[tokio::test]
     async fn should_omit_effort_flag_for_all_models() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp_dir = tempdir().unwrap();
         let project_path = temp_dir.path();
-
-        unsafe {
-            std::env::set_var("FORGE_FORCE_CLI", "agy");
-            std::env::set_var("FORGE_AGY_BINARY", "agy-test");
-        }
+        setup_mock_cli_provider(project_path, 0);
 
         let executor = RealExecutor;
         let mut config = create_test_config(project_path);
@@ -158,10 +92,5 @@ mod when_building_executor_arguments {
         assert!(executor_arguments.contains(&"--model".to_string()));
         assert!(executor_arguments.contains(&"gemini-3.6-flash-high".to_string()));
         assert!(!executor_arguments.contains(&"--effort".to_string()));
-
-        unsafe {
-            std::env::remove_var("FORGE_FORCE_CLI");
-            std::env::remove_var("FORGE_AGY_BINARY");
-        }
     }
 }

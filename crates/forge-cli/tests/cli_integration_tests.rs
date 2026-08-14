@@ -1,6 +1,5 @@
 use forge_cli::app;
 use forge_cli::cli::{Cli, Commands};
-use forge_core::test_utils::SERIAL_TEST;
 use std::fs;
 use std::path::Path;
 use tempfile::tempdir;
@@ -28,7 +27,6 @@ fn mock_check_success(_: &Path) -> Vec<forge_core::init::DependencyCheck> {
 
 #[tokio::test]
 async fn test_cli_status_no_manifest() {
-    let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
 
@@ -41,7 +39,6 @@ async fn test_cli_status_no_manifest() {
 
 #[tokio::test]
 async fn test_cli_init_manual_and_status() {
-    let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
 
@@ -77,7 +74,6 @@ async fn test_cli_init_manual_and_status() {
 
 #[tokio::test]
 async fn test_cli_status_comprehensive() {
-    let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
 
@@ -131,7 +127,6 @@ async fn test_cli_status_comprehensive() {
 
 #[tokio::test]
 async fn test_cli_status_warns_on_missing_task() {
-    let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
 
@@ -186,7 +181,6 @@ async fn test_cli_status_warns_on_missing_task() {
 
 #[tokio::test]
 async fn test_cli_vision_success() {
-    let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
 
@@ -209,7 +203,6 @@ async fn test_cli_vision_success() {
 
 #[tokio::test]
 async fn test_cli_plan_success() {
-    let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
 
@@ -237,7 +230,6 @@ async fn test_cli_plan_success() {
 
 #[tokio::test]
 async fn test_cli_furnace_already_running() {
-    let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
 
@@ -268,7 +260,6 @@ async fn test_cli_furnace_already_running() {
 
 #[tokio::test]
 async fn test_cli_stop_fail() {
-    let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
 
@@ -288,7 +279,6 @@ async fn test_cli_stop_fail() {
 
 #[tokio::test]
 async fn test_cli_work_idle() {
-    let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
 
@@ -313,7 +303,6 @@ async fn test_cli_work_idle() {
 
 #[tokio::test]
 async fn test_cli_work_aborts_on_inconsistency() {
-    let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
 
@@ -381,7 +370,6 @@ async fn test_cli_work_aborts_on_inconsistency() {
 
 #[tokio::test]
 async fn test_cli_work_shows_ears_warnings() {
-    let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
 
@@ -429,7 +417,6 @@ async fn test_cli_work_shows_ears_warnings() {
 
 #[tokio::test]
 async fn test_cli_update_dirty_fail() {
-    let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
 
@@ -447,7 +434,6 @@ async fn test_cli_update_dirty_fail() {
 
 #[tokio::test]
 async fn test_cli_priority_no_manifest_fail() {
-    let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
 
@@ -478,7 +464,6 @@ async fn test_cli_sync_command_removed() {
 
 #[tokio::test]
 async fn test_reproduce_subdirectory_discovery_bug() {
-    let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let root = temp.path().to_path_buf();
 
@@ -541,7 +526,6 @@ async fn test_reproduce_subdirectory_discovery_bug() {
 
 #[tokio::test]
 async fn test_forbid_cross_blueprint_dependency() {
-    let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let root = temp.path().to_path_buf();
 
@@ -618,7 +602,6 @@ async fn test_forbid_cross_blueprint_dependency() {
 
 #[tokio::test]
 async fn test_reproduce_missing_spec_file_hidden_bug() {
-    let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let root = temp.path().to_path_buf();
 
@@ -658,7 +641,6 @@ async fn test_reproduce_missing_spec_file_hidden_bug() {
 
 #[tokio::test]
 async fn test_reproduce_missing_blueprint_file_bug() {
-    let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let root = temp.path().to_path_buf();
 
@@ -745,7 +727,6 @@ fn test_binary_static_linkage() {
 
 #[tokio::test]
 async fn test_language_proof_python_pytest_tdd_cycle() {
-    let _guard = SERIAL_TEST.lock().await.unwrap();
     let temp = tempdir().unwrap();
     let root = temp.path().to_path_buf();
 

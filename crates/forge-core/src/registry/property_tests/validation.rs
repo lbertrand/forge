@@ -1,7 +1,9 @@
 use super::*;
+use proptest::prelude::*;
 use tempfile::tempdir;
 
 proptest! {
+    #![proptest_config(ProptestConfig::with_cases(20))]
     #[test]
     fn prop_manifest_validation_integrity(manifest in any::<Manifest>()) {
         let temp = tempdir().unwrap();

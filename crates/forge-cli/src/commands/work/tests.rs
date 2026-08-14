@@ -1,8 +1,7 @@
 use crate::commands::work::orchestrator::run_with_writer_inner;
 use crate::commands::work::worker::RealExecutor;
-use crate::commands::work::worker::tests::{clean_env, setup_mock_cli_provider};
+use crate::commands::work::worker::tests::setup_mock_cli_provider;
 use forge_core::registry::{self, Task, TaskStatus};
-use forge_core::test_utils::SERIAL_TEST;
 use std::fs;
 use std::path::Path;
 use std::process::Command;
@@ -72,8 +71,6 @@ mod when_running_orchestrator_integration_scenarios {
 
     #[tokio::test]
     async fn should_run_governor_pulse_integration_successfully() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
-        clean_env();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_agents(&path);
@@ -129,8 +126,6 @@ mod when_running_orchestrator_integration_scenarios {
 
     #[tokio::test]
     async fn should_process_proposed_task_successfully() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
-        clean_env();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_agents(&path);
@@ -196,8 +191,6 @@ mod when_running_orchestrator_integration_scenarios {
 
     #[tokio::test]
     async fn should_process_review_task_successfully() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
-        clean_env();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_agents(&path);
@@ -258,8 +251,6 @@ mod when_running_orchestrator_integration_scenarios {
 
     #[tokio::test]
     async fn should_handle_dead_letter_escalation_successfully() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
-        clean_env();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_agents(&path);
@@ -319,8 +310,6 @@ mod when_running_orchestrator_integration_scenarios {
 
     #[tokio::test]
     async fn should_shutdown_immediately_on_shutdown_signal() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
-        clean_env();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 

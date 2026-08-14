@@ -1,8 +1,8 @@
 use anyhow::Result;
 use console::style;
+use forge_core::pure::model_resolution::ModelQuotaProvider;
 use forge_core::registry;
 use forge_core::sync::SyncTool;
-use forge_core::pure::model_resolution::ModelQuotaProvider;
 use std::path::PathBuf;
 
 pub mod dashboard;

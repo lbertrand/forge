@@ -1,6 +1,5 @@
 use crate::commands::work::worker::executor::{MockExecutor, SpawnConfig};
 use crate::commands::work::worker::{process_log_line, spawn_agent};
-use forge_core::test_utils::SERIAL_TEST;
 use std::fs;
 use std::path::Path;
 use tempfile::tempdir;

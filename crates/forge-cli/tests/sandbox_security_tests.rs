@@ -453,12 +453,10 @@ fi
     let process = executor.start(config).await.unwrap();
     let (res, stdout_buf, stderr_buf) = collect_process_output(process).await;
 
-    if stdout_buf.is_empty() {
-        if stderr_buf.contains("sandbox_apply: Operation not permitted") {
-            println!("Nested sandboxing blocked. Falling back to structural verification.");
-            assert!(profile.contains("(allow default)"));
-            return;
-        }
+    if stdout_buf.is_empty() && stderr_buf.contains("sandbox_apply: Operation not permitted") {
+        println!("Nested sandboxing blocked. Falling back to structural verification.");
+        assert!(profile.contains("(allow default)"));
+        return;
     }
 
     assert!(

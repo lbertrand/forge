@@ -9,7 +9,7 @@ mod when_coordinating_resilient_scenarios {
     use anyhow::Result;
     use forge_core::registry::pulse::PulseContext;
     use forge_core::registry::{self, AgentRole, TaskStatus, pulse::TaskPulse};
-    use forge_core::test_utils::SERIAL_TEST;
+
     use std::path::PathBuf;
     use tempfile::tempdir;
 
@@ -291,7 +291,7 @@ mod when_handling_deprecated_tasks {
     use crate::commands::work::orchestrator::run_with_writer_inner;
     use crate::commands::work::worker::MockExecutor;
     use forge_core::registry::{self, TaskStatus, write_task};
-    use forge_core::test_utils::SERIAL_TEST;
+
     use std::fs;
     use tempfile::tempdir;
 
@@ -363,7 +363,7 @@ mod when_cleaning_up_deprecated_tasks {
     use crate::commands::work::tests::setup_test_repo;
     use crate::commands::work::worker::MockExecutor;
     use forge_core::registry::{self, TaskStatus, write_task};
-    use forge_core::test_utils::SERIAL_TEST;
+
     use tempfile::tempdir;
 
     #[tokio::test]
@@ -426,7 +426,7 @@ mod when_warnings_exist_for_deprecated_tasks {
     use crate::commands::work::tests::setup_test_repo;
     use crate::commands::work::worker::MockExecutor;
     use forge_core::registry::{self, TaskStatus, write_task};
-    use forge_core::test_utils::SERIAL_TEST;
+
     use std::fs;
     use tempfile::tempdir;
 
@@ -578,6 +578,15 @@ mod when_warnings_exist_for_deprecated_tasks {
 
         let executor = DeprecateMock { manifest_path };
 
+        let _ = std::process::Command::new("git")
+            .current_dir(&path)
+            .args(["add", "."])
+            .output();
+        let _ = std::process::Command::new("git")
+            .current_dir(&path)
+            .args(["commit", "-m", "clean"])
+            .output();
+
         let result = run_with_writer_inner(&executor, path, &mut buffer, reader, shutdown_rx).await;
 
         let output = String::from_utf8_lossy(&buffer);
@@ -636,7 +645,7 @@ mod when_errors_occur_in_workflow {
     use crate::commands::work::orchestrator::run_with_writer_inner;
     use crate::commands::work::worker::MockExecutor;
     use forge_core::registry::{Task, TaskStatus, write_task};
-    use forge_core::test_utils::SERIAL_TEST;
+
     use std::fs;
     use tempfile::tempdir;
 
@@ -797,7 +806,7 @@ mod when_escalating_or_encountering_error_branches {
     use crate::commands::work::tests::setup_test_repo;
     use crate::commands::work::worker::MockExecutor;
     use forge_core::registry::{self, TaskStatus, write_task};
-    use forge_core::test_utils::SERIAL_TEST;
+
     use std::fs;
     use std::io::Cursor;
     use std::time::Duration;
@@ -960,7 +969,7 @@ mod when_tasks_are_stuck_or_initialization_fails {
     use crate::commands::work::tests::setup_test_repo;
     use crate::commands::work::worker::MockExecutor;
     use forge_core::registry::{self, TaskStatus, write_task};
-    use forge_core::test_utils::SERIAL_TEST;
+
     use std::fs;
     use std::io::Cursor;
     use std::time::Duration;
@@ -1085,7 +1094,7 @@ mod when_mid_loop_or_archival_fails {
     use crate::commands::work::worker::executor::AgentProcess;
     use crate::commands::work::worker::{AgentExecutor, MockExecutor, SpawnConfig};
     use forge_core::registry::{self, TaskStatus, write_task};
-    use forge_core::test_utils::SERIAL_TEST;
+
     use std::fs;
     use std::io::Cursor;
     #[cfg(unix)]
@@ -1275,7 +1284,7 @@ mod when_testing_executor_and_dispatcher_robustness {
     use crate::commands::work::worker::executor::AgentProcess;
     use crate::commands::work::worker::{AgentExecutor, MockExecutor, SpawnConfig, WorkerResult};
     use forge_core::registry::{self, TaskStatus};
-    use forge_core::test_utils::SERIAL_TEST;
+
     use std::collections::HashMap;
     use std::io::Cursor;
     #[cfg(unix)]
@@ -1595,7 +1604,7 @@ mod when_tasks_disappear_or_are_unreadable {
     use crate::commands::work::tests::setup_test_repo;
     use crate::commands::work::worker::MockExecutor;
     use forge_core::registry::TaskStatus;
-    use forge_core::test_utils::SERIAL_TEST;
+
     use std::fs;
     use tempfile::tempdir;
 
@@ -1848,7 +1857,7 @@ mod when_cleanup_archival_or_promotion_fails {
     use crate::commands::work::tests::setup_test_repo;
     use crate::commands::work::worker::MockExecutor;
     use forge_core::registry::TaskStatus;
-    use forge_core::test_utils::SERIAL_TEST;
+
     use std::fs;
     use tempfile::tempdir;
 

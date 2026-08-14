@@ -75,13 +75,11 @@ mod when_using_real_executor {
     use super::*;
     use crate::commands::work::worker::executor::RealExecutor;
     use crate::commands::work::worker::tests::setup_mock_cli_provider;
-    use forge_core::test_utils::SERIAL_TEST;
+
     use tempfile::tempdir;
 
     #[tokio::test]
     async fn should_succeed_when_underlying_process_succeeds() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
-
         let temp_dir = tempdir().unwrap();
         let project_path = temp_dir.path();
         setup_mock_cli_provider(project_path, 0);
@@ -96,8 +94,6 @@ mod when_using_real_executor {
 
     #[tokio::test]
     async fn should_fail_when_underlying_process_fails() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
-
         let temp_dir = tempdir().unwrap();
         let project_path = temp_dir.path();
         setup_mock_cli_provider(project_path, 1);
@@ -113,8 +109,6 @@ mod when_using_real_executor {
 
     #[tokio::test]
     async fn should_enforce_cwd_isolation() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
-
         let executor = RealExecutor;
         let project_path = Path::new(".");
         let config = create_test_config(project_path);
@@ -127,8 +121,6 @@ mod when_using_real_executor {
 
     #[tokio::test]
     async fn should_enforce_environment_variable_isolation() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
-
         let temp_dir = tempdir().unwrap();
         let isolated_project_path = temp_dir.path();
         let config = create_test_config(isolated_project_path);
@@ -153,8 +145,6 @@ mod when_using_real_executor {
 
     #[tokio::test]
     async fn should_allow_interaction_with_isolated_registry() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
-
         // GIVEN a new test is written
         let temp_dir = tempdir().unwrap();
         let isolated_project_path = temp_dir.path().to_path_buf();
@@ -213,13 +203,11 @@ mod when_using_sandboxed_executor {
     use super::*;
     use crate::commands::work::worker::executor::SandboxedExecutor;
     use crate::commands::work::worker::tests::setup_mock_cli_provider;
-    use forge_core::test_utils::SERIAL_TEST;
+
     use tempfile::tempdir;
 
     #[tokio::test]
     async fn should_succeed_when_underlying_process_succeeds() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
-
         let temp_dir = tempdir().unwrap();
         let project_path = temp_dir.path();
         setup_mock_cli_provider(project_path, 0);
@@ -243,8 +231,6 @@ mod when_using_sandboxed_executor {
 
     #[tokio::test]
     async fn should_fail_when_underlying_process_fails() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
-
         let temp_dir = tempdir().unwrap();
         let project_path = temp_dir.path();
         setup_mock_cli_provider(project_path, 1);
@@ -268,8 +254,6 @@ mod when_using_sandboxed_executor {
 
     #[tokio::test]
     async fn should_enforce_isolation() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
-
         let executor = SandboxedExecutor;
         let project_path = Path::new(".");
         let config = create_test_config(project_path);

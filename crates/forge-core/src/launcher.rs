@@ -104,8 +104,11 @@ impl<M: FurnaceManager, E: EnvProvider> Launcher<M, E> {
     }
 
     pub async fn ensure_furnace_running_in_dir(&self, dir: &Path) -> anyhow::Result<()> {
-        let exe = std::env::current_exe()?;
-        let mut cmd = std::process::Command::new(exe);
+        let bin = self
+            .env_provider
+            .var("FORGE_BINARY")
+            .unwrap_or_else(|_| "forge".to_string());
+        let mut cmd = std::process::Command::new(bin);
         cmd.arg("furnace").arg("start");
         self.ensure_furnace_running_ext(dir, cmd, 50).await
     }
@@ -201,6 +204,85 @@ impl<M: FurnaceManager, E: EnvProvider> Launcher<M, E> {
         }
 
         anyhow::bail!("Furnace started but could not verify version")
+    }
+}
+
+pub trait FurnaceLauncher: Send + Sync {
+    fn ensure_running<'a>(
+        &'a self,
+        dir: &'a Path,
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = anyhow::Result<()>> + Send + 'a>>;
+}
+
+#[derive(Clone, Copy, Default, Debug)]
+pub struct RealFurnaceLauncher;
+
+impl FurnaceLauncher for RealFurnaceLauncher {
+    fn ensure_running<'a>(
+        &'a self,
+        dir: &'a Path,
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = anyhow::Result<()>> + Send + 'a>> {
+        Box::pin(async move {
+            let _ = ensure_furnace_running_in_dir(dir).await;
+            Ok(())
+        })
+    }
+}
+
+#[derive(Clone, Copy, Default, Debug)]
+pub struct NoopFurnaceLauncher;
+
+impl FurnaceLauncher for NoopFurnaceLauncher {
+    fn ensure_running<'a>(
+        &'a self,
+        _dir: &'a Path,
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = anyhow::Result<()>> + Send + 'a>> {
+        Box::pin(async move { Ok(()) })
+    }
+}
+
+pub trait FurnaceHealthChecker: Send + Sync {
+    fn check_health<'a>(
+        &'a self,
+        port: u16,
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = bool> + Send + 'a>>;
+}
+
+#[derive(Clone, Copy, Default, Debug)]
+pub struct RealFurnaceHealthChecker;
+
+impl FurnaceHealthChecker for RealFurnaceHealthChecker {
+    fn check_health<'a>(
+        &'a self,
+        port: u16,
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = bool> + Send + 'a>> {
+        Box::pin(async move {
+            let url = format!("http://127.0.0.1:{}/health", port);
+            reqwest::get(&url)
+                .await
+                .is_ok_and(|r| r.status().is_success())
+        })
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct MockFurnaceHealthChecker {
+    pub healthy: bool,
+}
+
+impl MockFurnaceHealthChecker {
+    pub fn new(healthy: bool) -> Self {
+        Self { healthy }
+    }
+}
+
+impl FurnaceHealthChecker for MockFurnaceHealthChecker {
+    fn check_health<'a>(
+        &'a self,
+        _port: u16,
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = bool> + Send + 'a>> {
+        let healthy = self.healthy;
+        Box::pin(async move { healthy })
     }
 }
 
@@ -325,4 +407,46 @@ pub fn get_cli_version(env: &impl EnvProvider) -> String {
         return version;
     }
     env!("CARGO_PKG_VERSION").to_string()
+}
+
+#[cfg(test)]
+mod trait_tests {
+    use super::*;
+    use tempfile::tempdir;
+
+    #[tokio::test]
+    async fn test_real_furnace_health_checker_returns_false_on_closed_port() {
+        let checker = RealFurnaceHealthChecker;
+        // Port 59999 is unused, check_health should return false without panicking
+        let healthy = checker.check_health(59999).await;
+        assert!(!healthy);
+    }
+
+    #[tokio::test]
+    async fn test_mock_furnace_health_checker_returns_configured_state() {
+        let healthy_checker = MockFurnaceHealthChecker::new(true);
+        assert!(healthy_checker.check_health(3000).await);
+
+        let unhealthy_checker = MockFurnaceHealthChecker::new(false);
+        assert!(!unhealthy_checker.check_health(3000).await);
+    }
+
+    #[tokio::test]
+    async fn test_real_furnace_launcher_handles_missing_binary_gracefully() {
+        let temp = tempdir().unwrap();
+        let launcher = Launcher::new(RealFurnaceManager::default());
+        let cmd = std::process::Command::new("nonexistent-forge-binary-xyz");
+        let res = launcher
+            .ensure_furnace_running_ext(temp.path(), cmd, 1)
+            .await;
+        assert!(res.is_err());
+    }
+
+    #[tokio::test]
+    async fn test_noop_furnace_launcher_succeeds_immediately() {
+        let temp = tempdir().unwrap();
+        let launcher = NoopFurnaceLauncher;
+        let res = launcher.ensure_running(temp.path()).await;
+        assert!(res.is_ok());
+    }
 }
