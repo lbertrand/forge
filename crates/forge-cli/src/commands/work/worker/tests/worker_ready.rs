@@ -100,14 +100,12 @@ mod when_running_ready_task_lifecycles {
 
     #[tokio::test]
     async fn should_process_ready_task_successfully_using_antigravity() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let _env_guard = EnvGuard;
         run_ready_task_basic().await;
     }
 
     #[tokio::test]
     async fn should_return_immediately_if_task_is_already_completed() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -146,7 +144,6 @@ mod when_running_ready_task_lifecycles {
     async fn should_transition_to_dead_letter_on_logical_impossibility() {
         use crate::commands::work::worker::RealExecutor;
 
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let _env_guard = EnvGuard;
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -218,7 +215,6 @@ mod when_running_ready_task_lifecycles {
 
     #[tokio::test]
     async fn should_transition_to_stuck_on_failure_limit_reached() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -309,7 +305,6 @@ mod when_running_in_interactive_mode {
 
     #[tokio::test]
     async fn should_decline_processing_if_user_declines_spawn_prompt() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -359,7 +354,6 @@ mod when_running_in_interactive_mode {
 
     #[tokio::test]
     async fn should_decline_processing_on_eof_input() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -410,7 +404,6 @@ mod when_running_in_interactive_mode {
 
     #[tokio::test]
     async fn should_bypass_silence_timeout_in_interactive_mode() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let _env_guard = EnvGuard;
         let temp = tempdir().unwrap();
         let path = temp.path();
@@ -430,7 +423,6 @@ mod when_running_in_interactive_mode {
 
     #[tokio::test]
     async fn should_fail_when_interactive_process_exits_with_error() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path();
         let config = create_interactive_config(path);
@@ -446,7 +438,6 @@ mod when_running_in_interactive_mode {
 
     #[tokio::test]
     async fn should_transition_to_review_on_successful_execution() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -552,7 +543,6 @@ mod when_handling_ready_task_errors {
 
     #[tokio::test]
     async fn should_succeed_even_if_task_file_is_corrupted() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let _env_guard = EnvGuard;
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -609,7 +599,6 @@ mod when_handling_ready_task_errors {
 
     #[tokio::test]
     async fn should_succeed_even_if_pulse_file_is_corrupted() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let _env_guard = EnvGuard;
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -670,7 +659,6 @@ mod when_handling_ready_task_errors {
 
     #[tokio::test]
     async fn should_handle_missing_parent_directories_gracefully() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -717,7 +705,6 @@ mod when_handling_ready_task_errors {
 
     #[tokio::test]
     async fn should_handle_root_level_paths_gracefully() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -762,7 +749,6 @@ mod when_handling_ready_task_errors {
 
     #[tokio::test]
     async fn should_reset_phase_to_implementation_on_dirty_worktree() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let _env_guard = EnvGuard;
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();

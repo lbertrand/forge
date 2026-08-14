@@ -96,14 +96,12 @@ mod when_running_review_task_lifecycles {
 
     #[tokio::test]
     async fn should_process_review_task_successfully_using_antigravity() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let _env_guard = EnvGuard;
         run_review_task_basic().await;
     }
 
     #[tokio::test]
     async fn should_bail_when_baton_pass_fails() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let _env_guard = EnvGuard;
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -152,7 +150,6 @@ mod when_running_review_task_lifecycles {
 
     #[tokio::test]
     async fn should_escalate_to_stuck_when_failure_count_reaches_limit() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -191,7 +188,6 @@ mod when_running_review_task_lifecycles {
 
     #[tokio::test]
     async fn should_escalate_to_dead_letter_when_rework_count_reaches_limit() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -318,7 +314,6 @@ mod when_running_in_interactive_mode {
 
     #[tokio::test]
     async fn should_decline_processing_if_user_declines_spawn_prompt() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let _env_guard = EnvGuard;
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -352,7 +347,6 @@ mod when_running_in_interactive_mode {
 
     #[tokio::test]
     async fn should_decline_processing_on_eof_input() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let _env_guard = EnvGuard;
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -386,7 +380,6 @@ mod when_running_in_interactive_mode {
 
     #[tokio::test]
     async fn should_exit_processing_on_requested_shutdown() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let _env_guard = EnvGuard;
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -423,7 +416,6 @@ mod when_running_in_interactive_mode {
 
     #[tokio::test]
     async fn should_run_foreman_agent_for_review_pending_phase() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let _env_guard = EnvGuard;
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -500,7 +492,6 @@ mod when_running_in_interactive_mode {
 
     #[tokio::test]
     async fn should_run_inspector_agent_for_inspection_phase() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let _env_guard = EnvGuard;
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -591,7 +582,6 @@ mod when_running_in_interactive_mode {
 
     #[tokio::test]
     async fn should_reconcile_inconsistent_phase_and_status() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let _env_guard = EnvGuard;
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -645,7 +635,6 @@ mod when_running_in_interactive_mode {
 
     #[tokio::test]
     async fn should_succeed_immediately_if_pulse_reaches_proposed_phase() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let _env_guard = EnvGuard;
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -733,7 +722,6 @@ mod when_handling_review_task_errors {
 
     #[tokio::test]
     async fn should_derive_specification_id_from_filename_if_parent_missing() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let _env_guard = EnvGuard;
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
@@ -786,7 +774,6 @@ mod when_handling_review_task_errors {
 
     #[tokio::test]
     async fn should_escalate_to_dead_letter_on_excessive_reworks() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -825,7 +812,6 @@ mod when_handling_review_task_errors {
 
     #[tokio::test]
     async fn should_propagate_verdict_findings_correctly() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 

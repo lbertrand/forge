@@ -106,7 +106,7 @@ impl SandboxedExecutor {
         };
         let stack_config = manifest.as_ref().and_then(|m| m.config.stack.as_ref());
 
-        let provider = CLIProvider::discover();
+        let provider = CLIProvider::discover_from_root(config.project_root);
         forge_core::sandbox::SandboxProfile::generate(
             config.project_root,
             config.workspace_path,
@@ -132,7 +132,7 @@ impl AgentExecutor for SandboxedExecutor {
         Self::check_isolation(config.project_root)?;
         Self::verify_sandbox_enforcement()?;
 
-        let provider = CLIProvider::discover();
+        let provider = CLIProvider::discover_from_root(config.project_root);
 
         // Generate the sandbox profile
         let profile_content = self.generate_profile(&config)?;

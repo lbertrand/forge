@@ -83,7 +83,7 @@ impl RealExecutor {
 
 impl AgentExecutor for RealExecutor {
     fn args(&self, config: &SpawnConfig<'_>) -> Vec<String> {
-        let provider = CLIProvider::discover();
+        let provider = CLIProvider::discover_from_root(config.project_root);
         let mut args = Vec::new();
 
         if !config.is_interactive {
@@ -132,7 +132,7 @@ impl AgentExecutor for RealExecutor {
     async fn start(&self, config: SpawnConfig<'_>) -> Result<AgentProcess> {
         Self::check_isolation(config.project_root)?;
 
-        let provider = CLIProvider::discover();
+        let provider = CLIProvider::discover_from_root(config.project_root);
 
         let args = self.args(&config);
 

@@ -66,7 +66,6 @@ mod when_coordinating_resilient_scenarios {
 
     #[tokio::test]
     async fn should_handle_in_flight_dead_letter_not_in_all_tasks() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -142,7 +141,6 @@ mod when_coordinating_resilient_scenarios {
 
     #[tokio::test]
     async fn should_handle_in_flight_stuck_not_in_all_tasks() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -235,7 +233,6 @@ mod when_coordinating_resilient_scenarios {
 
     #[tokio::test]
     async fn should_handle_in_flight_escalation_when_file_corrupted() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -302,7 +299,6 @@ mod when_handling_deprecated_tasks {
 
     #[tokio::test]
     async fn should_clean_up_deprecated_task() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -372,7 +368,6 @@ mod when_cleaning_up_deprecated_tasks {
 
     #[tokio::test]
     async fn should_clean_up_deprecated_task_with_workspace() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -437,7 +432,6 @@ mod when_warnings_exist_for_deprecated_tasks {
 
     #[tokio::test]
     async fn should_log_warnings_during_deprecated_cleanup() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -502,7 +496,6 @@ mod when_warnings_exist_for_deprecated_tasks {
 
     #[tokio::test]
     async fn should_handle_archival_sweep_failure() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -596,7 +589,6 @@ mod when_warnings_exist_for_deprecated_tasks {
 
     #[tokio::test]
     async fn should_handle_missing_tasks_directory() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -650,7 +642,6 @@ mod when_errors_occur_in_workflow {
 
     #[tokio::test]
     async fn should_transition_task_to_dead_letter_on_error() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -696,7 +687,6 @@ mod when_errors_occur_in_workflow {
 
     #[tokio::test]
     async fn should_handle_task_error_correctly() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -762,7 +752,6 @@ mod when_errors_occur_in_workflow {
 
     #[tokio::test]
     async fn should_escalate_dead_letter_task_correctly() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -816,7 +805,6 @@ mod when_escalating_or_encountering_error_branches {
 
     #[tokio::test]
     async fn should_handle_error_during_dead_letter_escalation() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -852,7 +840,6 @@ mod when_escalating_or_encountering_error_branches {
 
     #[tokio::test]
     async fn should_handle_dispatch_error_correctly() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -881,7 +868,6 @@ mod when_escalating_or_encountering_error_branches {
 
     #[tokio::test]
     async fn should_handle_read_manifest_error_mid_loop_for_ready_task() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -919,7 +905,6 @@ mod when_escalating_or_encountering_error_branches {
 
     #[tokio::test]
     async fn should_handle_sync_error_branch() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -945,7 +930,6 @@ mod when_escalating_or_encountering_error_branches {
 
     #[tokio::test]
     async fn should_handle_read_task_error_branch() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -984,7 +968,6 @@ mod when_tasks_are_stuck_or_initialization_fails {
 
     #[tokio::test]
     async fn should_handle_error_during_stuck_escalation() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -1020,7 +1003,6 @@ mod when_tasks_are_stuck_or_initialization_fails {
 
     #[tokio::test]
     async fn should_handle_read_manifest_error_during_promotion() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -1051,7 +1033,6 @@ mod when_tasks_are_stuck_or_initialization_fails {
 
     #[tokio::test]
     async fn should_handle_initialization_errors() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -1075,7 +1056,6 @@ mod when_tasks_are_stuck_or_initialization_fails {
 
     #[tokio::test]
     async fn should_handle_read_task_failure_during_initial_collection() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -1114,7 +1094,6 @@ mod when_mid_loop_or_archival_fails {
 
     #[tokio::test]
     async fn should_handle_read_manifest_error_mid_loop() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -1151,7 +1130,6 @@ mod when_mid_loop_or_archival_fails {
 
     #[tokio::test]
     async fn should_handle_in_flight_stuck_escalation() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -1191,7 +1169,6 @@ mod when_mid_loop_or_archival_fails {
 
     #[tokio::test]
     async fn should_cover_archival_sweep_failure() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -1226,7 +1203,6 @@ mod when_mid_loop_or_archival_fails {
 
     #[tokio::test]
     async fn should_handle_task_missing_from_map_mid_loop() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -1308,7 +1284,6 @@ mod when_testing_executor_and_dispatcher_robustness {
 
     #[tokio::test]
     async fn should_cover_read_manifest_error_mid_loop() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -1345,7 +1320,6 @@ mod when_testing_executor_and_dispatcher_robustness {
 
     #[tokio::test]
     async fn should_handle_executor_error_during_review() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -1421,7 +1395,6 @@ mod when_testing_executor_and_dispatcher_robustness {
 
     #[tokio::test]
     async fn should_handle_executor_error_during_ready() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -1497,7 +1470,6 @@ mod when_testing_executor_and_dispatcher_robustness {
 
     #[tokio::test]
     async fn should_ensure_in_flight_robustness_during_proposed_phase() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -1558,7 +1530,6 @@ mod when_testing_executor_and_dispatcher_robustness {
 
     #[tokio::test]
     async fn should_ensure_in_flight_robustness_during_review_phase() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -1630,7 +1601,6 @@ mod when_tasks_disappear_or_are_unreadable {
 
     #[tokio::test]
     async fn should_handle_disappeared_dead_letter_task_from_all_tasks() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -1675,7 +1645,6 @@ mod when_tasks_disappear_or_are_unreadable {
 
     #[tokio::test]
     async fn should_handle_disappeared_stuck_task_from_all_tasks() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -1720,7 +1689,6 @@ mod when_tasks_disappear_or_are_unreadable {
 
     #[tokio::test]
     async fn should_handle_unreadable_dead_letter_task() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -1798,7 +1766,6 @@ mod when_tasks_disappear_or_are_unreadable {
 
     #[tokio::test]
     async fn should_handle_unreadable_stuck_task() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -1887,7 +1854,6 @@ mod when_cleanup_archival_or_promotion_fails {
 
     #[tokio::test]
     async fn should_handle_deprecated_cleanup_failure_robustly() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -1920,7 +1886,6 @@ mod when_cleanup_archival_or_promotion_fails {
 
     #[tokio::test]
     async fn should_handle_archival_sweep_failure_robustly() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -1964,7 +1929,6 @@ mod when_cleanup_archival_or_promotion_fails {
 
     #[tokio::test]
     async fn should_handle_in_flight_deletion_during_promotion() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -2075,7 +2039,6 @@ mod when_cleanup_archival_or_promotion_fails {
 
     #[tokio::test]
     async fn should_handle_missing_context_during_promotion() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 

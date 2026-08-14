@@ -14,7 +14,6 @@ mod when_coordinating_loop_execution {
 
     #[tokio::test]
     async fn should_shutdown_loop_when_requested() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -103,7 +102,6 @@ mod when_calling_public_wrapper {
 
     #[tokio::test]
     async fn should_run_public_wrapper_successfully_when_idle() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -170,7 +168,6 @@ mod when_handling_writer_io_failures {
 
     #[tokio::test]
     async fn should_not_shutdown_on_false_positive_signals() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -205,7 +202,6 @@ mod when_handling_writer_io_failures {
 
     #[tokio::test]
     async fn should_handle_writeln_failures_robustly() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -276,7 +272,6 @@ mod when_loop_receives_shutdown_signals {
 
     #[tokio::test]
     async fn should_handle_comprehensive_writer_failures() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -326,7 +321,6 @@ mod when_loop_receives_shutdown_signals {
 
     #[tokio::test]
     async fn should_handle_granular_writer_failures() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -359,7 +353,6 @@ mod when_loop_receives_shutdown_signals {
 
     #[tokio::test]
     async fn should_handle_exhaustive_writer_failures() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -388,7 +381,6 @@ mod when_loop_receives_shutdown_signals {
 
     #[tokio::test]
     async fn should_handle_wrapper_when_already_shutdown() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -404,7 +396,6 @@ mod when_loop_receives_shutdown_signals {
 
     #[tokio::test]
     async fn should_handle_final_comprehensive_writer_failures() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -438,7 +429,6 @@ mod when_state_changes_or_files_go_missing {
 
     #[tokio::test]
     async fn should_shutdown_deterministically_at_loop_head() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -473,7 +463,6 @@ mod when_state_changes_or_files_go_missing {
 
     #[tokio::test]
     async fn should_handle_comprehensive_writeln_failures() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
 
         struct FailingWriter {
             fail_at: usize,
@@ -526,7 +515,6 @@ mod when_shutting_down_orchestrator {
 
     #[tokio::test]
     async fn should_shutdown_when_signal_received() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -569,7 +557,6 @@ mod when_performing_early_shutdown {
 
     #[tokio::test]
     async fn should_shutdown_before_loop_starts() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -599,7 +586,6 @@ mod when_performing_mid_loop_shutdown {
 
     #[tokio::test]
     async fn should_shutdown_between_task_executions() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -674,7 +660,6 @@ mod when_hardening_shutdown_scenarios {
 
     #[tokio::test]
     async fn should_shutdown_loop_via_deprecated_cleanup() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -761,7 +746,6 @@ mod when_hardening_shutdown_scenarios {
 
     #[tokio::test]
     async fn should_shutdown_deterministically_via_proposed_rejection() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -834,7 +818,6 @@ mod when_hardening_shutdown_scenarios {
 
     #[tokio::test]
     async fn should_warn_if_task_file_missing_during_execution() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -887,7 +870,6 @@ mod when_hardening_shutdown_scenarios {
 
     #[tokio::test]
     async fn should_shutdown_during_ready_task_spawning() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -932,7 +914,6 @@ mod when_hardening_shutdown_scenarios {
 
     #[tokio::test]
     async fn should_shutdown_during_review_task_execution() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -987,7 +968,6 @@ mod when_hardening_shutdown_scenarios {
 
     #[tokio::test]
     async fn should_handle_missing_task_file_during_proposed_check() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -1073,7 +1053,6 @@ mod when_encountering_writer_failures {
 
     #[tokio::test]
     async fn should_handle_orchestrator_writer_failures_with_deprecated() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -1116,7 +1095,6 @@ mod when_encountering_writer_failures {
 
     #[tokio::test]
     async fn should_handle_dispatcher_writer_failures_with_proposed() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -1154,7 +1132,6 @@ mod when_encountering_writer_failures {
 
     #[tokio::test]
     async fn should_handle_dispatcher_writer_failures_with_ready() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -1192,7 +1169,6 @@ mod when_encountering_writer_failures {
 
     #[tokio::test]
     async fn should_handle_dispatcher_writer_failures_with_review() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -1241,7 +1217,6 @@ mod when_encountering_writer_failures {
 
     #[tokio::test]
     async fn should_handle_orchestrator_writer_failures_with_idle() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -1261,7 +1236,6 @@ mod when_encountering_writer_failures {
 
     #[tokio::test]
     async fn should_handle_dead_letter_writer_failures() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
@@ -1295,7 +1269,6 @@ mod when_encountering_writer_failures {
 
     #[tokio::test]
     async fn should_handle_missing_file_during_writer_failures() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);

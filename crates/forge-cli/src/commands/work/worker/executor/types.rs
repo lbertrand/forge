@@ -12,6 +12,22 @@ impl CLIProvider {
         Self { bin }
     }
 
+    pub fn discover_from_root(root: &Path) -> Self {
+        let local_agy = root.join("bin/agy");
+        if local_agy.exists() {
+            return CLIProvider {
+                bin: local_agy.to_string_lossy().to_string(),
+            };
+        }
+        let local_other = root.join("bin/other-cli");
+        if local_other.exists() {
+            return CLIProvider {
+                bin: local_other.to_string_lossy().to_string(),
+            };
+        }
+        Self::discover()
+    }
+
     pub fn discover() -> Self {
         if let Ok(force) = std::env::var("FORGE_FORCE_CLI") {
             match force.to_lowercase().as_str() {

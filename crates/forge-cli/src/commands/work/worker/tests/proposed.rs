@@ -64,7 +64,6 @@ mod when_processing_proposed_task {
 
     #[tokio::test]
     async fn should_approve_task_when_user_inputs_yes() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         setup_test!(
             temp_dir,
             root_path,
@@ -86,7 +85,6 @@ mod when_processing_proposed_task {
 
     #[tokio::test]
     async fn should_reject_task_when_user_inputs_rework() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         setup_test!(
             temp_dir,
             root_path,
@@ -116,7 +114,6 @@ mod when_processing_proposed_task {
 
     #[tokio::test]
     async fn should_escalate_to_stuck_after_three_reworks() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         setup_test!(
             temp_dir,
             root_path,
@@ -180,7 +177,6 @@ mod when_processing_proposed_task {
 
     #[tokio::test]
     async fn should_accept_rework_even_with_empty_feedback() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         setup_test!(
             temp_dir,
             root_path,
@@ -208,7 +204,6 @@ mod when_processing_proposed_task {
 
     #[tokio::test]
     async fn should_decline_task_when_user_inputs_no() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         setup_test!(
             temp_dir,
             root_path,
@@ -227,7 +222,6 @@ mod when_processing_proposed_task {
 
     #[tokio::test]
     async fn should_default_to_approval_when_user_inputs_empty_newline() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         setup_test!(
             temp_dir,
             root_path,
