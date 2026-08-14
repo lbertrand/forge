@@ -90,7 +90,6 @@ mod when_handling_task_errors {
 
     #[tokio::test]
     async fn should_transition_to_stuck_on_dead_letter_threshold() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let _env_guard = EnvGuard;
         let temp = tempdir().unwrap();
         let root = temp.path();
@@ -161,7 +160,6 @@ mod when_handling_task_errors {
 
     #[tokio::test]
     async fn should_not_increment_failure_count_on_transient_error() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let _env_guard = EnvGuard;
         let temp = tempdir().unwrap();
         let root = temp.path();
@@ -243,7 +241,6 @@ mod when_handling_task_errors {
 
     #[tokio::test]
     async fn should_treat_silence_timeout_as_transient() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let _env_guard = EnvGuard;
         let temp = tempdir().unwrap();
         let root = temp.path();
@@ -321,7 +318,6 @@ mod when_handling_task_errors {
 
     #[tokio::test]
     async fn should_treat_econnreset_as_transient() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let root = temp.path();
 
@@ -473,7 +469,6 @@ mod when_handling_task_errors {
 
     #[tokio::test]
     async fn should_transition_to_stuck_on_permanent_failure() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let _env_guard = EnvGuard;
         let temp = tempdir().unwrap();
         let root = temp.path();

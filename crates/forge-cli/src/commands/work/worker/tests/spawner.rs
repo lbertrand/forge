@@ -43,7 +43,6 @@ mod when_spawning_agent {
 
     #[tokio::test]
     async fn should_succeed_when_underlying_process_completes() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp_dir = tempdir().unwrap();
         let project_path = temp_dir.path();
         let global_id = "S0001-B001-T01";
@@ -71,7 +70,6 @@ mod when_spawning_agent {
 
     #[tokio::test]
     async fn should_fail_when_underlying_process_fails() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp_dir = tempdir().unwrap();
         let project_path = temp_dir.path();
         let global_id = "S0001-B001-T02";
@@ -88,7 +86,6 @@ mod when_spawning_agent {
 
     #[tokio::test]
     async fn should_fail_on_pulse_timeout() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let _env_guard = EnvGuard;
         let temp_dir = tempdir().unwrap();
         let project_path = temp_dir.path();
@@ -109,7 +106,6 @@ mod when_spawning_agent {
 
     #[tokio::test]
     async fn should_fail_on_silence_timeout() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let _env_guard = EnvGuard;
         let temp_dir = tempdir().unwrap();
         let project_path = temp_dir.path();
@@ -129,7 +125,6 @@ mod when_spawning_agent {
 
     #[tokio::test]
     async fn should_fail_on_requested_shutdown() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp_dir = tempdir().unwrap();
         let project_path = temp_dir.path();
         let global_id = "S0001-B001-T05";
@@ -152,7 +147,6 @@ mod when_spawning_agent {
 
     #[tokio::test]
     async fn should_succeed_with_model_configured() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let _env_guard = EnvGuard;
         let temp_dir = tempdir().unwrap();
         let project_path = temp_dir.path();
@@ -172,7 +166,6 @@ mod when_spawning_agent {
 
     #[tokio::test]
     async fn should_succeed_with_extra_instruction() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp_dir = tempdir().unwrap();
         let project_path = temp_dir.path();
         let global_id = "S0001-B001-T01";
@@ -188,7 +181,6 @@ mod when_spawning_agent {
 
     #[tokio::test]
     async fn should_handle_interactive_mode_execution() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp_dir = tempdir().unwrap();
         let project_path = temp_dir.path();
         let global_id = "S0001-B001-T01";
@@ -214,7 +206,6 @@ mod when_spawning_agent {
 
     #[tokio::test]
     async fn should_fail_on_critical_error_printed_to_log() {
-        let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp_dir = tempdir().unwrap();
         let project_path = temp_dir.path();
         let global_id = "S0001-B001-T06";

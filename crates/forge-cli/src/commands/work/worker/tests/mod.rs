@@ -21,29 +21,26 @@ pub fn setup_git_repo(path: &Path) {
     let _ = std::process::Command::new("git")
         .arg("-C")
         .arg(path)
-        .arg("init")
-        .output();
-    let _ = std::process::Command::new("git")
-        .arg("-C")
-        .arg(path)
-        .args(["config", "user.email", "test@example.com"])
-        .output();
-    let _ = std::process::Command::new("git")
-        .arg("-C")
-        .arg(path)
-        .args(["config", "user.name", "Test User"])
+        .args(["init", "-b", "main"])
         .output();
     fs::write(path.join("initial.txt"), "init").unwrap();
     let _ = std::process::Command::new("git")
         .arg("-C")
         .arg(path)
-        .arg("add")
-        .arg(".")
+        .args(["add", "."])
         .output();
     let _ = std::process::Command::new("git")
         .arg("-C")
         .arg(path)
-        .args(["commit", "-m", "initial"])
+        .args([
+            "-c",
+            "user.name=Test User",
+            "-c",
+            "user.email=test@example.com",
+            "commit",
+            "-m",
+            "initial",
+        ])
         .output();
 }
 
