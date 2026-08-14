@@ -97,7 +97,7 @@ mod tests {
         });
 
         // Give it some time to start and create the lock file
-        tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+        tokio::time::sleep(std::time::Duration::from_millis(30)).await;
 
         let lock_exists = path.join("forge/_runtime/furnace.lock").exists();
 

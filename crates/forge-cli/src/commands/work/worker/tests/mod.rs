@@ -66,6 +66,15 @@ env > "{path}/{bin_name}_env.log"
 
 # Validation logic to ensure "appropriate response" to flags
 if [ "{bin_name}" = "agy" ]; then
+  if [ "$1" = "models" ]; then
+    echo "gemini-3.6-flash   Gemini 3.6 Flash"
+    echo "gemini-3.1-pro     Gemini 3.1 Pro"
+    exit 0
+  fi
+  if echo "$@" | grep -q -- "/usage"; then
+    printf "Gemini Models\tWeekly Limit Remaining\t80%%\t2026-08-18T20:37:06Z\n"
+    exit 0
+  fi
   if [ -n "$FORGE_MODEL" ] && [ "$ANTIGRAVITY_MODEL" != "$FORGE_MODEL" ]; then
     echo "ERROR: ANTIGRAVITY_MODEL not set correctly" >&2
     exit 1

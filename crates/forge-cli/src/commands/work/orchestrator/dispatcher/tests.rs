@@ -699,7 +699,7 @@ mod when_dispatching_review_tasks {
             Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
 
         let handle = tokio::spawn(async move {
-            tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
             shutdown_tx.send(true).unwrap();
         });
 
@@ -823,7 +823,7 @@ mod when_dispatching_review_tasks {
             Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
 
         let handle = tokio::spawn(async move {
-            tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
             shutdown_tx.send(true).unwrap();
         });
 
@@ -1298,7 +1298,7 @@ mod when_dispatching_ready_tasks {
 
         let handle = tokio::spawn(async move {
             // Wait until dispatcher has likely pinned the process_ready_task_inner future
-            tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
             shutdown_tx.send(true).unwrap();
         });
 
@@ -1734,7 +1734,7 @@ mod when_handling_general_dispatch_scenarios {
             Dispatcher::new(&executor, tmp.path(), &mut writer, &mut reader, shutdown_rx);
 
         let handle = tokio::spawn(async move {
-            tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
             shutdown_tx.send(true).unwrap();
         });
 

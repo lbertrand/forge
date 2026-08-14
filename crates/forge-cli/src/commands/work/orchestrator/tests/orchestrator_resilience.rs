@@ -2061,7 +2061,7 @@ mod when_cleanup_archival_or_promotion_fails {
 
         tokio::spawn(async move {
             // Wait for at least one loop iteration
-            tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
             let _ = tx.send(true);
         });
 
@@ -2145,7 +2145,7 @@ mod when_cleanup_archival_or_promotion_fails {
         let (tx, shutdown_rx) = tokio::sync::watch::channel(false);
 
         tokio::spawn(async move {
-            tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
             let _ = tx.send(true);
         });
 
