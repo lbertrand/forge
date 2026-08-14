@@ -79,13 +79,15 @@ if [ "{bin_name}" = "agy" ]; then
     echo "ERROR: ANTIGRAVITY_MODEL not set correctly" >&2
     exit 1
   fi
+  if echo "$@" | grep -q -- "--prompt-interactive"; then
+    echo "INTERACTIVE_MODE"
+    exit 0
+  fi
   if ! echo "$@" | grep -q -- "--log-file"; then
     echo "ERROR: agy requires --log-file" >&2
     exit 1
   fi
-  if echo "$@" | grep -q -- "--prompt-interactive"; then
-    echo "INTERACTIVE_MODE"
-  elif ! echo "$@" | grep -q -- "--dangerously-skip-permissions" || ! echo "$@" | grep -q -- "--print"; then
+  if ! echo "$@" | grep -q -- "--dangerously-skip-permissions" || ! echo "$@" | grep -q -- "--print"; then
     echo "ERROR: agy requires --dangerously-skip-permissions and --print in non-interactive mode" >&2
     exit 1
   fi
