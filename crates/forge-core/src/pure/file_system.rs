@@ -45,6 +45,22 @@ impl MemoryFileSystem {
     pub fn new() -> Self {
         Self::default()
     }
+
+    pub fn with_file(self, path: impl AsRef<Path>, content: &str) -> Self {
+        self.files
+            .lock()
+            .unwrap()
+            .insert(path.as_ref().to_path_buf(), content.to_string());
+        self
+    }
+
+    pub fn list_files(&self) -> Vec<PathBuf> {
+        self.files.lock().unwrap().keys().cloned().collect()
+    }
+
+    pub fn create_dir_all(&self, _path: &Path) -> Result<()> {
+        Ok(())
+    }
 }
 
 impl FileSystem for MemoryFileSystem {

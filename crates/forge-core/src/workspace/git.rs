@@ -1,22 +1,32 @@
+use crate::workspace::sanitization::{GitRunner, RealGitRunner};
 use anyhow::{Result, anyhow};
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 pub struct GitManager {
     repo_path: PathBuf,
+    runner: Box<dyn GitRunner>,
 }
 
 impl GitManager {
     pub fn new(repo_path: PathBuf) -> Self {
-        Self { repo_path }
+        Self {
+            repo_path,
+            runner: Box::new(RealGitRunner),
+        }
+    }
+
+    pub fn with_runner(repo_path: PathBuf, runner: impl GitRunner + 'static) -> Self {
+        Self {
+            repo_path,
+            runner: Box::new(runner),
+        }
     }
 
     pub fn add_worktree(&self, branch: &str, path: &Path) -> Result<()> {
-        let output = Command::new("git")
-            .arg("-C")
-            .arg(&self.repo_path)
-            .args(["worktree", "add", "-b", branch, path.to_str().unwrap()])
-            .output()?;
+        let output = self.runner.run_git_cmd(
+            &self.repo_path,
+            &["worktree", "add", "-b", branch, path.to_str().unwrap()],
+        )?;
 
         if !output.status.success() {
             return Err(anyhow!(
@@ -30,11 +40,10 @@ impl GitManager {
     pub fn remove_worktree(&self, path: &Path) -> Result<()> {
         let branch = self.get_worktree_branch(path).ok();
 
-        let output = Command::new("git")
-            .arg("-C")
-            .arg(&self.repo_path)
-            .args(["worktree", "remove", "--force", path.to_str().unwrap()])
-            .output()?;
+        let output = self.runner.run_git_cmd(
+            &self.repo_path,
+            &["worktree", "remove", "--force", path.to_str().unwrap()],
+        )?;
 
         if !output.status.success() {
             return Err(anyhow!(
@@ -45,22 +54,18 @@ impl GitManager {
 
         // Also delete the branch if we found it
         if let Some(branch_name) = branch {
-            let _ = Command::new("git")
-                .arg("-C")
-                .arg(&self.repo_path)
-                .args(["branch", "-D", &branch_name])
-                .output();
+            let _ = self
+                .runner
+                .run_git_cmd(&self.repo_path, &["branch", "-D", &branch_name]);
         }
 
         Ok(())
     }
 
     pub fn get_worktree_branch(&self, path: &Path) -> Result<String> {
-        let output = Command::new("git")
-            .arg("-C")
-            .arg(path)
-            .args(["rev-parse", "--abbrev-ref", "HEAD"])
-            .output()?;
+        let output = self
+            .runner
+            .run_git_cmd(path, &["rev-parse", "--abbrev-ref", "HEAD"])?;
 
         if !output.status.success() {
             return Err(anyhow!(
@@ -75,41 +80,32 @@ impl GitManager {
         if !self.is_inside_work_tree() {
             return Err(anyhow!("Not a git repository"));
         }
-        let output = Command::new("git")
-            .arg("-C")
-            .arg(&self.repo_path)
-            .args(["merge-base", "--is-ancestor", branch, target])
-            .output()?;
+        let output = self.runner.run_git_cmd(
+            &self.repo_path,
+            &["merge-base", "--is-ancestor", branch, target],
+        )?;
         Ok(output.status.success())
     }
 
     pub fn is_inside_work_tree(&self) -> bool {
-        Command::new("git")
-            .arg("-C")
-            .arg(&self.repo_path)
-            .args(["rev-parse", "--is-inside-work-tree"])
-            .output()
+        self.runner
+            .run_git_cmd(&self.repo_path, &["rev-parse", "--is-inside-work-tree"])
             .map(|o| o.status.success())
             .unwrap_or(false)
     }
 
     pub fn commit_file(&self, file_path: &Path, message: &str) -> Result<()> {
-        let git_check = Command::new("git")
-            .arg("-C")
-            .arg(&self.repo_path)
-            .args(["rev-parse", "--is-inside-work-tree"])
-            .output();
+        let git_check = self
+            .runner
+            .run_git_cmd(&self.repo_path, &["rev-parse", "--is-inside-work-tree"]);
 
         if git_check.is_err() || !git_check.unwrap().status.success() {
             return Err(anyhow!("Not a git repository"));
         }
 
-        let add_output = Command::new("git")
-            .arg("-C")
-            .arg(&self.repo_path)
-            .arg("add")
-            .arg(file_path)
-            .output()?;
+        let add_output = self
+            .runner
+            .run_git_cmd(&self.repo_path, &["add", file_path.to_str().unwrap_or("")])?;
 
         if !add_output.status.success() {
             return Err(anyhow!(
@@ -118,23 +114,17 @@ impl GitManager {
             ));
         }
 
-        let staged_output = Command::new("git")
-            .arg("-C")
-            .arg(&self.repo_path)
-            .args(["diff", "--cached", "--exit-code"])
-            .output()?;
+        let staged_output = self
+            .runner
+            .run_git_cmd(&self.repo_path, &["diff", "--cached", "--exit-code"])?;
 
         if staged_output.status.success() {
             return Ok(());
         }
 
-        let commit_output = Command::new("git")
-            .arg("-C")
-            .arg(&self.repo_path)
-            .arg("commit")
-            .arg("-m")
-            .arg(message)
-            .output()?;
+        let commit_output = self
+            .runner
+            .run_git_cmd(&self.repo_path, &["commit", "-m", message])?;
 
         if !commit_output.status.success() {
             let stderr = String::from_utf8_lossy(&commit_output.stderr);
@@ -147,23 +137,18 @@ impl GitManager {
     }
 
     pub fn commit_all(&self, message: &str) -> Result<()> {
-        let git_check = Command::new("git")
-            .arg("-C")
-            .arg(&self.repo_path)
-            .args(["rev-parse", "--is-inside-work-tree"])
-            .output();
+        let git_check = self
+            .runner
+            .run_git_cmd(&self.repo_path, &["rev-parse", "--is-inside-work-tree"]);
 
         if git_check.is_err() || !git_check.unwrap().status.success() {
             return Err(anyhow!("Not a git repository"));
         }
 
         // Add all changed files in the forge/registry directory
-        let add_output = Command::new("git")
-            .arg("-C")
-            .arg(&self.repo_path)
-            .arg("add")
-            .arg("forge/registry")
-            .output()?;
+        let add_output = self
+            .runner
+            .run_git_cmd(&self.repo_path, &["add", "forge/registry"])?;
 
         if !add_output.status.success() {
             return Err(anyhow!(
@@ -172,23 +157,17 @@ impl GitManager {
             ));
         }
 
-        let staged_output = Command::new("git")
-            .arg("-C")
-            .arg(&self.repo_path)
-            .args(["diff", "--cached", "--exit-code"])
-            .output()?;
+        let staged_output = self
+            .runner
+            .run_git_cmd(&self.repo_path, &["diff", "--cached", "--exit-code"])?;
 
         if staged_output.status.success() {
             return Ok(());
         }
 
-        let commit_output = Command::new("git")
-            .arg("-C")
-            .arg(&self.repo_path)
-            .arg("commit")
-            .arg("-m")
-            .arg(message)
-            .output()?;
+        let commit_output = self
+            .runner
+            .run_git_cmd(&self.repo_path, &["commit", "-m", message])?;
 
         if !commit_output.status.success() {
             let stderr = String::from_utf8_lossy(&commit_output.stderr);
@@ -201,22 +180,17 @@ impl GitManager {
     }
 
     pub fn commit_facility_update(&self, message: &str) -> Result<bool> {
-        let git_check = Command::new("git")
-            .arg("-C")
-            .arg(&self.repo_path)
-            .args(["rev-parse", "--is-inside-work-tree"])
-            .output();
+        let git_check = self
+            .runner
+            .run_git_cmd(&self.repo_path, &["rev-parse", "--is-inside-work-tree"]);
 
         if git_check.is_err() || !git_check.unwrap().status.success() {
             return Err(anyhow!("Not a git repository"));
         }
 
-        let add_output = Command::new("git")
-            .arg("-C")
-            .arg(&self.repo_path)
-            .arg("add")
-            .args(["forge", ".agents", ".gitignore"])
-            .output()?;
+        let add_output = self
+            .runner
+            .run_git_cmd(&self.repo_path, &["add", "forge", ".agents", ".gitignore"])?;
 
         if !add_output.status.success() {
             return Err(anyhow!(
@@ -225,23 +199,17 @@ impl GitManager {
             ));
         }
 
-        let staged_output = Command::new("git")
-            .arg("-C")
-            .arg(&self.repo_path)
-            .args(["diff", "--cached", "--exit-code"])
-            .output()?;
+        let staged_output = self
+            .runner
+            .run_git_cmd(&self.repo_path, &["diff", "--cached", "--exit-code"])?;
 
         if staged_output.status.success() {
             return Ok(false);
         }
 
-        let commit_output = Command::new("git")
-            .arg("-C")
-            .arg(&self.repo_path)
-            .arg("commit")
-            .arg("-m")
-            .arg(message)
-            .output()?;
+        let commit_output = self
+            .runner
+            .run_git_cmd(&self.repo_path, &["commit", "-m", message])?;
 
         if !commit_output.status.success() {
             let stderr = String::from_utf8_lossy(&commit_output.stderr);
@@ -251,5 +219,28 @@ impl GitManager {
             return Err(anyhow!("Failed to commit facility changes: {}", stderr));
         }
         Ok(true)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::workspace::sanitization::MockGitRunner;
+
+    #[test]
+    fn test_git_manager_with_in_memory_mock_runner() {
+        let repo_path = PathBuf::from("/virtual/repo");
+        let mock_runner = MockGitRunner::new();
+        let manager = GitManager::with_runner(repo_path.clone(), mock_runner);
+
+        assert!(manager.is_inside_work_tree());
+
+        let wt_path = PathBuf::from("/virtual/repo/worktree-1");
+        manager.add_worktree("feature/test", &wt_path).unwrap();
+
+        manager
+            .commit_file(Path::new("test.txt"), "Add test file")
+            .unwrap();
+        manager.remove_worktree(&wt_path).unwrap();
     }
 }

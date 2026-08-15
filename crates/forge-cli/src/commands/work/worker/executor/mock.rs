@@ -45,6 +45,7 @@ pub struct MockExecutor {
     pub stdout_content: Option<String>,
     pub stderr_content: Option<String>,
     pub spawned_configs: std::sync::Arc<std::sync::Mutex<Vec<OwnedSpawnConfig>>>,
+    pub auto_write_pulse: bool,
 }
 
 impl MockExecutor {
@@ -57,6 +58,7 @@ impl MockExecutor {
             stdout_content: None,
             stderr_content: None,
             spawned_configs: std::sync::Arc::new(std::sync::Mutex::new(Vec::new())),
+            auto_write_pulse: false,
         }
     }
 
@@ -69,7 +71,13 @@ impl MockExecutor {
             stdout_content: None,
             stderr_content: None,
             spawned_configs: std::sync::Arc::new(std::sync::Mutex::new(Vec::new())),
+            auto_write_pulse: false,
         }
+    }
+
+    pub fn with_auto_pulse(mut self, auto: bool) -> Self {
+        self.auto_write_pulse = auto;
+        self
     }
 
     pub fn with_delay(mut self, delay: std::time::Duration) -> Self {
@@ -100,17 +108,67 @@ impl AgentExecutor for MockExecutor {
     async fn start(&self, config: SpawnConfig<'_>) -> Result<AgentProcess> {
         self.call_count
             .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-        self.spawned_configs.lock().unwrap().push(config.into());
+        self.spawned_configs
+            .lock()
+            .unwrap()
+            .push(config.clone().into());
 
         if let Some(ref msg) = self.error_message {
             return Err(anyhow::anyhow!(msg.clone()));
         }
 
-        let stdout = self.stdout_content.as_ref().map(|c| {
-            Box::new(tokio::io::BufReader::new(std::io::Cursor::new(
-                c.clone().into_bytes(),
-            ))) as Box<dyn tokio::io::AsyncBufRead + Unpin + Send>
-        });
+        if self.auto_write_pulse
+            && self.should_succeed
+            && let Some(ref gid) = config.global_id
+        {
+            let runtime_dir = config.project_root.join("forge/_runtime/tasks").join(gid);
+            let parts: Vec<&str> = gid.split('-').collect();
+            let task_file_exists = if parts.len() == 3 {
+                let spec_id = parts[0];
+                let bp_id = parts[1];
+                let task_id = parts[2];
+                config
+                    .project_root
+                    .join("forge/registry/specifications")
+                    .join(spec_id)
+                    .join("blueprints")
+                    .join(bp_id)
+                    .join("tasks")
+                    .join(format!("{}.md", task_id))
+                    .exists()
+            } else {
+                true
+            };
+
+            if task_file_exists {
+                let _ = std::fs::create_dir_all(&runtime_dir);
+                let pulse_file = runtime_dir.join("pulse.json");
+
+                let (status, phase) = match config.persona_name.to_lowercase().as_str() {
+                    "integrator" => ("COMPLETED", "IDLE"),
+                    "chief" => ("PROPOSED", "PROPOSED"),
+                    "smith" => ("IN_PROGRESS", "INSPECTION"),
+                    "inspector" => ("IN_PROGRESS", "AUDIT"),
+                    "auditor" => ("IN_PROGRESS", "REVIEW"),
+                    "foreman" => ("IN_PROGRESS", "IMPLEMENTATION"),
+                    "planner" => ("READY", "IDLE"),
+                    _ => ("COMPLETED", "IDLE"),
+                };
+
+                let pulse_json = format!(
+                    "{{\"schema_version\":1,\"context\":{{\"status\":\"{}\",\"phase\":\"{}\",\"failure_count\":0,\"rework_count\":0}}}}",
+                    status, phase
+                );
+                let _ = std::fs::write(&pulse_file, pulse_json);
+            }
+        }
+
+        let default_stdout = "activity\npulse COMPLETED\n".to_string();
+        let stdout_str = self.stdout_content.as_ref().unwrap_or(&default_stdout);
+        let stdout = Some(Box::new(tokio::io::BufReader::new(std::io::Cursor::new(
+            stdout_str.clone().into_bytes(),
+        )))
+            as Box<dyn tokio::io::AsyncBufRead + Unpin + Send>);
 
         let stderr = self.stderr_content.as_ref().map(|c| {
             Box::new(tokio::io::BufReader::new(std::io::Cursor::new(

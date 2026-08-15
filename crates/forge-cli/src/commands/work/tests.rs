@@ -1,6 +1,5 @@
 use crate::commands::work::orchestrator::run_with_writer_inner;
-use crate::commands::work::worker::RealExecutor;
-use crate::commands::work::worker::tests::setup_mock_cli_provider;
+use crate::commands::work::worker::executor::MockExecutor;
 use forge_core::registry::{self, Task, TaskStatus};
 use std::fs;
 use std::path::Path;
@@ -22,8 +21,6 @@ pub fn setup_test_agents(path: &Path) {
     fs::write(agent_dir.join("auditor.md"), agent_md).unwrap();
     fs::write(agent_dir.join("chief.md"), agent_md).unwrap();
     fs::write(agent_dir.join("planner.md"), agent_md).unwrap();
-
-    setup_mock_cli_provider(path, 0);
 }
 
 pub fn setup_test_specs_and_blueprints(path: &Path) {
@@ -108,20 +105,10 @@ mod when_running_orchestrator_integration_scenarios {
         let mut buffer: Vec<u8> = Vec::new();
         let reader = std::io::Cursor::new(b"y\n");
         let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
-        let result = run_with_writer_inner(
-            &RealExecutor,
-            path.clone(),
-            &mut buffer,
-            reader,
-            shutdown_rx,
-        )
-        .await;
+        let executor = MockExecutor::new(true).with_auto_pulse(true);
+        let result =
+            run_with_writer_inner(&executor, path.clone(), &mut buffer, reader, shutdown_rx).await;
         assert!(result.is_ok());
-
-        unsafe {
-            std::env::remove_var("FORGE_OTHER_CLI_BINARY");
-            std::env::remove_var("FORGE_AGY_BINARY");
-        }
     }
 
     #[tokio::test]
@@ -170,23 +157,13 @@ mod when_running_orchestrator_integration_scenarios {
         let mut buffer: Vec<u8> = Vec::new();
         let reader = std::io::Cursor::new(b"y\n");
         let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
-        let result = run_with_writer_inner(
-            &RealExecutor,
-            path.clone(),
-            &mut buffer,
-            reader,
-            shutdown_rx,
-        )
-        .await;
+        let executor = MockExecutor::new(true).with_auto_pulse(true);
+        let result =
+            run_with_writer_inner(&executor, path.clone(), &mut buffer, reader, shutdown_rx).await;
         assert!(result.is_ok());
 
         let updated = registry::read_task(&bp_dir.join("tasks/T01.md")).unwrap();
         assert_eq!(updated.status, TaskStatus::Completed);
-
-        unsafe {
-            std::env::remove_var("FORGE_OTHER_CLI_BINARY");
-            std::env::remove_var("FORGE_AGY_BINARY");
-        }
     }
 
     #[tokio::test]
@@ -233,20 +210,10 @@ mod when_running_orchestrator_integration_scenarios {
         let mut buffer: Vec<u8> = Vec::new();
         let reader = std::io::Cursor::new(b"y\n"); // Chief approves
         let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
-        let result = run_with_writer_inner(
-            &RealExecutor,
-            path.clone(),
-            &mut buffer,
-            reader,
-            shutdown_rx,
-        )
-        .await;
+        let executor = MockExecutor::new(true).with_auto_pulse(true);
+        let result =
+            run_with_writer_inner(&executor, path.clone(), &mut buffer, reader, shutdown_rx).await;
         assert!(result.is_ok());
-
-        unsafe {
-            std::env::remove_var("FORGE_OTHER_CLI_BINARY");
-            std::env::remove_var("FORGE_AGY_BINARY");
-        }
     }
 
     #[tokio::test]
@@ -292,20 +259,10 @@ mod when_running_orchestrator_integration_scenarios {
         let mut buffer: Vec<u8> = Vec::new();
         let reader = std::io::Cursor::new(b"y\n"); // Accept escalation
         let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
-        let result = run_with_writer_inner(
-            &RealExecutor,
-            path.clone(),
-            &mut buffer,
-            reader,
-            shutdown_rx,
-        )
-        .await;
+        let executor = MockExecutor::new(true).with_auto_pulse(true);
+        let result =
+            run_with_writer_inner(&executor, path.clone(), &mut buffer, reader, shutdown_rx).await;
         assert!(result.is_ok());
-
-        unsafe {
-            std::env::remove_var("FORGE_OTHER_CLI_BINARY");
-            std::env::remove_var("FORGE_AGY_BINARY");
-        }
     }
 
     #[tokio::test]
@@ -318,8 +275,8 @@ mod when_running_orchestrator_integration_scenarios {
         let (tx, shutdown_rx) = tokio::sync::watch::channel(false);
         let _ = tx.send(true); // Immediate shutdown
 
-        let result =
-            run_with_writer_inner(&RealExecutor, path, &mut buffer, reader, shutdown_rx).await;
+        let executor = MockExecutor::new(true);
+        let result = run_with_writer_inner(&executor, path, &mut buffer, reader, shutdown_rx).await;
         assert!(result.is_ok());
         assert!(String::from_utf8_lossy(&buffer).contains("Shutdown requested"));
     }
