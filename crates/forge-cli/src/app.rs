@@ -76,7 +76,9 @@ pub async fn run_internal(
     match &cli.command {
         Commands::Init => commands::init::run(check_deps, cwd).await,
         Commands::Furnace { command } => match command {
-            crate::cli::FurnaceCommands::Start => commands::furnace::run(root).await,
+            crate::cli::FurnaceCommands::Start { addr } => {
+                commands::furnace::run_with_addr(root, addr.clone()).await
+            }
             crate::cli::FurnaceCommands::Stop => commands::furnace::stop(root, false),
         },
         Commands::Status => commands::status::run(root),

@@ -17,23 +17,10 @@ fn create_test_config<'a>(path: &'a Path, global_id: &'a str) -> SpawnConfig<'a>
         is_interactive: false,
         extra_instruction: None,
         timeout_minutes: Some(1),
+        pulse_timeout_seconds: None,
+        silence_timeout_seconds: None,
         model: None,
         effort: None,
-    }
-}
-
-struct EnvGuard;
-
-impl Drop for EnvGuard {
-    fn drop(&mut self) {
-        unsafe {
-            std::env::remove_var("FORGE_PULSE_TIMEOUT_SECONDS");
-            std::env::remove_var("FORGE_SILENCE_TIMEOUT_SECONDS");
-            std::env::remove_var("FORGE_MODEL");
-            std::env::remove_var("FORGE_FORCE_CLI");
-            std::env::remove_var("FORGE_OTHER_CLI_BINARY");
-            std::env::remove_var("FORGE_AGY_BINARY");
-        }
     }
 }
 
@@ -85,15 +72,11 @@ mod when_spawning_agent {
 
     #[tokio::test]
     async fn should_fail_on_pulse_timeout() {
-        let _env_guard = EnvGuard;
         let temp_dir = tempdir().unwrap();
         let project_path = temp_dir.path();
         let global_id = "S0001-B001-T03";
         let mut config = create_test_config(project_path, global_id);
-        config.timeout_minutes = Some(0); // Forces immediate timeout if check is fast
-        unsafe {
-            std::env::set_var("FORGE_PULSE_TIMEOUT_SECONDS", "1");
-        }
+        config.pulse_timeout_seconds = Some(1);
 
         let executor = MockExecutor::new(true).with_delay(std::time::Duration::from_secs(10));
         let (_shutdown_sender, shutdown_receiver) = watch::channel(false);
@@ -105,14 +88,11 @@ mod when_spawning_agent {
 
     #[tokio::test]
     async fn should_fail_on_silence_timeout() {
-        let _env_guard = EnvGuard;
         let temp_dir = tempdir().unwrap();
         let project_path = temp_dir.path();
         let global_id = "S0001-B001-T04";
-        let config = create_test_config(project_path, global_id);
-        unsafe {
-            std::env::set_var("FORGE_SILENCE_TIMEOUT_SECONDS", "1");
-        }
+        let mut config = create_test_config(project_path, global_id);
+        config.silence_timeout_seconds = Some(1);
 
         let executor = MockExecutor::new(true).with_delay(std::time::Duration::from_secs(5));
         let (_shutdown_sender, shutdown_receiver) = watch::channel(false);
@@ -146,15 +126,11 @@ mod when_spawning_agent {
 
     #[tokio::test]
     async fn should_succeed_with_model_configured() {
-        let _env_guard = EnvGuard;
         let temp_dir = tempdir().unwrap();
         let project_path = temp_dir.path();
         let global_id = "S0001-B001-T01";
-        let config = create_test_config(project_path, global_id);
-
-        unsafe {
-            std::env::set_var("FORGE_MODEL", "gpt-4");
-        }
+        let mut config = create_test_config(project_path, global_id);
+        config.model = Some("gpt-4");
 
         let executor = MockExecutor::new(true).with_stdout("pulse COMPLETED\n");
         let (_shutdown_sender, shutdown_receiver) = watch::channel(false);

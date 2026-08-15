@@ -298,26 +298,14 @@ pub(crate) async fn try_process_review_task<E: AgentExecutor>(
         ctx.paths.global_id
     ));
 
-    spawn_agent(
-        ctx.executor,
-        SpawnConfig {
-            project_root: ctx.paths.cwd,
-            workspace_path: ctx.paths.workspace_path,
-            task_id: Some(ctx.paths.task_id),
-            global_id: Some(ctx.global_id),
-            specification_id: Some(ctx.spec_id),
-            blueprint_id: Some(&ctx.task.blueprint),
-            persona_name: ctx.persona,
-            is_interactive: false,
+    let mut config = SpawnConfig::new(ctx.paths.cwd, ctx.paths.workspace_path, ctx.persona);
+    config.task_id = Some(ctx.paths.task_id);
+    config.global_id = Some(ctx.global_id);
+    config.specification_id = Some(ctx.spec_id);
+    config.blueprint_id = Some(&ctx.task.blueprint);
+    config.timeout_minutes = Some(120);
 
-            extra_instruction: None,
-            timeout_minutes: Some(120),
-            model: None,
-            effort: None,
-        },
-        ctx.shutdown_rx.clone(),
-    )
-    .await?;
+    spawn_agent(ctx.executor, config, ctx.shutdown_rx.clone()).await?;
 
     let updated_task = registry::read_task(ctx.paths.task_path)?;
     let mut updated_pulse = registry::TaskPulse::read(ctx.paths.cwd, ctx.global_id)?;
@@ -458,25 +446,14 @@ pub(crate) async fn check_escalation<E: AgentExecutor>(
             ctx.paths.global_id
         );
 
-        let _ = spawn_agent(
-            ctx.executor,
-            SpawnConfig {
-                project_root: ctx.paths.cwd,
-                workspace_path: ctx.paths.workspace_path,
-                task_id: Some(ctx.paths.task_id),
-                global_id: Some(ctx.global_id),
-                specification_id: Some(ctx.spec_id),
-                blueprint_id: Some(&updated_task.blueprint),
-                persona_name: "planner",
-                is_interactive: false,
-                extra_instruction: Some(&instruction),
-                timeout_minutes: None,
-                model: None,
-                effort: None,
-            },
-            ctx.shutdown_rx.clone(),
-        )
-        .await;
+        let mut config = SpawnConfig::new(ctx.paths.cwd, ctx.paths.workspace_path, "planner");
+        config.task_id = Some(ctx.paths.task_id);
+        config.global_id = Some(ctx.global_id);
+        config.specification_id = Some(ctx.spec_id);
+        config.blueprint_id = Some(&updated_task.blueprint);
+        config.extra_instruction = Some(&instruction);
+
+        let _ = spawn_agent(ctx.executor, config, ctx.shutdown_rx.clone()).await;
 
         registry::transition_task(
             ctx.paths.task_path,

@@ -6,19 +6,6 @@ use forge_core::registry::{Task, TaskPulse, TaskStatus};
 use std::fs;
 use tempfile::tempdir;
 
-struct EnvGuard;
-
-impl Drop for EnvGuard {
-    fn drop(&mut self) {
-        unsafe {
-            std::env::remove_var("FORGE_TRANSIENT_BACKOFF_SECS");
-            std::env::remove_var("FORGE_FORCE_CLI");
-            std::env::remove_var("FORGE_OTHER_CLI_BINARY");
-            std::env::remove_var("FORGE_AGY_BINARY");
-        }
-    }
-}
-
 mod when_handling_task_errors {
     use super::*;
 
@@ -89,7 +76,6 @@ mod when_handling_task_errors {
 
     #[tokio::test]
     async fn should_transition_to_stuck_on_dead_letter_threshold() {
-        let _env_guard = EnvGuard;
         let temp = tempdir().unwrap();
         let root = temp.path();
 
@@ -159,7 +145,6 @@ mod when_handling_task_errors {
 
     #[tokio::test]
     async fn should_not_increment_failure_count_on_transient_error() {
-        let _env_guard = EnvGuard;
         let temp = tempdir().unwrap();
         let root = temp.path();
 
@@ -209,11 +194,6 @@ mod when_handling_task_errors {
 
         let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
 
-        // Zero backoff for test speed
-        unsafe {
-            std::env::set_var("FORGE_TRANSIENT_BACKOFF_SECS", "0");
-        }
-
         // Transient rate limit error — should NOT increment failure_count or move to DEAD-LETTER
         let res = handle_task_error(
             &MockExecutor::new(true),
@@ -240,7 +220,6 @@ mod when_handling_task_errors {
 
     #[tokio::test]
     async fn should_treat_silence_timeout_as_transient() {
-        let _env_guard = EnvGuard;
         let temp = tempdir().unwrap();
         let root = temp.path();
 
@@ -291,10 +270,6 @@ mod when_handling_task_errors {
 
         let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
 
-        unsafe {
-            std::env::set_var("FORGE_TRANSIENT_BACKOFF_SECS", "0");
-        }
-
         let res = handle_task_error(
             &MockExecutor::new(true),
             paths,
@@ -320,7 +295,7 @@ mod when_handling_task_errors {
         let temp = tempdir().unwrap();
         let root = temp.path();
 
-        let spec_id = "S0015";
+        let spec_id = "S0001";
         let bp_id = "B001";
         let task_id = "T10";
         let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
@@ -468,7 +443,6 @@ mod when_handling_task_errors {
 
     #[tokio::test]
     async fn should_transition_to_stuck_on_permanent_failure() {
-        let _env_guard = EnvGuard;
         let temp = tempdir().unwrap();
         let root = temp.path();
 

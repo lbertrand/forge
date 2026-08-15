@@ -16,7 +16,11 @@ pub struct Cli {
 #[derive(Subcommand, Debug, Clone)]
 pub enum FurnaceCommands {
     /// Start the MCP Server (The Furnace)
-    Start,
+    Start {
+        /// Optional server address (e.g. 127.0.0.1:3000)
+        #[arg(long)]
+        addr: Option<String>,
+    },
     /// Stop any existing background Furnace process
     Stop,
 }

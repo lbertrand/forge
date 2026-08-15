@@ -246,7 +246,7 @@ async fn test_cli_furnace_already_running() {
 
     let cli = Cli {
         command: Commands::Furnace {
-            command: forge_cli::cli::FurnaceCommands::Start,
+            command: forge_cli::cli::FurnaceCommands::Start { addr: None },
         },
     };
     let res = app::run_internal(cli, mock_check_success, path).await;

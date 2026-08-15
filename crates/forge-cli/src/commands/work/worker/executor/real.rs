@@ -45,7 +45,7 @@ impl RealExecutor {
 
                         if !is_in_temp && !is_forced && !is_runtime {
                             return Err(anyhow::anyhow!(
-                                "Test isolation violation: FORGE_ROOT ({:?}) is not isolated from production root ({:?})",
+                                "Test isolation violation: path ({:?}) is not isolated from production root ({:?})",
                                 canon_path,
                                 canon_prod_root
                             ));
@@ -55,10 +55,6 @@ impl RealExecutor {
                 };
 
                 verify_path(project_root)?;
-
-                if let Ok(forge_root_env) = std::env::var("FORGE_ROOT") {
-                    verify_path(Path::new(&forge_root_env))?;
-                }
             }
         }
 

@@ -66,25 +66,15 @@ pub async fn escalate_dead_letter<W: Write, R: std::io::Read>(
         mode_str
     )?;
 
-    spawn_agent(
-        executor,
-        SpawnConfig {
-            project_root: cwd,
-            workspace_path: &workspace_path,
-            task_id: Some(&task.id),
-            global_id: Some(&global_id),
-            specification_id: Some(specification_id),
-            blueprint_id: Some(&task.blueprint),
-            persona_name: persona,
-            is_interactive,
-            extra_instruction: Some(&instruction),
-            timeout_minutes: None,
-            model: None,
-            effort: None,
-        },
-        shutdown_rx,
-    )
-    .await?;
+    let mut config = SpawnConfig::new(cwd, &workspace_path, persona);
+    config.task_id = Some(&task.id);
+    config.global_id = Some(&global_id);
+    config.specification_id = Some(specification_id);
+    config.blueprint_id = Some(&task.blueprint);
+    config.is_interactive = is_interactive;
+    config.extra_instruction = Some(&instruction);
+
+    spawn_agent(executor, config, shutdown_rx).await?;
 
     Ok(WorkerResult::Success)
 }
@@ -153,25 +143,15 @@ pub async fn escalate_stuck_task<W: Write, R: std::io::Read>(
         mode_str
     )?;
 
-    spawn_agent(
-        executor,
-        SpawnConfig {
-            project_root: cwd,
-            workspace_path: &workspace_path,
-            task_id: Some(&task.id),
-            global_id: Some(&global_id),
-            specification_id: Some(specification_id),
-            blueprint_id: Some(&task.blueprint),
-            persona_name: persona,
-            is_interactive,
-            extra_instruction: Some(&instruction),
-            timeout_minutes: None,
-            model: None,
-            effort: None,
-        },
-        shutdown_rx,
-    )
-    .await?;
+    let mut config = SpawnConfig::new(cwd, &workspace_path, persona);
+    config.task_id = Some(&task.id);
+    config.global_id = Some(&global_id);
+    config.specification_id = Some(specification_id);
+    config.blueprint_id = Some(&task.blueprint);
+    config.is_interactive = is_interactive;
+    config.extra_instruction = Some(&instruction);
+
+    spawn_agent(executor, config, shutdown_rx).await?;
 
     Ok(WorkerResult::Success)
 }

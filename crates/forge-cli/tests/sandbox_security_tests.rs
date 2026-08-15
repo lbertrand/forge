@@ -98,12 +98,6 @@ fi
         fs::set_permissions(&bin_path, perms).unwrap();
     }
 
-    unsafe {
-        std::env::set_var("FORGE_AGY_BINARY", &bin_path);
-        std::env::set_var("FORGE_FORCE_CLI", "agy");
-        std::env::remove_var("FORGE_SANDBOXED");
-    }
-
     let manifest_path = path.join("forge/registry/manifest.json");
     fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
     fs::write(
@@ -142,12 +136,6 @@ fi
             stdout_buf
         );
     }
-
-    unsafe {
-        std::env::remove_var("FORGE_AGY_BINARY");
-        std::env::remove_var("FORGE_FORCE_CLI");
-        std::env::set_var("FORGE_SANDBOXED", "1");
-    }
 }
 
 #[tokio::test]
@@ -178,12 +166,6 @@ fi
         let mut perms = fs::metadata(&bin_path).unwrap().permissions();
         perms.set_mode(0o755);
         fs::set_permissions(&bin_path, perms).unwrap();
-    }
-
-    unsafe {
-        std::env::set_var("FORGE_AGY_BINARY", &bin_path);
-        std::env::set_var("FORGE_FORCE_CLI", "agy");
-        std::env::remove_var("FORGE_SANDBOXED");
     }
 
     let manifest_path = path.join("forge/registry/manifest.json");
@@ -222,12 +204,6 @@ fi
             stdout_buf
         );
     }
-
-    unsafe {
-        std::env::remove_var("FORGE_AGY_BINARY");
-        std::env::remove_var("FORGE_FORCE_CLI");
-        std::env::set_var("FORGE_SANDBOXED", "1");
-    }
 }
 
 #[tokio::test]
@@ -258,12 +234,6 @@ fi
         let mut perms = fs::metadata(&bin_path).unwrap().permissions();
         perms.set_mode(0o755);
         fs::set_permissions(&bin_path, perms).unwrap();
-    }
-
-    unsafe {
-        std::env::set_var("FORGE_AGY_BINARY", &bin_path);
-        std::env::set_var("FORGE_FORCE_CLI", "agy");
-        std::env::remove_var("FORGE_SANDBOXED");
     }
 
     let manifest_path = path.join("forge/registry/manifest.json");
@@ -303,12 +273,6 @@ fi
             stdout_buf
         );
     }
-
-    unsafe {
-        std::env::remove_var("FORGE_AGY_BINARY");
-        std::env::remove_var("FORGE_FORCE_CLI");
-        std::env::set_var("FORGE_SANDBOXED", "1");
-    }
 }
 
 #[tokio::test]
@@ -339,12 +303,6 @@ exit 0
         let mut perms = fs::metadata(&bin_path).unwrap().permissions();
         perms.set_mode(0o755);
         fs::set_permissions(&bin_path, perms).unwrap();
-    }
-
-    unsafe {
-        std::env::set_var("FORGE_AGY_BINARY", &bin_path);
-        std::env::set_var("FORGE_FORCE_CLI", "agy");
-        std::env::remove_var("FORGE_SANDBOXED");
     }
 
     let manifest_path = path.join("forge/registry/manifest.json");
@@ -395,12 +353,6 @@ exit 0
             assert!(!status.success());
         }
     }
-
-    unsafe {
-        std::env::remove_var("FORGE_AGY_BINARY");
-        std::env::remove_var("FORGE_FORCE_CLI");
-        std::env::set_var("FORGE_SANDBOXED", "1");
-    }
 }
 
 #[tokio::test]
@@ -430,12 +382,6 @@ fi
         let mut perms = fs::metadata(&bin_path).unwrap().permissions();
         perms.set_mode(0o755);
         fs::set_permissions(&bin_path, perms).unwrap();
-    }
-
-    unsafe {
-        std::env::set_var("FORGE_AGY_BINARY", &bin_path);
-        std::env::set_var("FORGE_FORCE_CLI", "agy");
-        std::env::remove_var("FORGE_SANDBOXED");
     }
 
     let manifest_path = path.join("forge/registry/manifest.json");
@@ -469,33 +415,15 @@ fi
         "Expected success message: {}",
         stdout_buf
     );
-
-    unsafe {
-        std::env::remove_var("FORGE_AGY_BINARY");
-        std::env::remove_var("FORGE_FORCE_CLI");
-        std::env::set_var("FORGE_SANDBOXED", "1");
-    }
 }
 
 fn create_test_config<'a>(path: &'a Path, gid: &'a str) -> SpawnConfig<'a> {
-    unsafe {
-        std::env::remove_var("FORGE_ROOT");
-        std::env::remove_var("FORGE_MODEL");
-    }
-    SpawnConfig {
-        project_root: path,
-        workspace_path: path,
-        task_id: Some("T05"),
-        blueprint_id: Some("B001"),
-        specification_id: Some("S0008"),
-        global_id: Some(gid),
-        persona_name: "smith",
-        is_interactive: false,
-        extra_instruction: None,
-        timeout_minutes: None,
-        model: None,
-        effort: None,
-    }
+    let mut config = SpawnConfig::new(path, path, "smith");
+    config.task_id = Some("T05");
+    config.blueprint_id = Some("B001");
+    config.specification_id = Some("S0008");
+    config.global_id = Some(gid);
+    config
 }
 
 #[tokio::test]
@@ -526,12 +454,6 @@ fi
         let mut perms = fs::metadata(&bin_path).unwrap().permissions();
         perms.set_mode(0o755);
         fs::set_permissions(&bin_path, perms).unwrap();
-    }
-
-    unsafe {
-        std::env::set_var("FORGE_AGY_BINARY", &bin_path);
-        std::env::set_var("FORGE_FORCE_CLI", "agy");
-        std::env::remove_var("FORGE_SANDBOXED");
     }
 
     let manifest_path = path.join("forge/registry/manifest.json");
@@ -570,12 +492,6 @@ fi
             "Expected success message in stdout: {}",
             stdout_buf
         );
-    }
-
-    unsafe {
-        std::env::remove_var("FORGE_AGY_BINARY");
-        std::env::remove_var("FORGE_FORCE_CLI");
-        std::env::set_var("FORGE_SANDBOXED", "1");
     }
 }
 
@@ -623,12 +539,6 @@ fi
         fs::set_permissions(&bin_path, perms).unwrap();
     }
 
-    unsafe {
-        std::env::set_var("FORGE_AGY_BINARY", &bin_path);
-        std::env::set_var("FORGE_FORCE_CLI", "agy");
-        std::env::remove_var("FORGE_SANDBOXED");
-    }
-
     let manifest_path = path.join("forge/registry/manifest.json");
     fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
     fs::write(
@@ -665,12 +575,6 @@ fi
             "Expected success message in stdout: {}",
             stdout_buf
         );
-    }
-
-    unsafe {
-        std::env::remove_var("FORGE_AGY_BINARY");
-        std::env::remove_var("FORGE_FORCE_CLI");
-        std::env::set_var("FORGE_SANDBOXED", "1");
     }
 }
 
@@ -717,12 +621,6 @@ fi
         fs::set_permissions(&bin_path, perms).unwrap();
     }
 
-    unsafe {
-        std::env::set_var("FORGE_AGY_BINARY", &bin_path);
-        std::env::set_var("FORGE_FORCE_CLI", "agy");
-        std::env::remove_var("FORGE_SANDBOXED");
-    }
-
     let manifest_path = path.join("forge/registry/manifest.json");
     fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
     fs::write(
@@ -756,12 +654,6 @@ fi
             "Expected success message: {}",
             stdout_buf
         );
-    }
-
-    unsafe {
-        std::env::remove_var("FORGE_AGY_BINARY");
-        std::env::remove_var("FORGE_FORCE_CLI");
-        std::env::set_var("FORGE_SANDBOXED", "1");
     }
 }
 
@@ -802,12 +694,6 @@ fi
         fs::set_permissions(&bin_path, perms).unwrap();
     }
 
-    unsafe {
-        std::env::set_var("FORGE_AGY_BINARY", &bin_path);
-        std::env::set_var("FORGE_FORCE_CLI", "agy");
-        std::env::remove_var("FORGE_SANDBOXED");
-    }
-
     let manifest_path = path.join("forge/registry/manifest.json");
     fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
     fs::write(
@@ -843,12 +729,6 @@ fi
                 stdout_buf
             );
         }
-    }
-
-    unsafe {
-        std::env::remove_var("FORGE_AGY_BINARY");
-        std::env::remove_var("FORGE_FORCE_CLI");
-        std::env::set_var("FORGE_SANDBOXED", "1");
     }
 }
 
@@ -893,12 +773,6 @@ fi
         fs::set_permissions(&bin_path, perms).unwrap();
     }
 
-    unsafe {
-        std::env::set_var("FORGE_AGY_BINARY", &bin_path);
-        std::env::set_var("FORGE_FORCE_CLI", "agy");
-        std::env::remove_var("FORGE_SANDBOXED");
-    }
-
     let manifest_path = path.join("forge/registry/manifest.json");
     fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
     fs::write(
@@ -936,12 +810,6 @@ fi
             stdout_buf
         );
     }
-
-    unsafe {
-        std::env::remove_var("FORGE_AGY_BINARY");
-        std::env::remove_var("FORGE_FORCE_CLI");
-        std::env::set_var("FORGE_SANDBOXED", "1");
-    }
 }
 
 #[tokio::test]
@@ -972,12 +840,6 @@ fi
         let mut perms = fs::metadata(&bin_path).unwrap().permissions();
         perms.set_mode(0o755);
         fs::set_permissions(&bin_path, perms).unwrap();
-    }
-
-    unsafe {
-        std::env::set_var("FORGE_AGY_BINARY", &bin_path);
-        std::env::set_var("FORGE_FORCE_CLI", "agy");
-        std::env::remove_var("FORGE_SANDBOXED");
     }
 
     let manifest_path = path.join("forge/registry/manifest.json");
@@ -1016,12 +878,6 @@ fi
             "Expected success message in stdout: {}",
             stdout_buf
         );
-    }
-
-    unsafe {
-        std::env::remove_var("FORGE_AGY_BINARY");
-        std::env::remove_var("FORGE_FORCE_CLI");
-        std::env::set_var("FORGE_SANDBOXED", "1");
     }
 }
 
@@ -1065,12 +921,6 @@ fi
         fs::set_permissions(&bin_path, perms).unwrap();
     }
 
-    unsafe {
-        std::env::set_var("FORGE_AGY_BINARY", &bin_path);
-        std::env::set_var("FORGE_FORCE_CLI", "agy");
-        std::env::remove_var("FORGE_SANDBOXED");
-    }
-
     let manifest_path = path.join("forge/registry/manifest.json");
     fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
     fs::write(
@@ -1103,12 +953,6 @@ fi
             "Expected success message: {}",
             stdout_buf
         );
-    }
-
-    unsafe {
-        std::env::remove_var("FORGE_AGY_BINARY");
-        std::env::remove_var("FORGE_FORCE_CLI");
-        std::env::set_var("FORGE_SANDBOXED", "1");
     }
 }
 
@@ -1147,12 +991,6 @@ fi
         let mut perms = fs::metadata(&bin_path).unwrap().permissions();
         perms.set_mode(0o755);
         fs::set_permissions(&bin_path, perms).unwrap();
-    }
-
-    unsafe {
-        std::env::set_var("FORGE_AGY_BINARY", &bin_path);
-        std::env::set_var("FORGE_FORCE_CLI", "agy");
-        std::env::remove_var("FORGE_SANDBOXED");
     }
 
     let manifest_path = registry_dir.join("manifest.json");
@@ -1194,12 +1032,6 @@ fi
             stdout_buf
         );
     }
-
-    unsafe {
-        std::env::remove_var("FORGE_AGY_BINARY");
-        std::env::remove_var("FORGE_FORCE_CLI");
-        std::env::set_var("FORGE_SANDBOXED", "1");
-    }
 }
 
 #[tokio::test]
@@ -1237,12 +1069,6 @@ fi
         let mut perms = fs::metadata(&bin_path).unwrap().permissions();
         perms.set_mode(0o755);
         fs::set_permissions(&bin_path, perms).unwrap();
-    }
-
-    unsafe {
-        std::env::set_var("FORGE_AGY_BINARY", &bin_path);
-        std::env::set_var("FORGE_FORCE_CLI", "agy");
-        std::env::remove_var("FORGE_SANDBOXED");
     }
 
     let manifest_path = path.join("forge/registry/manifest.json");
@@ -1291,11 +1117,5 @@ fi
             "Expected success message in stdout: {}",
             stdout_buf
         );
-    }
-
-    unsafe {
-        std::env::remove_var("FORGE_AGY_BINARY");
-        std::env::remove_var("FORGE_FORCE_CLI");
-        std::env::set_var("FORGE_SANDBOXED", "1");
     }
 }

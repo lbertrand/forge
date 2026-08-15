@@ -134,18 +134,8 @@ mod tests {
 
                 let gid = "S1-B1-T1";
 
-                // Set environment variable
-                unsafe {
-                    std::env::set_var("FORGE_GLOBAL_ID", gid);
-                }
-
-                // Call read_manifest (should pick up env var)
-                let _ = read_manifest(&manifest_path, None).unwrap();
-
-                // Clear environment variable
-                unsafe {
-                    std::env::remove_var("FORGE_GLOBAL_ID");
-                }
+                // Call read_manifest with explicit active task ID
+                let _ = read_manifest(&manifest_path, Some(gid)).unwrap();
 
                 // Verify finding was recorded
                 let findings = TaskPulse::read_findings(root, gid).unwrap();
@@ -154,7 +144,7 @@ mod tests {
                     .any(|f| f.details.contains("Migrated manifest.json from V0 to V1"));
                 assert!(
                     migration_finding_exists,
-                    "Migration finding should be present via environment tracing"
+                    "Migration finding should be present via active task ID"
                 );
             }
 
@@ -176,11 +166,6 @@ mod tests {
                     "specifications": []
                 });
                 fs::write(&manifest_path, serde_json::to_string(&v0_manifest).unwrap()).unwrap();
-
-                // Ensure environment variable is NOT set
-                unsafe {
-                    std::env::remove_var("FORGE_GLOBAL_ID");
-                }
 
                 // Call read_manifest without context
                 let _ = read_manifest(&manifest_path, None).unwrap();

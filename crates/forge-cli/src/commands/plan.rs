@@ -27,20 +27,9 @@ pub async fn run_with_executor(
 
     let spec_id_opt = specification_id;
 
-    let config = SpawnConfig {
-        project_root: &root,
-        workspace_path: &root,
-        task_id: None,
-        global_id: None,
-        specification_id: spec_id_opt.as_deref(),
-        blueprint_id: None,
-        persona_name: "planner",
-        is_interactive: true,
-        extra_instruction: None,
-        timeout_minutes: None,
-        model: None,
-        effort: None,
-    };
+    let mut config = SpawnConfig::new(&root, &root, "planner");
+    config.specification_id = spec_id_opt.as_deref();
+    config.is_interactive = true;
 
     spawn_agent(executor, config, shutdown_rx).await
 }

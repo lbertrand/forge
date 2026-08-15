@@ -127,9 +127,10 @@ impl Sandbox {
     }
 
     /// Mocks the Antigravity CLI by creating a dummy shell script and setting up environment variables.
-    /// Note: This modifies process-wide environment variables, so tests using this must acquire SERIAL_TEST.
     pub fn mock_cli(&self) -> Result<MockCliGuard> {
-        let mock_script = self.root.join("mock_agy.sh");
+        let bin_dir = self.root.join("bin");
+        fs::create_dir_all(&bin_dir)?;
+        let mock_script = bin_dir.join("agy");
 
         #[cfg(unix)]
         {
@@ -149,12 +150,6 @@ impl Sandbox {
                 &mock_script,
                 "@echo off\necho Pulse starting...\necho pulse COMPLETED\nexit 0",
             )?;
-        }
-
-        unsafe {
-            std::env::set_var("FORGE_AGY_BINARY", &mock_script);
-            std::env::set_var("FORGE_FORCE_CLI", "agy");
-            std::env::remove_var("FORGE_OTHER_CLI_BINARY");
         }
 
         Ok(MockCliGuard {
@@ -177,18 +172,9 @@ impl Drop for Sandbox {
     }
 }
 
-/// A RAII guard that cleans up mock environment variables when dropped.
+/// A RAII guard for mock CLI.
 pub struct MockCliGuard {
     _script_path: PathBuf,
-}
-
-impl Drop for MockCliGuard {
-    fn drop(&mut self) {
-        unsafe {
-            std::env::remove_var("FORGE_AGY_BINARY");
-            std::env::remove_var("FORGE_FORCE_CLI");
-        }
-    }
 }
 
 #[cfg(test)]

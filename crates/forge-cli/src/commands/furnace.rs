@@ -37,10 +37,25 @@ impl Drop for LockFileGuard {
 }
 
 pub async fn run(cwd: PathBuf) -> Result<()> {
-    run_with_termination(cwd, tokio::signal::ctrl_c()).await
+    run_with_addr(cwd, None).await
+}
+
+pub async fn run_with_addr(cwd: PathBuf, addr: Option<String>) -> Result<()> {
+    run_with_termination_and_addr(cwd, tokio::signal::ctrl_c(), addr).await
 }
 
 pub async fn run_with_termination<F>(cwd: PathBuf, termination: F) -> Result<()>
+where
+    F: std::future::Future<Output = std::io::Result<()>>,
+{
+    run_with_termination_and_addr(cwd, termination, None).await
+}
+
+pub async fn run_with_termination_and_addr<F>(
+    cwd: PathBuf,
+    termination: F,
+    addr: Option<String>,
+) -> Result<()>
 where
     F: std::future::Future<Output = std::io::Result<()>>,
 {
@@ -86,7 +101,9 @@ where
 
     let _guard = LockFileGuard::create(lock_file_path)?;
 
-    let addr = std::env::var("FORGE_ADDR").unwrap_or_else(|_| "0.0.0.0:3000".to_string());
+    let addr = addr
+        .or_else(|| std::env::var("FORGE_ADDR").ok())
+        .unwrap_or_else(|| "0.0.0.0:3000".to_string());
     let state = furnace_mcp::AppState::new(cwd.clone());
 
     println!("Starting The Furnace on {}...", addr);

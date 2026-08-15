@@ -34,7 +34,13 @@ where
             run_stdio_with_logging(reader, state).await;
         }
     } else {
-        let addr = std::env::var("FORGE_ADDR").unwrap_or_else(|_| "0.0.0.0:3000".to_string());
+        let explicit_addr = args
+            .windows(2)
+            .find(|w| w[0] == "--addr")
+            .map(|w| w[1].clone());
+        let addr = explicit_addr
+            .or_else(|| std::env::var("FORGE_ADDR").ok())
+            .unwrap_or_else(|| "0.0.0.0:3000".to_string());
         if let Err(e) = run_server(addr, state).await {
             eprintln!("Server error: {}", e);
         }
@@ -70,19 +76,13 @@ mod tests {
             let temp = tempdir().unwrap();
             let project_root = temp.path().to_path_buf();
             let state = AppState::new(project_root);
-            let args = vec![]; // Server mode
-
-            // Force server error by setting a valid but non-local unicast IP address
-            // (this fails bind immediately without calling DNS resolver getaddrinfo)
-            unsafe {
-                std::env::set_var("FORGE_ADDR", "192.0.2.1:8000");
-            }
+            let args = vec![
+                "furnace".to_string(),
+                "--addr".to_string(),
+                "192.0.2.1:8000".to_string(),
+            ];
 
             start_with_args(args, state, None::<tokio::io::BufReader<tokio::io::Stdin>>).await;
-
-            unsafe {
-                std::env::remove_var("FORGE_ADDR");
-            }
         }
 
         #[tokio::test]
@@ -90,19 +90,15 @@ mod tests {
             let _lock = TEST_MUTEX.lock().await;
             let temp = tempdir().unwrap();
             let state = AppState::new(temp.path().to_path_buf());
-            let args = vec!["furnace".to_string()];
-
-            unsafe {
-                std::env::set_var("FORGE_ADDR", "127.0.0.1:0");
-            }
+            let args = vec![
+                "furnace".to_string(),
+                "--addr".to_string(),
+                "127.0.0.1:0".to_string(),
+            ];
 
             tokio::select! {
                 _ = start_with_args(args, state, None::<tokio::io::BufReader<tokio::io::Stdin>>) => {},
                 _ = tokio::time::sleep(std::time::Duration::from_millis(100)) => {},
-            }
-
-            unsafe {
-                std::env::remove_var("FORGE_ADDR");
             }
         }
 
@@ -110,17 +106,16 @@ mod tests {
         async fn should_start_with_default_settings() {
             let _lock = TEST_MUTEX.lock().await;
             let temp = tempdir().unwrap();
-            unsafe {
-                std::env::set_var("FORGE_ROOT", temp.path());
-                std::env::set_var("FORGE_ADDR", "127.0.0.1:0");
-            }
+            let state = AppState::new(temp.path().to_path_buf());
+            let args = vec![
+                "furnace".to_string(),
+                "--addr".to_string(),
+                "127.0.0.1:0".to_string(),
+            ];
+
             tokio::select! {
-                _ = crate::start() => {},
+                _ = start_with_args(args, state, None::<tokio::io::BufReader<tokio::io::Stdin>>) => {},
                 _ = tokio::time::sleep(std::time::Duration::from_millis(100)) => {},
-            }
-            unsafe {
-                std::env::remove_var("FORGE_ROOT");
-                std::env::remove_var("FORGE_ADDR");
             }
         }
 

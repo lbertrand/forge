@@ -38,10 +38,7 @@ mod when_initializing_sandboxes {
 
         assert!(sandbox.root.join(".git").exists());
         assert!(sandbox.exists("forge/registry/manifest.json"));
-        assert_eq!(std::env::var("FORGE_FORCE_CLI").unwrap(), "agy");
-
-        drop(_guard);
-        assert!(std::env::var("FORGE_FORCE_CLI").is_err());
+        assert!(sandbox.root.join("bin/agy").exists());
 
         Ok(())
     }

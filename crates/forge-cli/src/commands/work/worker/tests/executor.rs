@@ -3,20 +3,12 @@ use std::path::Path;
 use std::sync::atomic::Ordering;
 
 fn create_test_config(path: &Path) -> SpawnConfig<'_> {
-    SpawnConfig {
-        project_root: path,
-        workspace_path: path,
-        task_id: Some("T01"),
-        global_id: Some("S0001-B001-T01"),
-        specification_id: Some("S0001"),
-        blueprint_id: Some("B001"),
-        persona_name: "smith",
-        is_interactive: false,
-        extra_instruction: None,
-        timeout_minutes: None,
-        model: None,
-        effort: None,
-    }
+    let mut config = SpawnConfig::new(path, path, "smith");
+    config.task_id = Some("T01");
+    config.global_id = Some("S0001-B001-T01");
+    config.specification_id = Some("S0001");
+    config.blueprint_id = Some("B001");
+    config
 }
 
 async fn await_with_timeout(
@@ -121,22 +113,10 @@ mod when_using_real_executor {
 
     #[tokio::test]
     async fn should_enforce_environment_variable_isolation() {
-        let temp_dir = tempdir().unwrap();
-        let isolated_project_path = temp_dir.path();
-        let config = create_test_config(isolated_project_path);
-
-        // Set FORGE_ROOT to production root (which is ".")
-        unsafe {
-            std::env::set_var("FORGE_ROOT", ".");
-        }
+        let config = create_test_config(Path::new("."));
 
         let executor = RealExecutor;
         let execution_result = executor.start(config).await;
-
-        // Clean up environment variable
-        unsafe {
-            std::env::remove_var("FORGE_ROOT");
-        }
 
         assert!(execution_result.is_err());
         let error_message = execution_result.err().unwrap().to_string();
@@ -148,12 +128,6 @@ mod when_using_real_executor {
         // GIVEN a new test is written
         let temp_dir = tempdir().unwrap();
         let isolated_project_path = temp_dir.path().to_path_buf();
-
-        // WHEN it interacts with the registry
-        // Set FORGE_ROOT to that directory
-        unsafe {
-            std::env::set_var("FORGE_ROOT", &isolated_project_path);
-        }
 
         // Set up mock gemini / registry structure in the tempdir
         setup_mock_cli_provider(&isolated_project_path, 0);
@@ -183,19 +157,14 @@ mod when_using_real_executor {
         let read_task = forge_core::registry::read_task(&registry_task_path).unwrap();
         assert_eq!(read_task.id, "T01");
 
-        // THEN it MUST use a tempdir and set FORGE_ROOT to that directory.
-        // Verify that RealExecutor successfully runs (since FORGE_ROOT is isolated)
+        // THEN it MUST use a tempdir
+        // Verify that RealExecutor successfully runs (since temp_dir is isolated)
         let executor = RealExecutor;
         let config = create_test_config(&isolated_project_path);
 
         let executed_process = executor.start(config).await.unwrap();
         let execution_result = await_with_timeout(executed_process).await;
         assert!(execution_result.is_ok());
-
-        // Clean up
-        unsafe {
-            std::env::remove_var("FORGE_ROOT");
-        }
     }
 }
 

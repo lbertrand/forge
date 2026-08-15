@@ -82,13 +82,11 @@ mod tests {
 
         let cli = crate::cli::Cli {
             command: Commands::Furnace {
-                command: crate::cli::FurnaceCommands::Start,
+                command: crate::cli::FurnaceCommands::Start {
+                    addr: Some("127.0.0.1:0".to_string()),
+                },
             },
         };
-
-        unsafe {
-            std::env::set_var("FORGE_ADDR", "127.0.0.1:0");
-        }
 
         // Run it in the background
         let path_clone = path.clone();
@@ -97,15 +95,11 @@ mod tests {
         });
 
         // Give it some time to start and create the lock file
-        tokio::time::sleep(std::time::Duration::from_millis(30)).await;
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
 
         let lock_exists = path.join("forge/_runtime/furnace.lock").exists();
 
         handle.abort();
-
-        unsafe {
-            std::env::remove_var("FORGE_ADDR");
-        }
 
         assert!(lock_exists);
     }
@@ -187,18 +181,6 @@ mod tests {
 
     #[tokio::test]
     async fn test_run_internal_all_commands() {
-        struct LocalEnvGuard;
-        impl Drop for LocalEnvGuard {
-            fn drop(&mut self) {
-                unsafe {
-                    std::env::remove_var("FORGE_FORCE_CLI");
-                    std::env::remove_var("FORGE_OTHER_CLI_BINARY");
-                    std::env::remove_var("FORGE_AGY_BINARY");
-                }
-            }
-        }
-        let _env_guard = LocalEnvGuard;
-
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 

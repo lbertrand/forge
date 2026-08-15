@@ -1,24 +1,9 @@
 use super::*;
 
-struct EnvGuard;
-
-impl Drop for EnvGuard {
-    fn drop(&mut self) {
-        unsafe {
-            std::env::remove_var("FORGE_ROOT");
-            std::env::remove_var("FORGE_FORCE_CLI");
-            std::env::remove_var("FORGE_OTHER_CLI_BINARY");
-            std::env::remove_var("FORGE_AGY_BINARY");
-            std::env::remove_var("FORGE_SILENCE_TIMEOUT_SECONDS");
-            std::env::remove_var("FORGE_FORCE_HYGIENE_CHECK");
-        }
-    }
-}
-
 mod when_running_ready_task_lifecycles {
     use super::*;
     use crate::commands::work::worker::{
-        MockExecutor, WorkerResult, process_ready_task, process_ready_task_inner,
+        MockExecutor, RealExecutor, WorkerResult, process_ready_task, process_ready_task_inner,
     };
     use forge_core::registry::{self, Task, TaskPulse, TaskStatus, write_task};
     use tempfile::tempdir;
@@ -99,7 +84,6 @@ mod when_running_ready_task_lifecycles {
 
     #[tokio::test]
     async fn should_process_ready_task_successfully_using_antigravity() {
-        let _env_guard = EnvGuard;
         run_ready_task_basic().await;
     }
 
@@ -141,15 +125,8 @@ mod when_running_ready_task_lifecycles {
 
     #[tokio::test]
     async fn should_transition_to_dead_letter_on_logical_impossibility() {
-        use crate::commands::work::worker::RealExecutor;
-
-        let _env_guard = EnvGuard;
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
-
-        unsafe {
-            std::env::set_var("FORGE_ROOT", &path);
-        }
 
         setup_git_repo(&path);
         setup_mock_cli_provider(&path, 0);
@@ -295,20 +272,14 @@ mod when_running_in_interactive_mode {
     use tempfile::tempdir;
 
     fn create_interactive_config<'a>(path: &'a std::path::Path) -> SpawnConfig<'a> {
-        SpawnConfig {
-            project_root: path,
-            workspace_path: path,
-            task_id: Some("T01"),
-            global_id: Some("S0016-B001-T01"),
-            specification_id: Some("S0016"),
-            blueprint_id: Some("B001"),
-            persona_name: "analyst",
-            is_interactive: true,
-            extra_instruction: None,
-            timeout_minutes: Some(1),
-            model: None,
-            effort: None,
-        }
+        let mut config = SpawnConfig::new(path, path, "analyst");
+        config.task_id = Some("T01");
+        config.global_id = Some("S0016-B001-T01");
+        config.specification_id = Some("S0016");
+        config.blueprint_id = Some("B001");
+        config.is_interactive = true;
+        config.timeout_minutes = Some(1);
+        config
     }
 
     #[tokio::test]
@@ -412,16 +383,12 @@ mod when_running_in_interactive_mode {
 
     #[tokio::test]
     async fn should_bypass_silence_timeout_in_interactive_mode() {
-        let _env_guard = EnvGuard;
         let temp = tempdir().unwrap();
         let path = temp.path();
-        let config = create_interactive_config(path);
+        let mut config = create_interactive_config(path);
+        config.silence_timeout_seconds = Some(1);
 
         let executor = MockExecutor::new(true).with_delay(Duration::from_secs(2));
-
-        unsafe {
-            std::env::set_var("FORGE_SILENCE_TIMEOUT_SECONDS", "1");
-        }
 
         let (_tx, rx) = tokio::sync::watch::channel(false);
         let res = spawn_agent(&executor, config, rx).await;
@@ -551,7 +518,6 @@ mod when_handling_ready_task_errors {
 
     #[tokio::test]
     async fn should_succeed_even_if_task_file_is_corrupted() {
-        let _env_guard = EnvGuard;
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -607,7 +573,6 @@ mod when_handling_ready_task_errors {
 
     #[tokio::test]
     async fn should_succeed_even_if_pulse_file_is_corrupted() {
-        let _env_guard = EnvGuard;
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -757,7 +722,6 @@ mod when_handling_ready_task_errors {
 
     #[tokio::test]
     async fn should_reset_phase_to_implementation_on_dirty_worktree() {
-        let _env_guard = EnvGuard;
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
@@ -808,11 +772,6 @@ mod when_handling_ready_task_errors {
 
         // Create an untracked/uncommitted file inside the worktree path to make it dirty
         std::fs::write(ws_path.join("dirty_file.rs"), "fn main() {}").unwrap();
-
-        // Force hygiene check in tests
-        unsafe {
-            std::env::set_var("FORGE_FORCE_HYGIENE_CHECK", "1");
-        }
 
         let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
         let reader = std::io::Cursor::new(b"\n");

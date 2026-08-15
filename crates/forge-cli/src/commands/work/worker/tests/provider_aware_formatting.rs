@@ -2,20 +2,12 @@ use crate::commands::work::worker::executor::{CLIProvider, SpawnConfig};
 use std::path::Path;
 
 fn create_test_config(path: &Path) -> SpawnConfig<'_> {
-    SpawnConfig {
-        project_root: path,
-        workspace_path: path,
-        task_id: Some("T01"),
-        global_id: Some("S0001-B001-T01"),
-        specification_id: Some("S0001"),
-        blueprint_id: Some("B001"),
-        persona_name: "smith",
-        is_interactive: false,
-        extra_instruction: None,
-        timeout_minutes: None,
-        model: None,
-        effort: None,
-    }
+    let mut config = SpawnConfig::new(path, path, "smith");
+    config.task_id = Some("T01");
+    config.global_id = Some("S0001-B001-T01");
+    config.specification_id = Some("S0001");
+    config.blueprint_id = Some("B001");
+    config
 }
 
 mod when_formatting_file_references {

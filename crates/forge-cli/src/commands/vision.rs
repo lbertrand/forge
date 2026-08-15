@@ -20,20 +20,8 @@ pub async fn run_with_executor(
     let root = forge_core::workspace_manager::WorkspaceManager::find_forge_root_from(&cwd)
         .unwrap_or_else(|| cwd.clone());
 
-    let config = SpawnConfig {
-        project_root: &root,
-        workspace_path: &root,
-        task_id: None,
-        global_id: None,
-        specification_id: None,
-        blueprint_id: None,
-        persona_name: "analyst",
-        is_interactive: true,
-        extra_instruction: None,
-        timeout_minutes: None,
-        model: None,
-        effort: None,
-    };
+    let mut config = SpawnConfig::new(&root, &root, "analyst");
+    config.is_interactive = true;
 
     spawn_agent(executor, config, shutdown_rx).await
 }

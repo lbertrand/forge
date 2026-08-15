@@ -156,16 +156,13 @@ pub async fn spawn_agent(
     let mut stderr_reader = agent_process.stderr.take().map(|s| s.lines());
     let mut exit_status_rx = agent_process.exit_status;
 
-    let timeout_seconds = std::env::var("FORGE_PULSE_TIMEOUT_SECONDS")
-        .ok()
-        .and_then(|v| v.parse().ok())
-        .unwrap_or(config.timeout_minutes.unwrap_or(60) * 60);
+    let timeout_seconds = config
+        .pulse_timeout_seconds
+        .or_else(|| config.timeout_minutes.map(|m| m * 60))
+        .unwrap_or(60 * 60);
     let timeout_duration = Duration::from_secs(timeout_seconds);
 
-    let silence_seconds = std::env::var("FORGE_SILENCE_TIMEOUT_SECONDS")
-        .ok()
-        .and_then(|v| v.parse().ok())
-        .unwrap_or(20 * 60);
+    let silence_seconds = config.silence_timeout_seconds.unwrap_or(20 * 60);
     let silence_duration = Duration::from_secs(silence_seconds);
     let mut last_activity = Instant::now();
 

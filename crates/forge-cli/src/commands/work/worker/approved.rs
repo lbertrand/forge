@@ -72,26 +72,14 @@ pub async fn process_approved_task_inner<R: std::io::Read>(
         paths.global_id
     ));
 
-    if let Err(e) = spawn_agent(
-        executor,
-        SpawnConfig {
-            project_root: paths.cwd,
-            workspace_path: paths.workspace_path,
-            task_id: Some(paths.task_id),
-            global_id: Some(paths.global_id),
-            specification_id: Some(&specification_id),
-            blueprint_id: Some(&task.blueprint),
-            persona_name: persona,
-            is_interactive: false,
-            extra_instruction: None,
-            timeout_minutes: Some(30), // Integration can take time (global tests)
-            model: None,
-            effort: None,
-        },
-        shutdown_rx.clone(),
-    )
-    .await
-    {
+    let mut config = SpawnConfig::new(paths.cwd, paths.workspace_path, persona);
+    config.task_id = Some(paths.task_id);
+    config.global_id = Some(paths.global_id);
+    config.specification_id = Some(&specification_id);
+    config.blueprint_id = Some(&task.blueprint);
+    config.timeout_minutes = Some(30);
+
+    if let Err(e) = spawn_agent(executor, config, shutdown_rx.clone()).await {
         if e.to_string() == "Shutdown requested by user" {
             let _ = tx.send(format!(
                 "[{}] [GOVERNOR] [{}] Integration pulse aborted by user (CTRL-C).",
