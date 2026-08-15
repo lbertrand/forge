@@ -146,7 +146,8 @@ fn run_command_with_timeout(
     cmd.stdout(std::process::Stdio::piped());
     cmd.stderr(std::process::Stdio::null());
 
-    let mut child = cmd.spawn().ok()?;
+    let mut child = crate::process_manager::ProcessManager::spawn_in_group(cmd).ok()?;
+    let pgid = child.id() as i32;
     let mut stdout = child.stdout.take()?;
 
     let (tx, rx) = std::sync::mpsc::channel();
@@ -162,6 +163,7 @@ fn run_command_with_timeout(
             String::from_utf8(buf).ok()
         }
         Err(_) => {
+            let _ = crate::process_manager::ProcessManager::kill_group(pgid);
             let _ = child.kill();
             let _ = child.wait();
             None

@@ -288,7 +288,7 @@ async fn test_sandbox_recursive_kill() {
     let child_output = path.join("child_heartbeat");
     let script = format!(
         r#"#!/bin/sh
-(while true; do echo "alive" >> "{}"; sleep 0.1; done) >/dev/null 2>&1 &
+(for i in $(seq 1 30); do echo "alive" >> "{}"; sleep 0.1; done) >/dev/null 2>&1 &
 echo $! > "{}"
 sleep 0.5
 exit 0
@@ -321,6 +321,9 @@ exit 0
     let pgid = process.pgid.expect("Should have a PGID");
     let (res, _stdout_buf, stderr_buf) = collect_process_output(process).await;
 
+    // Always ensure the process group is terminated cleanly
+    let _ = forge_core::process_manager::ProcessManager::kill_group(pgid);
+
     if stderr_buf.contains("sandbox_apply: Operation not permitted") {
         println!("Nested sandboxing blocked. Verifying PGID assignment only.");
         assert!(
@@ -335,7 +338,6 @@ exit 0
             stderr_buf
         );
 
-        forge_core::process_manager::ProcessManager::kill_group(pgid).unwrap();
         tokio::time::sleep(tokio::time::Duration::from_millis(200)).await;
 
         let child_pid_path = path.join("child_pid");

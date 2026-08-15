@@ -76,6 +76,10 @@ if [ "{bin_name}" = "agy" ]; then
     echo "ERROR: ANTIGRAVITY_MODEL not set correctly" >&2
     exit 1
   fi
+  if echo "$@" | grep -q -- "FORGE PERSONA MODEL RESOLUTION PROTOCOL"; then
+    echo '{{"assignments":{{"smith":{{"model":"gemini-3.6-flash","effort":"medium"}},"inspector":{{"model":"gemini-3.1-pro","effort":"high"}},"auditor":{{"model":"gemini-3.1-pro","effort":"high"}},"analyst":{{"model":"gemini-3.1-pro","effort":"high"}},"planner":{{"model":"gemini-3.1-pro","effort":"high"}},"foreman":{{"model":"gemini-3.6-flash","effort":"medium"}},"chief":{{"model":"gemini-3.1-pro","effort":"high"}},"integrator":{{"model":"gemini-3.6-flash","effort":"medium"}}}},"adversarial_pairing_active":true}}'
+    exit 0
+  fi
   if echo "$@" | grep -q -- "--prompt-interactive"; then
     echo "INTERACTIVE_MODE"
     exit 0
