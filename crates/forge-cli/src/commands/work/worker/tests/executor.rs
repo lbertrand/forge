@@ -129,7 +129,7 @@ mod when_using_real_executor {
         let temp_dir = tempdir().unwrap();
         let isolated_project_path = temp_dir.path().to_path_buf();
 
-        // Set up mock gemini / registry structure in the tempdir
+        // Set up mock agy / registry structure in the tempdir
         setup_mock_cli_provider(&isolated_project_path, 0);
 
         let task_id = "T01";

@@ -202,7 +202,9 @@ impl SandboxProfile {
         profile.push_str("(allow mach-lookup (global-name \"com.apple.SecurityServer\"))\n");
         profile.push_str("(allow system-socket)\n\n");
 
-        profile.push_str(";; --- Legacy Tool Support (Homebrew/Gemini) ---\n");
+        profile.push_str(
+            ";; --- Antigravity CLI Tool Support (~/.gemini, ~/.antigravity, Homebrew) ---\n",
+        );
         profile.push_str("(allow file-read* (subpath \"/usr/local\"))\n");
         profile.push_str("(allow file-read* (subpath \"/opt/homebrew\"))\n");
         if let Ok(home) = std::env::var("HOME") {

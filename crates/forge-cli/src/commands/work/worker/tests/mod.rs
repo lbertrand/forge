@@ -94,23 +94,6 @@ if [ "{bin_name}" = "agy" ]; then
   fi
 fi
 
-if [ "{bin_name}" = "other-cli" ]; then
-  if [ -n "$FORGE_MODEL" ] && [ "$OTHER_CLI_MODEL" != "$FORGE_MODEL" ]; then
-    echo "ERROR: OTHER_CLI_MODEL not set correctly" >&2
-    exit 1
-  fi
-  if ! echo "$@" | grep -q -- "--skip-trust"; then
-    echo "ERROR: other-cli requires --skip-trust" >&2
-    exit 1
-  fi
-  if echo "$@" | grep -q -- "-i"; then
-    echo "INTERACTIVE_MODE"
-  elif ! echo "$@" | grep -q -- "-p" || ! echo "$@" | grep -q -- "-y"; then
-    echo "ERROR: other-cli requires -p and -y in non-interactive mode" >&2
-    exit 1
-  fi
-fi
-
 echo "activity"
 # Mock script that is robust for hierarchical structure
 
@@ -237,7 +220,7 @@ pub fn setup_agent_assets(path: &Path) {
     fs::write(agent_dir.join("planner.md"), "# PLANNER\nforge/protocol.md").unwrap();
 }
 
-pub fn verify_prompt_formatting(path: &Path, global_id: &str, _use_gemini: bool, persona: &str) {
+pub fn verify_prompt_formatting(path: &Path, global_id: &str, persona: &str) {
     // Assert that the command was run with `--agent <persona>`
     let args_log = path.join("agy_args.log");
     if args_log.exists() {

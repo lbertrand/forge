@@ -79,7 +79,7 @@ mod when_running_ready_task_lifecycles {
         .await
         .unwrap();
 
-        verify_prompt_formatting(&path, &global_id, false, "foreman");
+        verify_prompt_formatting(&path, &global_id, "foreman");
     }
 
     #[tokio::test]

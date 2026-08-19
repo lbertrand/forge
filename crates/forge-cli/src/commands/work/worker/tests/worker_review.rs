@@ -78,7 +78,7 @@ mod when_running_review_task_lifecycles {
         .await
         .unwrap();
 
-        verify_prompt_formatting(&path, &global_id, false, "chief");
+        verify_prompt_formatting(&path, &global_id, "chief");
     }
 
     #[tokio::test]

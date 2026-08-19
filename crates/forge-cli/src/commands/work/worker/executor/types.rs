@@ -19,22 +19,10 @@ impl CLIProvider {
                 bin: local_agy.to_string_lossy().to_string(),
             };
         }
-        let local_other = root.join("bin/other-cli");
-        if local_other.exists() {
-            return CLIProvider {
-                bin: local_other.to_string_lossy().to_string(),
-            };
-        }
         Self::discover()
     }
 
     pub fn discover() -> Self {
-        if is_in_path("agy") {
-            return CLIProvider {
-                bin: "agy".to_string(),
-            };
-        }
-
         CLIProvider {
             bin: "agy".to_string(),
         }

@@ -21,21 +21,6 @@ mod when_discovering_cli_provider {
     }
 
     #[tokio::test]
-    async fn should_discover_local_other_cli_binary_from_project_root() {
-        let temp_dir = tempdir().unwrap();
-        let bin_dir = temp_dir.path().join("bin");
-        create_dir_all(&bin_dir).unwrap();
-        let other_path = bin_dir.join("other-cli");
-        File::create(&other_path).unwrap();
-
-        let provider = CLIProvider::discover_from_root(temp_dir.path());
-        assert_eq!(
-            provider,
-            CLIProvider::new(other_path.to_string_lossy().to_string())
-        );
-    }
-
-    #[tokio::test]
     async fn should_fall_back_when_no_local_binary_exists() {
         let temp_dir = tempdir().unwrap();
         let provider = CLIProvider::discover_from_root(temp_dir.path());

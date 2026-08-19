@@ -184,7 +184,7 @@ mod tests {
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
-        // Setup mock gemini to avoid executing real interactive binaries in tests
+        // Setup mock agy to avoid executing real interactive binaries in tests
         crate::commands::work::worker::tests::setup_mock_cli_provider(&path, 0);
 
         // Setup minimal registry
