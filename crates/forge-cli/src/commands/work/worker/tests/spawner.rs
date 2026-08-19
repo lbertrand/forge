@@ -78,7 +78,7 @@ mod when_spawning_agent {
         let mut config = create_test_config(project_path, global_id);
         config.pulse_timeout_seconds = Some(1);
 
-        let executor = MockExecutor::new(true).with_delay(std::time::Duration::from_secs(10));
+        let executor = MockExecutor::new(true).with_delay(std::time::Duration::from_secs(3));
         let (_shutdown_sender, shutdown_receiver) = watch::channel(false);
 
         let result = spawn_agent(&executor, config, shutdown_receiver).await;
@@ -94,7 +94,7 @@ mod when_spawning_agent {
         let mut config = create_test_config(project_path, global_id);
         config.silence_timeout_seconds = Some(1);
 
-        let executor = MockExecutor::new(true).with_delay(std::time::Duration::from_secs(5));
+        let executor = MockExecutor::new(true).with_delay(std::time::Duration::from_secs(3));
         let (_shutdown_sender, shutdown_receiver) = watch::channel(false);
 
         let result = spawn_agent(&executor, config, shutdown_receiver).await;
@@ -109,7 +109,7 @@ mod when_spawning_agent {
         let global_id = "S0001-B001-T05";
         let config = create_test_config(project_path, global_id);
 
-        let executor = MockExecutor::new(true).with_delay(std::time::Duration::from_secs(10));
+        let executor = MockExecutor::new(true).with_delay(std::time::Duration::from_secs(3));
         let (shutdown_sender, shutdown_receiver) = watch::channel(false);
 
         let spawn_future = spawn_agent(&executor, config, shutdown_receiver);

@@ -217,7 +217,10 @@ pub async fn spawn_agent(
                     }
                 }
             }
-            _ = tokio::time::sleep(Duration::from_secs(5)) => {
+            _ = tokio::time::sleep(std::cmp::min(
+                Duration::from_millis(200),
+                std::cmp::min(silence_duration, timeout_duration),
+            )) => {
                 // Check if any log files in the workspace have changed
                 if let Ok(entries) = std::fs::read_dir(config.workspace_path) {
                     for entry in entries.flatten() {
