@@ -894,17 +894,17 @@ mod when_escalating_or_encountering_error_branches {
         };
         pulse.write(&path, "S0001-B001-T01").unwrap();
 
-        let executor = MockExecutor::new(true).with_delay(Duration::from_millis(200));
+        let executor = MockExecutor::new(true).with_delay(Duration::from_millis(40));
         let mut buffer = Vec::new();
         let reader = Cursor::new(b"y\n");
         let (tx, shutdown_rx) = tokio::sync::watch::channel(false);
 
         let m_path = path.join("forge/registry/manifest.json");
         tokio::spawn(async move {
-            tokio::time::sleep(Duration::from_millis(50)).await;
+            tokio::time::sleep(Duration::from_millis(10)).await;
             let _ = fs::remove_file(&m_path);
             // Do NOT send shutdown yet, we want it to fail read_manifest
-            tokio::time::sleep(Duration::from_millis(300)).await;
+            tokio::time::sleep(Duration::from_millis(50)).await;
             let _ = tx.send(true);
         });
 
@@ -1618,7 +1618,7 @@ mod when_tasks_disappear_or_are_unreadable {
         setup_test_repo(&path);
 
         // Initial state: Only T01 (Ready)
-        let executor = MockExecutor::new(true).with_delay(std::time::Duration::from_millis(100));
+        let executor = MockExecutor::new(true).with_delay(std::time::Duration::from_millis(40));
         let mut buffer = Vec::new();
         let reader = std::io::Cursor::new(b"y\n");
         let (tx, shutdown_rx) = tokio::sync::watch::channel(false);
@@ -1626,7 +1626,7 @@ mod when_tasks_disappear_or_are_unreadable {
         let manifest_path = path.join("forge/registry/manifest.json");
 
         tokio::spawn(async move {
-            tokio::time::sleep(tokio::time::Duration::from_millis(50)).await;
+            tokio::time::sleep(tokio::time::Duration::from_millis(10)).await;
 
             // Update manifest to include a DeadLetter task T02
             let mut manifest: forge_core::registry::Manifest =
@@ -1641,7 +1641,7 @@ mod when_tasks_disappear_or_are_unreadable {
             );
             fs::write(&manifest_path, serde_json::to_string(&manifest).unwrap()).unwrap();
 
-            tokio::time::sleep(tokio::time::Duration::from_millis(150)).await;
+            tokio::time::sleep(tokio::time::Duration::from_millis(50)).await;
             let _ = tx.send(true);
         });
 
@@ -1662,7 +1662,7 @@ mod when_tasks_disappear_or_are_unreadable {
         setup_test_repo(&path);
 
         // Initial state: Only T01 (Ready)
-        let executor = MockExecutor::new(true).with_delay(std::time::Duration::from_millis(100));
+        let executor = MockExecutor::new(true).with_delay(std::time::Duration::from_millis(40));
         let mut buffer = Vec::new();
         let reader = std::io::Cursor::new(b"y\n");
         let (tx, shutdown_rx) = tokio::sync::watch::channel(false);
@@ -1670,7 +1670,7 @@ mod when_tasks_disappear_or_are_unreadable {
         let manifest_path = path.join("forge/registry/manifest.json");
 
         tokio::spawn(async move {
-            tokio::time::sleep(tokio::time::Duration::from_millis(50)).await;
+            tokio::time::sleep(tokio::time::Duration::from_millis(10)).await;
 
             // Update manifest to include a Stuck task T02
             let mut manifest: forge_core::registry::Manifest =
@@ -1685,7 +1685,7 @@ mod when_tasks_disappear_or_are_unreadable {
             );
             fs::write(&manifest_path, serde_json::to_string(&manifest).unwrap()).unwrap();
 
-            tokio::time::sleep(tokio::time::Duration::from_millis(150)).await;
+            tokio::time::sleep(tokio::time::Duration::from_millis(50)).await;
             let _ = tx.send(true);
         });
 
@@ -1723,14 +1723,14 @@ mod when_tasks_disappear_or_are_unreadable {
         );
         fs::write(&manifest_path, serde_json::to_string(&manifest).unwrap()).unwrap();
 
-        let executor = MockExecutor::new(true).with_delay(std::time::Duration::from_millis(100));
+        let executor = MockExecutor::new(true).with_delay(std::time::Duration::from_millis(40));
         let mut buffer = Vec::new();
         let reader = std::io::Cursor::new(b"y\n"); // Accept T01
         let (tx, shutdown_rx) = tokio::sync::watch::channel(false);
 
         let t02_path_cloned = t02_path.clone();
         tokio::spawn(async move {
-            tokio::time::sleep(tokio::time::Duration::from_millis(50)).await;
+            tokio::time::sleep(tokio::time::Duration::from_millis(10)).await;
 
             // Update manifest to change T02 to DeadLetter
             let mut manifest: forge_core::registry::Manifest =
@@ -1753,7 +1753,7 @@ mod when_tasks_disappear_or_are_unreadable {
                 fs::write(&t02_path_cloned, "CORRUPTED").unwrap();
             }
 
-            tokio::time::sleep(tokio::time::Duration::from_millis(150)).await;
+            tokio::time::sleep(tokio::time::Duration::from_millis(50)).await;
             let _ = tx.send(true);
         });
 
@@ -1800,14 +1800,14 @@ mod when_tasks_disappear_or_are_unreadable {
         );
         fs::write(&manifest_path, serde_json::to_string(&manifest).unwrap()).unwrap();
 
-        let executor = MockExecutor::new(true).with_delay(std::time::Duration::from_millis(100));
+        let executor = MockExecutor::new(true).with_delay(std::time::Duration::from_millis(40));
         let mut buffer = Vec::new();
         let reader = std::io::Cursor::new(b"y\n"); // Accept T01
         let (tx, shutdown_rx) = tokio::sync::watch::channel(false);
 
         let t02_path_cloned = t02_path.clone();
         tokio::spawn(async move {
-            tokio::time::sleep(tokio::time::Duration::from_millis(50)).await;
+            tokio::time::sleep(tokio::time::Duration::from_millis(10)).await;
 
             // Update manifest to change T02 to Stuck
             let mut manifest: forge_core::registry::Manifest =
@@ -1830,7 +1830,7 @@ mod when_tasks_disappear_or_are_unreadable {
                 fs::write(&t02_path_cloned, "CORRUPTED").unwrap();
             }
 
-            tokio::time::sleep(tokio::time::Duration::from_millis(150)).await;
+            tokio::time::sleep(tokio::time::Duration::from_millis(50)).await;
             let _ = tx.send(true);
         });
 

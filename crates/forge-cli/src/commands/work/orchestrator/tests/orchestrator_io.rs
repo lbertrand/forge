@@ -181,13 +181,13 @@ mod when_handling_writer_io_failures {
         };
         pulse.write(&path, "S0001-B001-T01").unwrap();
 
-        let executor = MockExecutor::new(true).with_delay(Duration::from_millis(200));
+        let executor = MockExecutor::new(true).with_delay(Duration::from_millis(40));
         let mut buffer = Vec::new();
         let reader = Cursor::new(b"y\n");
         let (tx, shutdown_rx) = tokio::sync::watch::channel(false);
 
         tokio::spawn(async move {
-            tokio::time::sleep(Duration::from_millis(50)).await;
+            tokio::time::sleep(Duration::from_millis(10)).await;
             // Trigger changed() but keep it false
             let _ = tx.send(false);
         });
@@ -640,8 +640,7 @@ mod when_performing_mid_loop_shutdown {
         pulse.write(&path, "S0001-B001-T02").unwrap();
 
         // Make MockExecutor delay so we can send the signal while it's executing the first task
-        let executor = MockExecutor::new(true).with_delay(std::time::Duration::from_millis(50));
-
+        let executor = MockExecutor::new(true).with_delay(std::time::Duration::from_millis(30));
         let mut buffer = Vec::new();
         let (tx, shutdown_rx) = tokio::sync::watch::channel(false);
 
@@ -651,7 +650,7 @@ mod when_performing_mid_loop_shutdown {
         let tx_clone = tx.clone();
         tokio::spawn(async move {
             // Send shutdown signal while the first task is running
-            tokio::time::sleep(tokio::time::Duration::from_millis(60)).await;
+            tokio::time::sleep(tokio::time::Duration::from_millis(10)).await;
             let _ = tx_clone.send(true);
         });
 
@@ -911,7 +910,7 @@ mod when_hardening_shutdown_scenarios {
         impl AgentExecutor for DelayExecutor {
             async fn start(&self, config: SpawnConfig<'_>) -> Result<AgentProcess> {
                 let _ = self.tx.send(true);
-                tokio::time::sleep(tokio::time::Duration::from_millis(50)).await;
+                tokio::time::sleep(tokio::time::Duration::from_millis(10)).await;
                 self.inner.start(config).await
             }
         }
@@ -965,7 +964,7 @@ mod when_hardening_shutdown_scenarios {
         impl AgentExecutor for DelayExecutor {
             async fn start(&self, config: SpawnConfig<'_>) -> Result<AgentProcess> {
                 let _ = self.tx.send(true);
-                tokio::time::sleep(tokio::time::Duration::from_millis(50)).await;
+                tokio::time::sleep(tokio::time::Duration::from_millis(10)).await;
                 self.inner.start(config).await
             }
         }

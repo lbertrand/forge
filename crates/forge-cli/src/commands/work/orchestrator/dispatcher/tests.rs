@@ -690,7 +690,7 @@ mod when_dispatching_review_tasks {
         );
 
         // Executor that hangs long enough for shutdown signal
-        let executor = MockExecutor::new(true).with_delay(std::time::Duration::from_millis(2000));
+        let executor = MockExecutor::new(true).with_delay(std::time::Duration::from_millis(100));
         let mut writer = Vec::new();
         let mut reader = Cursor::new("y\n");
         let (shutdown_tx, shutdown_rx) = watch::channel(false);
@@ -814,7 +814,7 @@ mod when_dispatching_review_tasks {
             forge_core::registry::PulsePhase::Review,
         );
 
-        let executor = MockExecutor::new(true).with_delay(std::time::Duration::from_millis(500));
+        let executor = MockExecutor::new(true).with_delay(std::time::Duration::from_millis(100));
         let mut writer = Vec::new();
         let mut reader = Cursor::new("y\n");
         let (shutdown_tx, shutdown_rx) = watch::channel(false);
@@ -1288,7 +1288,7 @@ mod when_dispatching_ready_tasks {
         let (manifest, all_tasks, resolver_map) = setup_registry(tmp.path());
 
         // Delay executor to allow shutdown signal to fire
-        let executor = MockExecutor::new(true).with_delay(std::time::Duration::from_millis(500));
+        let executor = MockExecutor::new(true).with_delay(std::time::Duration::from_millis(100));
         let mut writer = Vec::new();
         let mut reader = Cursor::new("y\n");
         let (shutdown_tx, shutdown_rx) = watch::channel(false);
@@ -1725,7 +1725,7 @@ mod when_handling_general_dispatch_scenarios {
         let tmp = tempdir().unwrap();
         let (manifest, all_tasks, resolver_map) = setup_registry(tmp.path());
 
-        let executor = MockExecutor::new(true).with_delay(std::time::Duration::from_millis(500));
+        let executor = MockExecutor::new(true).with_delay(std::time::Duration::from_millis(100));
         let mut writer = Vec::new();
         let mut reader = Cursor::new("y\n");
         let (shutdown_tx, shutdown_rx) = watch::channel(false);

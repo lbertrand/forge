@@ -290,7 +290,7 @@ async fn test_sandbox_recursive_kill() {
         r#"#!/bin/sh
 (for i in $(seq 1 30); do echo "alive" >> "{}"; sleep 0.1; done) >/dev/null 2>&1 &
 echo $! > "{}"
-sleep 0.5
+sleep 0.1
 exit 0
 "#,
         child_output.display(),
@@ -338,7 +338,7 @@ exit 0
             stderr_buf
         );
 
-        tokio::time::sleep(tokio::time::Duration::from_millis(200)).await;
+        tokio::time::sleep(tokio::time::Duration::from_millis(50)).await;
 
         let child_pid_path = path.join("child_pid");
         assert!(child_pid_path.exists());

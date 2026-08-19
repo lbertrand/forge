@@ -175,7 +175,7 @@ impl<M: FurnaceManager, E: EnvProvider> Launcher<M, E> {
                 anyhow::bail!("Furnace process exited unexpectedly without creating lock file");
             }
 
-            tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
         }
 
         anyhow::bail!("Timeout waiting for furnace lock file")
@@ -200,7 +200,7 @@ impl<M: FurnaceManager, E: EnvProvider> Launcher<M, E> {
                     version
                 );
             }
-            tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
         }
 
         anyhow::bail!("Furnace started but could not verify version")
