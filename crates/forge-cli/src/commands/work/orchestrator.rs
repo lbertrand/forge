@@ -70,7 +70,7 @@ pub async fn run_with_writer_ext<
     furnace_launcher: &F,
     cwd: PathBuf,
     writer: &mut W,
-    mut reader: R,
+    reader: R,
     shutdown_rx: tokio::sync::watch::Receiver<bool>,
 ) -> Result<()> {
     if *shutdown_rx.borrow() {
@@ -100,6 +100,7 @@ pub async fn run_with_writer_ext<
     let manifest = registry::read_manifest(&manifest_path, None)?;
     let all_tasks = build_task_context_map(&root, &manifest);
     let mut last_task_id: Option<String> = None;
+    let mut reader = std::io::BufReader::new(reader);
 
     loop {
         if *shutdown_rx.borrow() {
@@ -158,10 +159,13 @@ pub async fn run_with_writer_ext<
             let is_proposed = current_task
                 .map(|t| t.task.status == registry::TaskStatus::Proposed)
                 .unwrap_or(false);
+            let is_approved = current_task
+                .map(|t| t.task.status == registry::TaskStatus::Approved)
+                .unwrap_or(false);
 
-            if is_proposed {
-                // RE-36: Proposed tasks are HITL gates. Always clear last_task_id to ensure
-                // we prompt before starting any subsequent phase (Integration or Rework).
+            if is_proposed || is_approved || result != WorkerResult::Success {
+                // RE-36: Proposed tasks and Approved (Integration) tasks are lifecycle boundaries.
+                // Always clear last_task_id to ensure we prompt before starting any subsequent task.
                 last_task_id = None;
             } else {
                 last_task_id = global_id;
@@ -256,7 +260,7 @@ fn build_task_context_map(
     all_tasks
 }
 
-async fn check_escalations<E: AgentExecutor, W: Write, R: std::io::Read + Send>(
+async fn check_escalations<E: AgentExecutor, W: Write, R: std::io::BufRead + Send>(
     executor: &E,
     root: &std::path::Path,
     writer: &mut W,

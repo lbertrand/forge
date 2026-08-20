@@ -53,6 +53,15 @@ pub fn is_transient_error(message: &str) -> bool {
         || message.contains("not logged into antigravity")
         || message.contains("error getting token source")
         || message.contains("failed to get oauth token")
+        || message.contains("network issue")
+        || message.contains("network error")
+        || message.contains("network timed out")
+        || message.contains("failed to connect")
+        || message.contains("connection refused")
+        || message.contains("connection error")
+        || message.contains("connection closed")
+        || message.contains("timed out")
+        || message.contains("timeout")
 }
 
 /// Evaluates whether a high rework count (>= 5) should trigger a hard DeadLetter cliff

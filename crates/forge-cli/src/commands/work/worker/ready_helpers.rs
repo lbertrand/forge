@@ -66,6 +66,8 @@ pub fn prompt_user_to_spawn<R: std::io::BufRead>(
     line_reader: &mut R,
     tx: &tokio::sync::mpsc::UnboundedSender<String>,
 ) -> Result<bool> {
+    crate::commands::work::utils::flush_stdin();
+
     print!(
         "\n[{}] [GOVERNOR] [{}] Task is {}. Spawn {}? (Y/n): ",
         timestamp(),

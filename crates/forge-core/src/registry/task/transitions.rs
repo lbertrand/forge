@@ -145,9 +145,14 @@ pub fn transition_task(
         }
 
         // Logic Enhancement: Reset transient failures and track rework cycles (S0012 2.3)
-        if from_status == TaskStatus::Stuck && to_status == TaskStatus::Ready {
+        if from_status == TaskStatus::Stuck {
             ctx.failure_count = 0;
-            ctx.rework_count += 1;
+            if to_status == TaskStatus::Ready
+                || to_status == TaskStatus::InProgress
+                || to_status == TaskStatus::Review
+            {
+                ctx.rework_count += 1;
+            }
         }
 
         // Track rework for rejections (REVIEW -> READY, PROPOSED -> READY, etc.)
@@ -158,9 +163,7 @@ pub fn transition_task(
         }
 
         // Logic Enhancement: Reset all counters upon resurrection from DEAD-LETTER (S0012 2.3)
-        if from_status == TaskStatus::DeadLetter
-            && (to_status == TaskStatus::Proposed || to_status == TaskStatus::Pending)
-        {
+        if from_status == TaskStatus::DeadLetter {
             ctx.failure_count = 0;
             ctx.rework_count = 0;
         }

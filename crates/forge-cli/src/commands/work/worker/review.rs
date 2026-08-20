@@ -125,6 +125,7 @@ pub async fn process_review_task_inner<R: std::io::Read>(
         let role = role.unwrap_or(AgentRole::Foreman);
 
         if !prompted {
+            crate::commands::work::utils::flush_stdin();
             print!(
                 "\n[{}] [GOVERNOR] [{}] Task is REVIEW. Spawn {}? (Y/n): ",
                 timestamp(),

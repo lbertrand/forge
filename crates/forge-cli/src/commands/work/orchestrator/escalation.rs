@@ -1,12 +1,12 @@
 use crate::commands::work::utils::timestamp;
 use crate::commands::work::worker::{AgentExecutor, SpawnConfig, WorkerResult, spawn_agent};
 use anyhow::Result;
-use forge_core::registry::Task;
+use forge_core::registry::{AgentRole, Task, TaskPulse, TaskStatus, transition_task};
 use std::io::{BufRead, Write};
 use std::path::Path;
 
 #[allow(clippy::too_many_arguments)]
-pub async fn escalate_dead_letter<W: Write, R: std::io::Read>(
+pub async fn escalate_dead_letter<W: Write, R: BufRead>(
     executor: &impl AgentExecutor,
     cwd: &Path,
     task: &Task,
@@ -17,6 +17,7 @@ pub async fn escalate_dead_letter<W: Write, R: std::io::Read>(
 ) -> Result<WorkerResult> {
     let global_id = format!("{}-{}-{}", specification_id, task.blueprint, task.id);
 
+    crate::commands::work::utils::flush_stdin();
     write!(
         writer,
         "\n[{}] [GOVERNOR] [{}] Logical impossibility detected. Crisis options:\n  (i) Interactive PLANNER\n  (a) Autonomous PLANNER\n  (q) Quit\nSelect option [i/a/q] (default: i): ",
@@ -26,8 +27,7 @@ pub async fn escalate_dead_letter<W: Write, R: std::io::Read>(
     writer.flush()?;
 
     let mut input = String::new();
-    let mut line_reader = std::io::BufReader::new(reader);
-    if line_reader.read_line(&mut input)? == 0 {
+    if reader.read_line(&mut input)? == 0 {
         return Ok(WorkerResult::UserDeclined);
     }
     let trimmed = input.trim().to_lowercase();
@@ -44,6 +44,15 @@ pub async fn escalate_dead_letter<W: Write, R: std::io::Read>(
         }
         _ => (true, "planner"),
     };
+
+    // Reset counters upon escalation approval so the task is not immediately stuck again
+    if let Ok(mut pulse) = TaskPulse::read(cwd, &global_id)
+        && let Some(ctx) = pulse.context.as_mut()
+    {
+        ctx.failure_count = 0;
+        ctx.rework_count = 0;
+        let _ = pulse.write(cwd, &global_id);
+    }
 
     let workspace_path = cwd.join("forge/_runtime/workspaces").join(&global_id);
     std::fs::create_dir_all(&workspace_path)?;
@@ -80,7 +89,7 @@ pub async fn escalate_dead_letter<W: Write, R: std::io::Read>(
 }
 
 #[allow(clippy::too_many_arguments)]
-pub async fn escalate_stuck_task<W: Write, R: std::io::Read>(
+pub async fn escalate_stuck_task<W: Write, R: BufRead>(
     executor: &impl AgentExecutor,
     cwd: &Path,
     task: &Task,
@@ -91,6 +100,7 @@ pub async fn escalate_stuck_task<W: Write, R: std::io::Read>(
 ) -> Result<WorkerResult> {
     let global_id = format!("{}-{}-{}", specification_id, task.blueprint, task.id);
 
+    crate::commands::work::utils::flush_stdin();
     write!(
         writer,
         "\n[{}] [GOVERNOR] [{}] Task is STUCK. Crisis options:\n  (i) Interactive FOREMAN\n  (a) Autonomous FOREMAN\n  (q) Quit\nSelect option [i/a/q] (default: i): ",
@@ -101,8 +111,7 @@ pub async fn escalate_stuck_task<W: Write, R: std::io::Read>(
 
     let trimmed = {
         let mut input = String::new();
-        let mut line_reader = std::io::BufReader::new(reader);
-        if line_reader.read_line(&mut input)? == 0 {
+        if reader.read_line(&mut input)? == 0 {
             return Ok(WorkerResult::UserDeclined);
         }
         input.trim().to_lowercase()
@@ -121,6 +130,29 @@ pub async fn escalate_stuck_task<W: Write, R: std::io::Read>(
         }
         _ => (true, "foreman"),
     };
+
+    // Reset failure counter upon escalation approval
+    if let Ok(mut pulse) = TaskPulse::read(cwd, &global_id)
+        && let Some(ctx) = pulse.context.as_mut()
+    {
+        ctx.failure_count = 0;
+        let _ = pulse.write(cwd, &global_id);
+    }
+
+    let task_path = cwd.join(format!(
+        "forge/registry/specifications/{}/blueprints/{}/tasks/{}.md",
+        specification_id, task.blueprint, task.id
+    ));
+    if task_path.exists() {
+        let _ = transition_task(
+            &task_path,
+            TaskStatus::Stuck,
+            TaskStatus::InProgress,
+            Some(AgentRole::Governor),
+            Some(&global_id),
+            None,
+        );
+    }
 
     let workspace_path = cwd.join("forge/_runtime/workspaces").join(&global_id);
     std::fs::create_dir_all(&workspace_path)?;

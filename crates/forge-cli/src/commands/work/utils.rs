@@ -16,3 +16,17 @@ pub fn timestamp_secs() -> u64 {
         .unwrap_or_default()
         .as_secs()
 }
+
+#[cfg(unix)]
+pub fn flush_stdin() {
+    use std::os::unix::io::AsRawFd;
+    let fd = std::io::stdin().as_raw_fd();
+    if unsafe { libc::isatty(fd) } == 1 {
+        unsafe {
+            libc::tcflush(fd, libc::TCIFLUSH);
+        }
+    }
+}
+
+#[cfg(not(unix))]
+pub fn flush_stdin() {}

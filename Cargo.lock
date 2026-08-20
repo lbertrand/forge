@@ -533,6 +533,7 @@ dependencies = [
  "fs2",
  "furnace-mcp",
  "git2",
+ "libc",
  "once_cell",
  "serde_json",
  "tempfile",

@@ -11,6 +11,7 @@ pub fn process_proposed_task_inner<R: Read, W: Write>(
     writer: &mut W,
     reader: R,
 ) -> Result<WorkerResult> {
+    crate::commands::work::utils::flush_stdin();
     write!(
         writer,
         "\n[{}] [GOVERNOR] [{}] Task is PROPOSED. Approve? (Y/n/r for rework): ",
