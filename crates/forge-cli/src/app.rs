@@ -183,6 +183,14 @@ mod tests {
             let temp = tempdir().unwrap();
             let path = temp.path().to_path_buf();
 
+            // Setup mock agy to avoid executing real interactive binaries in tests
+            crate::commands::work::worker::tests::setup_mock_cli_provider(&path, 0);
+
+            // Mock furnace lock to avoid background process
+            let runtime_dir = path.join("forge/_runtime");
+            std::fs::create_dir_all(&runtime_dir).unwrap();
+            std::fs::write(runtime_dir.join("furnace.lock"), "1234").unwrap();
+
             // Setup minimal registry (so it is treated as an initialized workspace)
             let manifest_dir = path.join("forge/registry");
             std::fs::create_dir_all(&manifest_dir).unwrap();

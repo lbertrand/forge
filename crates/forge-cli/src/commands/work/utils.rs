@@ -21,9 +21,13 @@ pub fn timestamp_secs() -> u64 {
 pub fn flush_stdin() {
     use std::os::unix::io::AsRawFd;
     let fd = std::io::stdin().as_raw_fd();
-    if unsafe { libc::isatty(fd) } == 1 {
-        unsafe {
-            libc::tcflush(fd, libc::TCIFLUSH);
+    unsafe {
+        if libc::isatty(fd) == 1 {
+            let pgrp = libc::getpgrp();
+            let tcpgrp = libc::tcgetpgrp(fd);
+            if tcpgrp == pgrp {
+                libc::tcflush(fd, libc::TCIFLUSH);
+            }
         }
     }
 }
