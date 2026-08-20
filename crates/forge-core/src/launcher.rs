@@ -265,17 +265,20 @@ impl FurnaceHealthChecker for RealFurnaceHealthChecker {
     }
 }
 
+#[cfg(test)]
 #[derive(Clone, Copy, Debug)]
 pub struct MockFurnaceHealthChecker {
     pub healthy: bool,
 }
 
+#[cfg(test)]
 impl MockFurnaceHealthChecker {
     pub fn new(healthy: bool) -> Self {
         Self { healthy }
     }
 }
 
+#[cfg(test)]
 impl FurnaceHealthChecker for MockFurnaceHealthChecker {
     fn check_health<'a>(
         &'a self,

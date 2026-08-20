@@ -57,10 +57,15 @@ impl Sanitizer {
     }
 }
 
+// Only the in-memory MockGitRunner below needs these.
+#[cfg(test)]
 use std::collections::HashMap;
+#[cfg(test)]
 use std::path::PathBuf;
+#[cfg(test)]
 use std::sync::{Arc, Mutex};
 
+#[cfg(test)]
 #[derive(Clone, Debug)]
 pub struct MockGitRunner {
     pub is_sanitary: Arc<Mutex<bool>>,
@@ -73,6 +78,7 @@ pub struct MockGitRunner {
     pub deleted_branches: Arc<Mutex<Vec<String>>>,
 }
 
+#[cfg(test)]
 impl Default for MockGitRunner {
     fn default() -> Self {
         Self {
@@ -88,6 +94,7 @@ impl Default for MockGitRunner {
     }
 }
 
+#[cfg(test)]
 impl MockGitRunner {
     pub fn new() -> Self {
         Self::default()
@@ -104,6 +111,7 @@ impl MockGitRunner {
     }
 }
 
+#[cfg(test)]
 impl GitRunner for MockGitRunner {
     fn run_git_cmd(&self, _path: &Path, args: &[&str]) -> Result<std::process::Output> {
         #[cfg(unix)]

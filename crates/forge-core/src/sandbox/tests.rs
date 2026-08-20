@@ -17,7 +17,7 @@ mod when_initializing_sandboxes {
     fn should_initialize_git_repository() -> Result<()> {
         let sandbox = Sandbox::new();
         sandbox.init_git()?;
-        assert!(sandbox.root.join(".git").exists());
+        assert!(sandbox.path().join(".git").exists());
         Ok(())
     }
 
@@ -36,9 +36,9 @@ mod when_initializing_sandboxes {
         let sandbox = Sandbox::new();
         let _guard = sandbox.setup_all("FullSetup")?;
 
-        assert!(sandbox.root.join(".git").exists());
+        assert!(sandbox.path().join(".git").exists());
         assert!(sandbox.exists("forge/registry/manifest.json"));
-        assert!(sandbox.root.join("bin/agy").exists());
+        assert!(sandbox.path().join("bin/agy").exists());
 
         Ok(())
     }

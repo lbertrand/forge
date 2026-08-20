@@ -1,5 +1,5 @@
 use rust_embed::RustEmbed;
-use std::collections::{BTreeSet, HashMap};
+use std::collections::BTreeSet;
 use std::hash::{Hash, Hasher};
 use std::path::Path;
 
@@ -71,11 +71,13 @@ impl AssetProvider for EmbeddedAssetProvider {
 }
 
 /// Mock implementation of `AssetProvider` for unit testing (RE-28, RE-26)
+#[cfg(test)]
 #[derive(Debug, Clone, Default)]
 pub struct MockAssetProvider {
-    assets: HashMap<String, Vec<u8>>,
+    assets: std::collections::HashMap<String, Vec<u8>>,
 }
 
+#[cfg(test)]
 impl MockAssetProvider {
     pub fn new() -> Self {
         Self::default()
@@ -91,6 +93,7 @@ impl MockAssetProvider {
     }
 }
 
+#[cfg(test)]
 impl AssetProvider for MockAssetProvider {
     fn get_asset(&self, path: &str) -> Option<Vec<u8>> {
         let clean_path = path.strip_prefix("forge/assets/").unwrap_or(path);

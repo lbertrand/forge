@@ -37,6 +37,8 @@ walkdir.workspace = true
 # Self dev-dependency: makes `test-support` active when building test targets,
 # so integration tests in tests/ can use the same doubles as unit tests.
 forge-cli = { path = ".", features = ["test-support"] }
+# Pulls in forge-core's test harness (Sandbox) for this crate's tests.
+forge-core = { path = "../forge-core", features = ["test-support"] }
 
 git2.workspace = true
 tempfile.workspace = true

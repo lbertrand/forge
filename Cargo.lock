@@ -548,6 +548,7 @@ version = "1.0.0"
 dependencies = [
  "anyhow",
  "console",
+ "forge-core",
  "fs2",
  "git2",
  "json-patch",

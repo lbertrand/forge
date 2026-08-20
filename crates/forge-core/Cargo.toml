@@ -5,7 +5,15 @@ edition.workspace = true
 authors.workspace = true
 license.workspace = true
 
+[features]
+# Exposes the in-crate test harness (Sandbox) and test doubles to other crates'
+# tests. Enabled automatically for test targets via the self dev-dependency.
+test-support = ["dep:tempfile"]
+
 [dependencies]
+# Only the gated test harness needs this; see the `test-support` feature.
+tempfile = { workspace = true, optional = true }
+
 anyhow.workspace = true
 console.workspace = true
 fs2.workspace = true
@@ -18,9 +26,11 @@ serde.workspace = true
 serde_json.workspace = true
 jsonschema.workspace = true
 json-patch.workspace = true
-tempfile.workspace = true
 tokio = { workspace = true, features = ["full"] }
 walkdir.workspace = true
 
 [dev-dependencies]
+# Self dev-dependency: turns on `test-support` when building test targets.
+forge-core = { path = ".", features = ["test-support"] }
+
 proptest.workspace = true
