@@ -13,6 +13,29 @@ mod mock;
 #[cfg(any(test, feature = "test-support"))]
 pub use mock::{MockExecutor, OwnedSpawnConfig};
 
+/// Resolves which model a spawn should use.
+///
+/// A model pinned on the config wins outright; otherwise the persona matrix is
+/// consulted, which may reach the CLI through `quota_provider`. Taking the
+/// provider as an argument keeps that reachable from tests without a real CLI.
+pub(crate) fn resolve_model(
+    config: &SpawnConfig<'_>,
+    bin_path: &str,
+    quota_provider: &dyn forge_core::pure::model_resolution::ModelQuotaProvider,
+) -> Option<String> {
+    if let Some(model) = config.model {
+        return Some(model.to_string());
+    }
+
+    let runtime_dir = config.project_root.join("forge/_runtime");
+    let matrix = forge_core::pure::model_resolution::resolve_or_reclassify_matrix(
+        &runtime_dir,
+        bin_path,
+        quota_provider,
+    );
+    matrix.get(config.persona_name).map(|c| c.model.clone())
+}
+
 pub trait AgentExecutor: Send + Sync {
     fn start(
         &self,
@@ -118,6 +141,17 @@ impl SandboxedExecutor {
     }
 }
 
+impl SandboxedExecutor {
+    /// Same as [`AgentExecutor::args`], with the quota provider injected.
+    pub fn args_with_provider(
+        &self,
+        config: &SpawnConfig<'_>,
+        quota_provider: &dyn forge_core::pure::model_resolution::ModelQuotaProvider,
+    ) -> Vec<String> {
+        RealExecutor.args_with_provider(config, quota_provider)
+    }
+}
+
 impl AgentExecutor for SandboxedExecutor {
     fn args(&self, config: &SpawnConfig<'_>) -> Vec<String> {
         RealExecutor.args(config)
@@ -159,18 +193,13 @@ impl AgentExecutor for SandboxedExecutor {
             cmd.env("FORGE_TASK_SCOPE", gid).env("FORGE_GLOBAL_ID", gid);
         }
 
-        let resolved_model = if let Some(model) = config.model {
-            Some(model.to_string())
-        } else {
-            let runtime_dir = config.project_root.join("forge/_runtime");
-            let quota_provider = forge_core::pure::model_resolution::CLIModelQuotaProvider;
-            let matrix = forge_core::pure::model_resolution::resolve_or_reclassify_matrix(
-                &runtime_dir,
-                provider.bin_path(),
-                &quota_provider,
-            );
-            matrix.get(config.persona_name).map(|c| c.model.clone())
-        };
+        // This path already spawns sandbox-exec against the real CLI, so the
+        // production provider is the only sensible choice here.
+        let resolved_model = resolve_model(
+            &config,
+            provider.bin_path(),
+            &forge_core::pure::model_resolution::CLIModelQuotaProvider,
+        );
 
         if let Some(model) = resolved_model {
             cmd.env("ANTIGRAVITY_MODEL", model);

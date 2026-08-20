@@ -62,8 +62,14 @@ impl RealExecutor {
     }
 }
 
-impl AgentExecutor for RealExecutor {
-    fn args(&self, config: &SpawnConfig<'_>) -> Vec<String> {
+impl RealExecutor {
+    /// Same as [`AgentExecutor::args`], with the quota provider injected so tests
+    /// can build arguments without the model lookup reaching a real CLI.
+    pub fn args_with_provider(
+        &self,
+        config: &SpawnConfig<'_>,
+        quota_provider: &dyn forge_core::pure::model_resolution::ModelQuotaProvider,
+    ) -> Vec<String> {
         let provider = CLIProvider::discover_from_root(config.project_root);
         let mut args = Vec::new();
 
@@ -75,18 +81,7 @@ impl AgentExecutor for RealExecutor {
         args.push("--add-dir".to_string());
         args.push(config.workspace_path.to_str().unwrap().to_string());
 
-        let resolved_model = if let Some(model) = config.model {
-            Some(model.to_string())
-        } else {
-            let runtime_dir = config.project_root.join("forge/_runtime");
-            let quota_provider = forge_core::pure::model_resolution::CLIModelQuotaProvider;
-            let matrix = forge_core::pure::model_resolution::resolve_or_reclassify_matrix(
-                &runtime_dir,
-                provider.bin_path(),
-                &quota_provider,
-            );
-            matrix.get(config.persona_name).map(|c| c.model.clone())
-        };
+        let resolved_model = super::resolve_model(config, provider.bin_path(), quota_provider);
 
         if let Some(model) = resolved_model {
             args.push("--model".to_string());
@@ -104,6 +99,15 @@ impl AgentExecutor for RealExecutor {
             args.push(config.build_prompt(&provider));
         }
         args
+    }
+}
+
+impl AgentExecutor for RealExecutor {
+    fn args(&self, config: &SpawnConfig<'_>) -> Vec<String> {
+        self.args_with_provider(
+            config,
+            &forge_core::pure::model_resolution::CLIModelQuotaProvider,
+        )
     }
 
     async fn start(&self, config: SpawnConfig<'_>) -> Result<AgentProcess> {

@@ -1,5 +1,5 @@
-use crate::commands::work::worker::executor::{AgentExecutor, RealExecutor, SpawnConfig};
-use crate::commands::work::worker::tests::setup_mock_cli_provider;
+use crate::commands::work::worker::executor::{RealExecutor, SpawnConfig};
+use forge_core::pure::model_resolution::NoopModelQuotaProvider;
 use std::path::Path;
 use tempfile::tempdir;
 
@@ -19,11 +19,10 @@ mod when_building_executor_arguments {
     async fn should_include_antigravity_flags_when_forcing_antigravity() {
         let temp_dir = tempdir().unwrap();
         let project_path = temp_dir.path();
-        setup_mock_cli_provider(project_path, 0);
 
         let executor = RealExecutor;
         let config = create_test_config(project_path);
-        let executor_arguments = executor.args(&config);
+        let executor_arguments = executor.args_with_provider(&config, &NoopModelQuotaProvider);
 
         assert!(executor_arguments.contains(&"--log-file".to_string()));
         assert!(executor_arguments.contains(&"/dev/stderr".to_string()));
@@ -39,12 +38,11 @@ mod when_building_executor_arguments {
     async fn should_include_interactive_flags_for_antigravity() {
         let temp_dir = tempdir().unwrap();
         let project_path = temp_dir.path();
-        setup_mock_cli_provider(project_path, 0);
 
         let executor = RealExecutor;
         let mut config = create_test_config(project_path);
         config.is_interactive = true;
-        let executor_arguments = executor.args(&config);
+        let executor_arguments = executor.args_with_provider(&config, &NoopModelQuotaProvider);
 
         assert!(!executor_arguments.contains(&"--log-file".to_string()));
         assert!(executor_arguments.contains(&"--add-dir".to_string()));
@@ -58,12 +56,11 @@ mod when_building_executor_arguments {
     async fn should_use_custom_timeout_minutes() {
         let temp_dir = tempdir().unwrap();
         let project_path = temp_dir.path();
-        setup_mock_cli_provider(project_path, 0);
 
         let executor = RealExecutor;
         let mut config = create_test_config(project_path);
         config.timeout_minutes = Some(15);
-        let executor_arguments = executor.args(&config);
+        let executor_arguments = executor.args_with_provider(&config, &NoopModelQuotaProvider);
 
         assert!(executor_arguments.contains(&"--print-timeout".to_string()));
         assert!(executor_arguments.contains(&"15m".to_string()));
@@ -73,16 +70,70 @@ mod when_building_executor_arguments {
     async fn should_omit_effort_flag_for_all_models() {
         let temp_dir = tempdir().unwrap();
         let project_path = temp_dir.path();
-        setup_mock_cli_provider(project_path, 0);
 
         let executor = RealExecutor;
         let mut config = create_test_config(project_path);
         config.model = Some("gemini-3.6-flash-high");
         config.effort = Some("high");
-        let executor_arguments = executor.args(&config);
+        let executor_arguments = executor.args_with_provider(&config, &NoopModelQuotaProvider);
 
         assert!(executor_arguments.contains(&"--model".to_string()));
         assert!(executor_arguments.contains(&"gemini-3.6-flash-high".to_string()));
         assert!(!executor_arguments.contains(&"--effort".to_string()));
+    }
+}
+
+mod when_resolving_the_model_from_quota {
+    use super::*;
+    use forge_core::pure::model_resolution::ModelQuotaProvider;
+
+    /// Yields a models list and a classification response without spawning anything.
+    struct StubQuotaProvider;
+
+    impl ModelQuotaProvider for StubQuotaProvider {
+        fn fetch_usage_output(&self, _bin_path: &str) -> Option<String> {
+            None
+        }
+
+        fn fetch_models_output(&self, _bin_path: &str) -> Option<String> {
+            Some("stub-model-a   Stub Model A\n".to_string())
+        }
+
+        fn execute_classification_prompt(&self, _bin_path: &str, _prompt: &str) -> Option<String> {
+            Some(
+                // `adversarial_pairing_active` is required: PersonaMatrix rejects the
+                // whole response without it.
+                r#"{"assignments":{"smith":{"model":"stub-model-a","effort":"medium"}},"adversarial_pairing_active":false}"#
+                    .to_string(),
+            )
+        }
+    }
+
+    #[tokio::test]
+    async fn should_take_the_model_from_the_injected_provider() {
+        let temp_dir = tempdir().unwrap();
+        let project_path = temp_dir.path();
+
+        let config = create_test_config(project_path);
+        assert!(config.model.is_none(), "must exercise the quota branch");
+
+        let args = RealExecutor.args_with_provider(&config, &StubQuotaProvider);
+
+        let model_idx = args.iter().position(|a| a == "--model").expect("--model");
+        assert_eq!(args[model_idx + 1], "stub-model-a");
+    }
+
+    #[tokio::test]
+    async fn should_prefer_a_pinned_model_over_the_provider() {
+        let temp_dir = tempdir().unwrap();
+        let project_path = temp_dir.path();
+
+        let mut config = create_test_config(project_path);
+        config.model = Some("pinned-model");
+
+        let args = RealExecutor.args_with_provider(&config, &StubQuotaProvider);
+
+        let model_idx = args.iter().position(|a| a == "--model").expect("--model");
+        assert_eq!(args[model_idx + 1], "pinned-model");
     }
 }
