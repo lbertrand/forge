@@ -552,7 +552,8 @@ async fn test_reproduce_subdirectory_discovery_bug() {
     };
 
     // This should work if it discovers the root correctly.
-    let res = app::run_internal_with_writer(cli, mock_check_success, sub_dir, &mut Vec::new()).await;
+    let res =
+        app::run_internal_with_writer(cli, mock_check_success, sub_dir, &mut Vec::new()).await;
     assert!(res.is_ok());
 }
 

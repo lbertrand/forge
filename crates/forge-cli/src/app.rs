@@ -96,12 +96,7 @@ pub async fn run_internal_with_writer<W: std::io::Write + Send + 'static>(
             commands::plan::run(root, specification_id.clone(), shutdown_rx.clone()).await
         }
         Commands::Work => {
-            crate::commands::work::orchestrator::run_with_writer(
-                root,
-                writer,
-                shutdown_rx,
-            )
-            .await
+            crate::commands::work::orchestrator::run_with_writer(root, writer, shutdown_rx).await
         }
         Commands::Update => commands::update::run(root).await,
         Commands::Priority => commands::priority::run(root).await,
@@ -160,7 +155,8 @@ mod tests {
                     command: crate::cli::FurnaceCommands::Stop,
                 },
             };
-            let _ = run_internal_with_writer(cli_stop, |_| vec![], path.clone(), &mut Vec::new()).await;
+            let _ =
+                run_internal_with_writer(cli_stop, |_| vec![], path.clone(), &mut Vec::new()).await;
 
             let usage_lock_path = runtime_dir.join("furnace.usage");
             assert!(!usage_lock_path.exists());
@@ -179,7 +175,8 @@ mod tests {
             let cli_status = Cli {
                 command: Commands::Status,
             };
-            let _ = run_internal_with_writer(cli_status, |_| vec![], path.clone(), &mut Vec::new()).await;
+            let _ = run_internal_with_writer(cli_status, |_| vec![], path.clone(), &mut Vec::new())
+                .await;
             assert!(!usage_lock_path.exists());
         }
     }
@@ -222,7 +219,9 @@ mod tests {
 
             // The command execution itself might fail in this minimal test env,
             // but the assets restoration hook happens before command matching.
-            let _result = run_internal_with_writer(cli_vision, |_| vec![], path.clone(), &mut Vec::new()).await;
+            let _result =
+                run_internal_with_writer(cli_vision, |_| vec![], path.clone(), &mut Vec::new())
+                    .await;
 
             // Verify that forge/assets has been successfully restored/created
             assert!(assets_dir.exists());
