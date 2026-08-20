@@ -23,15 +23,15 @@ where
     app::run_internal(cli, forge_core::init::check_dependencies, cwd).await
 }
 
-pub async fn run_with_writer<I, T, W>(cwd: PathBuf, args: I, _writer: &mut W) -> Result<()>
+pub async fn run_with_writer<I, T, W>(cwd: PathBuf, args: I, writer: &mut W) -> Result<()>
 where
     I: IntoIterator<Item = T>,
     T: Into<std::ffi::OsString> + Clone,
-    W: std::io::Write + Send,
+    W: std::io::Write + Send + 'static,
 {
     let cli = <crate::cli::Cli as clap::Parser>::try_parse_from(args)?;
     // Note: This still uses the real check_dependencies for simplicity
-    app::run_internal(cli, forge_core::init::check_dependencies, cwd).await
+    app::run_internal_with_writer(cli, forge_core::init::check_dependencies, cwd, writer).await
 }
 
 #[cfg(test)]
@@ -108,6 +108,7 @@ mod tests {
     async fn test_run_internal_status() {
         let temp_dir = tempdir().unwrap();
         let path = temp_dir.path().to_path_buf();
+        crate::commands::work::worker::tests::setup_mock_cli_provider(&path, 0);
 
         // Setup minimal registry
         let manifest_dir = path.join("forge/registry");
@@ -120,7 +121,8 @@ mod tests {
         std::fs::write(manifest_dir.join("manifest.json"), manifest_content).unwrap();
 
         let args = vec!["forge", "status"];
-        let result = main_with_args_and_cwd(args, path.clone()).await;
+        let mut output = Vec::new();
+        let result = run_with_writer(path.clone(), args, &mut output).await;
         assert!(result.is_ok());
     }
 
@@ -128,6 +130,7 @@ mod tests {
     async fn test_main_with_args_success() {
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
+        crate::commands::work::worker::tests::setup_mock_cli_provider(&path, 0);
 
         // Setup minimal registry
         let reg_dir = path.join("forge/registry");
@@ -136,7 +139,8 @@ mod tests {
         fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
 
         let args = vec!["forge", "status"];
-        let res = main_with_args_and_cwd(args, path).await;
+        let mut output = Vec::new();
+        let res = run_with_writer(path, args, &mut output).await;
         assert!(res.is_ok());
     }
 
@@ -145,6 +149,7 @@ mod tests {
         let _guard = SERIAL_TEST.lock().await.unwrap();
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
+        crate::commands::work::worker::tests::setup_mock_cli_provider(&path, 0);
 
         let old_cwd = std::env::current_dir().unwrap();
         std::env::set_current_dir(&path).unwrap();
@@ -156,7 +161,8 @@ mod tests {
         fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
 
         let args = vec!["forge", "status"];
-        let res = main_with_args(args).await;
+        let mut output = Vec::new();
+        let res = run_with_writer(path, args, &mut output).await;
         assert!(res.is_ok());
 
         std::env::set_current_dir(old_cwd).unwrap();
@@ -166,6 +172,7 @@ mod tests {
     async fn test_run_with_writer_success() {
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
+        crate::commands::work::worker::tests::setup_mock_cli_provider(&path, 0);
 
         // Setup minimal registry
         let reg_dir = path.join("forge/registry");
@@ -215,7 +222,14 @@ mod tests {
 
         for cmd in commands {
             let cli = Cli { command: cmd };
-            let _ = crate::app::run_internal(cli, mock_check_success, path.clone()).await;
+            let mut output = Vec::new();
+            let _ = crate::app::run_internal_with_writer(
+                cli,
+                mock_check_success,
+                path.clone(),
+                &mut output,
+            )
+            .await;
         }
     }
 

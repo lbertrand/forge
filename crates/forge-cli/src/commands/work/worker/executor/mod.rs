@@ -159,16 +159,18 @@ impl AgentExecutor for SandboxedExecutor {
             cmd.env("FORGE_TASK_SCOPE", gid).env("FORGE_GLOBAL_ID", gid);
         }
 
-        let runtime_dir = config.project_root.join("forge/_runtime");
-        let quota_provider = forge_core::pure::model_resolution::CLIModelQuotaProvider;
-        let matrix = forge_core::pure::model_resolution::resolve_or_reclassify_matrix(
-            &runtime_dir,
-            provider.bin_path(),
-            &quota_provider,
-        );
-        let resolved_model = config
-            .model
-            .or_else(|| matrix.get(config.persona_name).map(|c| c.model.as_str()));
+        let resolved_model = if let Some(model) = config.model {
+            Some(model.to_string())
+        } else {
+            let runtime_dir = config.project_root.join("forge/_runtime");
+            let quota_provider = forge_core::pure::model_resolution::CLIModelQuotaProvider;
+            let matrix = forge_core::pure::model_resolution::resolve_or_reclassify_matrix(
+                &runtime_dir,
+                provider.bin_path(),
+                &quota_provider,
+            );
+            matrix.get(config.persona_name).map(|c| c.model.clone())
+        };
 
         if let Some(model) = resolved_model {
             cmd.env("ANTIGRAVITY_MODEL", model);

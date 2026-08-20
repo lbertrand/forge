@@ -21,6 +21,31 @@ fn mock_check_success(_: &Path) -> Vec<forge_core::init::DependencyCheck> {
     ]
 }
 
+fn setup_mock_cli(path: &Path) {
+    let bin_dir = path.join("bin");
+    fs::create_dir_all(&bin_dir).unwrap();
+    let bin_path = bin_dir.join("agy");
+    let script = r#"#!/bin/sh
+if [ "$1" = "models" ]; then
+  echo "gemini-3.6-flash   Gemini 3.6 Flash"
+  exit 0
+fi
+if echo "$@" | grep -q -- "/usage"; then
+  printf "Gemini Models\tWeekly Limit Remaining\t80%%\t2026-08-18T20:37:06Z\n"
+  exit 0
+fi
+exit 0
+"#;
+    fs::write(&bin_path, script).unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mut perms = fs::metadata(&bin_path).unwrap().permissions();
+        perms.set_mode(0o755);
+        fs::set_permissions(&bin_path, perms).unwrap();
+    }
+}
+
 // =========================================================================
 // Status Command Tests
 // =========================================================================
@@ -33,7 +58,7 @@ async fn test_cli_status_no_manifest() {
     let cli = Cli {
         command: Commands::Status,
     };
-    let res = app::run_internal(cli, mock_check_success, path).await;
+    let res = app::run_internal_with_writer(cli, mock_check_success, path, &mut Vec::new()).await;
     assert!(res.is_err());
 }
 
@@ -41,6 +66,7 @@ async fn test_cli_status_no_manifest() {
 async fn test_cli_init_manual_and_status() {
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
+    setup_mock_cli(&path);
 
     // Setup minimal valid registry manually
     let reg_dir = path.join("forge/registry");
@@ -68,7 +94,7 @@ async fn test_cli_init_manual_and_status() {
     let cli = Cli {
         command: Commands::Status,
     };
-    let res = app::run_internal(cli, mock_check_success, path).await;
+    let res = app::run_internal_with_writer(cli, mock_check_success, path, &mut Vec::new()).await;
     assert!(res.is_ok());
 }
 
@@ -76,6 +102,7 @@ async fn test_cli_init_manual_and_status() {
 async fn test_cli_status_comprehensive() {
     let temp = tempdir().unwrap();
     let path = temp.path().to_path_buf();
+    setup_mock_cli(&path);
 
     let reg_dir = path.join("forge/registry");
     fs::create_dir_all(&reg_dir).unwrap();
@@ -121,7 +148,7 @@ async fn test_cli_status_comprehensive() {
     let cli = Cli {
         command: Commands::Status,
     };
-    let res = app::run_internal(cli, mock_check_success, path).await;
+    let res = app::run_internal_with_writer(cli, mock_check_success, path, &mut Vec::new()).await;
     assert!(res.is_ok());
 }
 
@@ -166,7 +193,11 @@ async fn test_cli_status_warns_on_missing_task() {
     fs::write(runtime_dir.join("furnace.lock"), "1234").unwrap();
 
     let mut output = Vec::new();
-    let res = forge_cli::commands::status::run_with_writer(path, &mut output);
+    let res = forge_cli::commands::status::run_with_writer_and_provider(
+        path,
+        &mut output,
+        &forge_core::pure::model_resolution::NoopModelQuotaProvider,
+    );
     assert!(res.is_ok());
 
     let output_str = String::from_utf8(output).unwrap();
@@ -197,7 +228,7 @@ async fn test_cli_vision_success() {
     let cli = Cli {
         command: Commands::Vision,
     };
-    let res = app::run_internal(cli, mock_check_success, path).await;
+    let res = app::run_internal_with_writer(cli, mock_check_success, path, &mut Vec::new()).await;
     let _ = res;
 }
 
@@ -220,7 +251,7 @@ async fn test_cli_plan_success() {
             specification_id: None,
         },
     };
-    let res = app::run_internal(cli, mock_check_success, path).await;
+    let res = app::run_internal_with_writer(cli, mock_check_success, path, &mut Vec::new()).await;
     let _ = res;
 }
 
@@ -249,7 +280,7 @@ async fn test_cli_furnace_already_running() {
             command: forge_cli::cli::FurnaceCommands::Start { addr: None },
         },
     };
-    let res = app::run_internal(cli, mock_check_success, path).await;
+    let res = app::run_internal_with_writer(cli, mock_check_success, path, &mut Vec::new()).await;
     assert!(res.is_err());
     assert!(res.unwrap_err().to_string().contains("already running"));
 
@@ -268,7 +299,7 @@ async fn test_cli_stop_fail() {
             command: forge_cli::cli::FurnaceCommands::Stop,
         },
     };
-    let res = app::run_internal(cli, mock_check_success, path).await;
+    let res = app::run_internal_with_writer(cli, mock_check_success, path, &mut Vec::new()).await;
     assert!(res.is_err());
     assert!(res.unwrap_err().to_string().contains("not running"));
 }
@@ -297,7 +328,7 @@ async fn test_cli_work_idle() {
     let cli = Cli {
         command: Commands::Work,
     };
-    let res = app::run_internal(cli, mock_check_success, path).await;
+    let res = app::run_internal_with_writer(cli, mock_check_success, path, &mut Vec::new()).await;
     assert!(res.is_ok());
 }
 
@@ -359,7 +390,7 @@ async fn test_cli_work_aborts_on_inconsistency() {
         command: Commands::Work,
     };
 
-    let res = app::run_internal(cli, mock_check_success, path).await;
+    let res = app::run_internal_with_writer(cli, mock_check_success, path, &mut Vec::new()).await;
     assert!(res.is_err());
     assert!(
         res.unwrap_err()
@@ -427,7 +458,7 @@ async fn test_cli_update_dirty_fail() {
     let cli = Cli {
         command: Commands::Update,
     };
-    let res = app::run_internal(cli, mock_check_success, path).await;
+    let res = app::run_internal_with_writer(cli, mock_check_success, path, &mut Vec::new()).await;
     assert!(res.is_err());
     assert!(res.unwrap_err().to_string().contains("uncommitted changes"));
 }
@@ -440,7 +471,7 @@ async fn test_cli_priority_no_manifest_fail() {
     let cli = Cli {
         command: Commands::Priority,
     };
-    let res = app::run_internal(cli, mock_check_success, path).await;
+    let res = app::run_internal_with_writer(cli, mock_check_success, path, &mut Vec::new()).await;
     assert!(res.is_err());
     assert!(res.unwrap_err().to_string().contains("Manifest not found"));
 }
@@ -511,6 +542,7 @@ async fn test_reproduce_subdirectory_discovery_bug() {
     fs::create_dir_all(&sub_dir).unwrap();
 
     // Mock furnace lock at root
+    setup_mock_cli(&root);
     let runtime_dir = root.join("forge/_runtime");
     fs::create_dir_all(&runtime_dir).unwrap();
     fs::write(runtime_dir.join("furnace.lock"), "1234").unwrap();
@@ -520,7 +552,7 @@ async fn test_reproduce_subdirectory_discovery_bug() {
     };
 
     // This should work if it discovers the root correctly.
-    let res = app::run_internal(cli, mock_check_success, sub_dir).await;
+    let res = app::run_internal_with_writer(cli, mock_check_success, sub_dir, &mut Vec::new()).await;
     assert!(res.is_ok());
 }
 
@@ -875,7 +907,11 @@ def test_add():
 
     // 5. Verify status command works seamlessly on Python stack workspace
     let mut status_output = Vec::new();
-    let res = forge_cli::commands::status::run_with_writer(root.clone(), &mut status_output);
+    let res = forge_cli::commands::status::run_with_writer_and_provider(
+        root.clone(),
+        &mut status_output,
+        &forge_core::pure::model_resolution::NoopModelQuotaProvider,
+    );
     assert!(res.is_ok());
     let status_str = String::from_utf8(status_output).unwrap();
     assert!(status_str.contains("Python Polyglot Proof"));

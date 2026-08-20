@@ -425,6 +425,7 @@ fn create_test_config<'a>(path: &'a Path, gid: &'a str) -> SpawnConfig<'a> {
     config.blueprint_id = Some("B001");
     config.specification_id = Some("S0008");
     config.global_id = Some(gid);
+    config.model = Some("test-model");
     config
 }
 

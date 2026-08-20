@@ -436,7 +436,11 @@ mod when_running_status_command {
         std::fs::write(registry_dir.join("vision.md"), "# Vision").unwrap();
 
         let mut writer = Vec::new();
-        let res = crate::commands::status::run_with_writer(root.to_path_buf(), &mut writer);
+        let res = crate::commands::status::run_with_writer_and_provider(
+            root.to_path_buf(),
+            &mut writer,
+            &forge_core::pure::model_resolution::NoopModelQuotaProvider,
+        );
         assert!(res.is_ok(), "Status run failed with: {:?}", res.err());
 
         let output = String::from_utf8(writer).unwrap();
@@ -518,7 +522,11 @@ mod when_running_status_command {
         std::fs::write(t2_path, invalid_task).unwrap();
 
         let mut writer = Vec::new();
-        let res = crate::commands::status::run_with_writer(root.to_path_buf(), &mut writer);
+        let res = crate::commands::status::run_with_writer_and_provider(
+            root.to_path_buf(),
+            &mut writer,
+            &forge_core::pure::model_resolution::NoopModelQuotaProvider,
+        );
         assert!(res.is_ok(), "Status run failed: {:?}", res.err());
 
         let output = String::from_utf8(writer).unwrap();
@@ -555,7 +563,11 @@ mod when_running_status_command {
         .unwrap();
 
         let mut writer = FailingWriter;
-        let res = crate::commands::status::run_with_writer(root.to_path_buf(), &mut writer);
+        let res = crate::commands::status::run_with_writer_and_provider(
+            root.to_path_buf(),
+            &mut writer,
+            &forge_core::pure::model_resolution::NoopModelQuotaProvider,
+        );
         assert!(res.is_err());
     }
 }
@@ -606,7 +618,8 @@ mod when_displaying_specification_details {
             ..Default::default()
         };
 
-        let res = display_spec_detail(path, &spec);
+        let mut writer = Vec::new();
+        let res = display_spec_detail_with_writer(path, &spec, &mut writer);
         assert!(res.is_ok());
     }
 
@@ -634,7 +647,8 @@ mod when_displaying_specification_details {
             ..Default::default()
         };
 
-        let res = display_spec_detail(path, &spec);
+        let mut writer = Vec::new();
+        let res = display_spec_detail_with_writer(path, &spec, &mut writer);
         assert!(res.is_ok());
     }
 }

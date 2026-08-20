@@ -75,21 +75,22 @@ impl AgentExecutor for RealExecutor {
         args.push("--add-dir".to_string());
         args.push(config.workspace_path.to_str().unwrap().to_string());
 
-        let runtime_dir = config.project_root.join("forge/_runtime");
-        let quota_provider = forge_core::pure::model_resolution::CLIModelQuotaProvider;
-        let matrix = forge_core::pure::model_resolution::resolve_or_reclassify_matrix(
-            &runtime_dir,
-            provider.bin_path(),
-            &quota_provider,
-        );
-
-        let resolved_model = config
-            .model
-            .or_else(|| matrix.get(config.persona_name).map(|c| c.model.as_str()));
+        let resolved_model = if let Some(model) = config.model {
+            Some(model.to_string())
+        } else {
+            let runtime_dir = config.project_root.join("forge/_runtime");
+            let quota_provider = forge_core::pure::model_resolution::CLIModelQuotaProvider;
+            let matrix = forge_core::pure::model_resolution::resolve_or_reclassify_matrix(
+                &runtime_dir,
+                provider.bin_path(),
+                &quota_provider,
+            );
+            matrix.get(config.persona_name).map(|c| c.model.clone())
+        };
 
         if let Some(model) = resolved_model {
             args.push("--model".to_string());
-            args.push(model.to_string());
+            args.push(model);
         }
         if config.is_interactive {
             args.push("--prompt-interactive".to_string());

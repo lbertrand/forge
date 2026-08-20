@@ -190,7 +190,8 @@ mod tests {
                 ..Default::default()
             };
 
-            let res = display_spec_detail(&path, &spec);
+            let mut writer = Vec::new();
+            let res = display_spec_detail_with_writer(&path, &spec, &mut writer);
             assert!(res.is_ok());
         }
     }

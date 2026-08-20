@@ -28,6 +28,15 @@ pub async fn run_internal(
     check_deps: fn(&Path) -> Vec<forge_core::init::DependencyCheck>,
     cwd: PathBuf,
 ) -> Result<()> {
+    run_internal_with_writer(cli, check_deps, cwd, &mut std::io::stdout()).await
+}
+
+pub async fn run_internal_with_writer<W: std::io::Write + Send + 'static>(
+    cli: Cli,
+    check_deps: fn(&Path) -> Vec<forge_core::init::DependencyCheck>,
+    cwd: PathBuf,
+    writer: &mut W,
+) -> Result<()> {
     let root = forge_core::workspace_manager::WorkspaceManager::find_forge_root_from(&cwd)
         .unwrap_or_else(|| cwd.clone());
 
@@ -81,7 +90,7 @@ pub async fn run_internal(
             }
             crate::cli::FurnaceCommands::Stop => commands::furnace::stop(root, false),
         },
-        Commands::Status => commands::status::run(root),
+        Commands::Status => commands::status::run_with_writer(root, writer),
         Commands::Vision => commands::vision::run(root, shutdown_rx.clone()).await,
         Commands::Plan { specification_id } => {
             commands::plan::run(root, specification_id.clone(), shutdown_rx.clone()).await
@@ -89,7 +98,7 @@ pub async fn run_internal(
         Commands::Work => {
             crate::commands::work::orchestrator::run_with_writer(
                 root,
-                &mut std::io::stdout(),
+                writer,
                 shutdown_rx,
             )
             .await
@@ -151,7 +160,7 @@ mod tests {
                     command: crate::cli::FurnaceCommands::Stop,
                 },
             };
-            let _ = run_internal(cli_stop, |_| vec![], path.clone()).await;
+            let _ = run_internal_with_writer(cli_stop, |_| vec![], path.clone(), &mut Vec::new()).await;
 
             let usage_lock_path = runtime_dir.join("furnace.usage");
             assert!(!usage_lock_path.exists());
@@ -170,7 +179,7 @@ mod tests {
             let cli_status = Cli {
                 command: Commands::Status,
             };
-            let _ = run_internal(cli_status, |_| vec![], path.clone()).await;
+            let _ = run_internal_with_writer(cli_status, |_| vec![], path.clone(), &mut Vec::new()).await;
             assert!(!usage_lock_path.exists());
         }
     }
@@ -213,7 +222,7 @@ mod tests {
 
             // The command execution itself might fail in this minimal test env,
             // but the assets restoration hook happens before command matching.
-            let _result = run_internal(cli_vision, |_| vec![], path.clone()).await;
+            let _result = run_internal_with_writer(cli_vision, |_| vec![], path.clone(), &mut Vec::new()).await;
 
             // Verify that forge/assets has been successfully restored/created
             assert!(assets_dir.exists());

@@ -81,7 +81,6 @@ if [ "{bin_name}" = "agy" ]; then
     exit 0
   fi
   if echo "$@" | grep -q -- "--prompt-interactive"; then
-    echo "INTERACTIVE_MODE"
     exit 0
   fi
   if ! echo "$@" | grep -q -- "--log-file"; then
