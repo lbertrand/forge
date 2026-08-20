@@ -60,7 +60,7 @@ pub mod tests;
 pub use self::approved::process_approved_task;
 pub use self::approved::process_approved_task_inner;
 pub use self::errors::handle_task_error;
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 pub use self::executor::MockExecutor;
 pub use self::executor::{AgentExecutor, RealExecutor, SandboxedExecutor, SpawnConfig};
 pub use self::log_processor::process_log_line;

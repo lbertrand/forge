@@ -529,6 +529,7 @@ dependencies = [
  "clap",
  "console",
  "dialoguer",
+ "forge-cli",
  "forge-core",
  "fs2",
  "furnace-mcp",

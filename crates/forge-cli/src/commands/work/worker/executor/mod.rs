@@ -8,9 +8,9 @@ pub use types::{CLIProvider, SpawnConfig};
 mod real;
 pub use real::RealExecutor;
 
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 mod mock;
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 pub use mock::{MockExecutor, OwnedSpawnConfig};
 
 pub trait AgentExecutor: Send + Sync {

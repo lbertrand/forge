@@ -1,4 +1,3 @@
-use super::*;
 use crate::commands::work::worker::{
     MockExecutor, TaskPulsePaths, WorkerResult, handle_task_error,
 };
@@ -78,8 +77,6 @@ mod when_handling_task_errors {
     async fn should_transition_to_stuck_on_dead_letter_threshold() {
         let temp = tempdir().unwrap();
         let root = temp.path();
-
-        setup_mock_cli_provider(root, 0);
 
         let spec_id = "S0001";
         let bp_id = "B001";
@@ -445,8 +442,6 @@ mod when_handling_task_errors {
     async fn should_transition_to_stuck_on_permanent_failure() {
         let temp = tempdir().unwrap();
         let root = temp.path();
-
-        setup_mock_cli_provider(root, 0);
 
         let spec_id = "S0015";
         let bp_id = "B001";

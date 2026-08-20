@@ -1,5 +1,5 @@
 use forge_cli::commands::work::orchestrator::run_with_writer_inner;
-use forge_cli::commands::work::worker::RealExecutor;
+use forge_cli::commands::work::worker::MockExecutor;
 use forge_core::pure::task_machine::TaskStatus;
 use forge_core::registry;
 use forge_core::sandbox::Sandbox;
@@ -131,12 +131,12 @@ async fn test_governor_prioritization() {
         .output()
         .unwrap();
 
-    // 4. Mock CLI and runtime
-    let _cli_guard = sandbox.mock_cli().unwrap();
+    // 4. Runtime state (agent execution is stubbed by MockExecutor, so no CLI on disk)
     fs::create_dir_all(path.join("forge/_runtime")).unwrap();
     fs::write(path.join("forge/_runtime/furnace.lock"), "1234").unwrap();
 
     // 5. Run Governor
+    let executor = MockExecutor::new(true);
     let mut buffer = Vec::new();
     let (tx, shutdown_rx) = tokio::sync::watch::channel(false);
     let reader = std::io::Cursor::new(b"y\n");
@@ -146,21 +146,24 @@ async fn test_governor_prioritization() {
         let _ = tx.send(true);
     });
 
-    run_with_writer_inner(
-        &RealExecutor,
-        path.clone(),
-        &mut buffer,
-        reader,
-        shutdown_rx,
-    )
-    .await
-    .unwrap();
+    run_with_writer_inner(&executor, path.clone(), &mut buffer, reader, shutdown_rx)
+        .await
+        .unwrap();
 
     let output = String::from_utf8(buffer).unwrap();
 
     // Verify S2 was prioritized
     assert!(output.contains("S0002-B001-T01"));
     assert!(!output.contains("S0001-B001-T01"));
+
+    // The stub records what it was asked to run, so assert on the spawn directly
+    // rather than only on the log text.
+    let spawned: Vec<_> = executor
+        .spawned_configs()
+        .iter()
+        .filter_map(|c| c.global_id.clone())
+        .collect();
+    assert_eq!(spawned, vec!["S0002-B001-T01".to_string()]);
 }
 
 #[tokio::test]
@@ -169,8 +172,9 @@ async fn test_governor_rework_loop() {
     let sandbox = Sandbox::new();
     let path = sandbox.path();
 
-    // 1. Setup git, registry, and mock CLI
-    let _cli_guard = sandbox.setup_all("ReworkTest").unwrap();
+    // 1. Setup git and registry (agent execution is stubbed by MockExecutor)
+    sandbox.init_git().unwrap();
+    sandbox.init_registry("ReworkTest").unwrap();
     setup_test_specs_and_blueprints(&path, "S0001", "B001");
 
     // 2. Setup Task and Pulse in PROPOSED status
@@ -218,6 +222,7 @@ async fn test_governor_rework_loop() {
     fs::write(path.join("forge/_runtime/furnace.lock"), "1234").unwrap();
 
     // 3. Run Governor with 'r' input
+    let executor = MockExecutor::new(true);
     let mut buffer = Vec::new();
     let (tx, shutdown_rx) = tokio::sync::watch::channel(false);
     let reader = std::io::Cursor::new(b"r\nPlease fix the things\n");
@@ -227,15 +232,9 @@ async fn test_governor_rework_loop() {
         let _ = tx.send(true);
     });
 
-    run_with_writer_inner(
-        &RealExecutor,
-        path.clone(),
-        &mut buffer,
-        reader,
-        shutdown_rx,
-    )
-    .await
-    .unwrap();
+    run_with_writer_inner(&executor, path.clone(), &mut buffer, reader, shutdown_rx)
+        .await
+        .unwrap();
 
     // 4. Verify results
     let updated_task = registry::read_task(&task_path).unwrap();

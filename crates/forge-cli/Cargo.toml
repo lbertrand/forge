@@ -13,6 +13,11 @@ path = "src/main.rs"
 [lints]
 workspace = true
 
+[features]
+# Exposes in-crate test doubles (e.g. MockExecutor) to integration tests.
+# Enabled automatically for `cargo test` via the self dev-dependency below.
+test-support = []
+
 [dependencies]
 forge-core = { path = "../forge-core" }
 furnace-mcp = { path = "../furnace-mcp" }
@@ -29,5 +34,9 @@ tokio.workspace = true
 walkdir.workspace = true
 
 [dev-dependencies]
+# Self dev-dependency: makes `test-support` active when building test targets,
+# so integration tests in tests/ can use the same doubles as unit tests.
+forge-cli = { path = ".", features = ["test-support"] }
+
 git2.workspace = true
 tempfile.workspace = true

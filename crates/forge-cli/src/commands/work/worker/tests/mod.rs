@@ -45,10 +45,6 @@ pub fn setup_git_repo(path: &Path) {
 }
 
 pub fn setup_mock_cli(path: &Path, bin_name: &str, exit_code: i32) -> PathBuf {
-    setup_mock_cli_ext(path, bin_name, exit_code, true)
-}
-
-pub fn setup_mock_cli_ext(path: &Path, bin_name: &str, exit_code: i32, _force: bool) -> PathBuf {
     let bin_dir = path.join("bin");
     fs::create_dir_all(&bin_dir).unwrap();
     let bin_path = bin_dir.join(bin_name);
