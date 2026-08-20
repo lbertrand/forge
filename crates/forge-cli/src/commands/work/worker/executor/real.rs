@@ -110,17 +110,13 @@ impl AgentExecutor for RealExecutor {
 
         let provider = CLIProvider::discover_from_root(config.project_root);
         let runtime_dir = config.project_root.join("forge/_runtime");
-        let quota_provider = forge_core::pure::model_resolution::CLIModelQuotaProvider;
-        let matrix = forge_core::pure::model_resolution::resolve_or_reclassify_matrix(
-            &runtime_dir,
-            provider.bin_path(),
-            &quota_provider,
-        );
+        let args = self.args(&config);
+        let matrix =
+            forge_core::pure::model_resolution::PersonaMatrix::read_from_file(&runtime_dir)
+                .unwrap_or_default();
         let resolved_model = config
             .model
             .or_else(|| matrix.get(config.persona_name).map(|c| c.model.as_str()));
-
-        let args = self.args(&config);
 
         if config.is_interactive {
             let mut std_cmd = std::process::Command::new(provider.bin_path());

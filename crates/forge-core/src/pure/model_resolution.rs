@@ -143,6 +143,7 @@ fn run_command_with_timeout(
     timeout: std::time::Duration,
 ) -> Option<String> {
     use std::io::Read;
+    cmd.stdin(std::process::Stdio::null());
     cmd.stdout(std::process::Stdio::piped());
     cmd.stderr(std::process::Stdio::null());
 
@@ -183,13 +184,13 @@ impl ModelQuotaProvider for CLIModelQuotaProvider {
             .arg("--dangerously-skip-permissions")
             .arg("--print")
             .arg("/usage");
-        run_command_with_timeout(cmd, std::time::Duration::from_millis(1500))
+        run_command_with_timeout(cmd, std::time::Duration::from_secs(15))
     }
 
     fn fetch_models_output(&self, bin_path: &str) -> Option<String> {
         let mut cmd = std::process::Command::new(bin_path);
         cmd.arg("models");
-        run_command_with_timeout(cmd, std::time::Duration::from_millis(1500))
+        run_command_with_timeout(cmd, std::time::Duration::from_secs(15))
     }
 
     fn execute_classification_prompt(&self, bin_path: &str, prompt: &str) -> Option<String> {
@@ -199,7 +200,7 @@ impl ModelQuotaProvider for CLIModelQuotaProvider {
             .arg("--dangerously-skip-permissions")
             .arg("--print")
             .arg(prompt);
-        run_command_with_timeout(cmd, std::time::Duration::from_secs(10))
+        run_command_with_timeout(cmd, std::time::Duration::from_secs(45))
     }
 }
 
@@ -227,19 +228,32 @@ pub fn resolve_or_reclassify_matrix(
     quota_provider: &dyn ModelQuotaProvider,
 ) -> PersonaMatrix {
     let usage_output = quota_provider.fetch_usage_output(provider_bin);
+    resolve_or_reclassify_matrix_with_usage(
+        runtime_dir,
+        provider_bin,
+        quota_provider,
+        usage_output.as_deref(),
+    )
+}
+
+/// Variant of `resolve_or_reclassify_matrix` that accepts pre-fetched usage output.
+pub fn resolve_or_reclassify_matrix_with_usage(
+    runtime_dir: &std::path::Path,
+    provider_bin: &str,
+    quota_provider: &dyn ModelQuotaProvider,
+    usage_output: Option<&str>,
+) -> PersonaMatrix {
     let cached_matrix = PersonaMatrix::read_from_file(runtime_dir);
 
     if let Some(m) = cached_matrix.as_ref() {
-        let is_stale = usage_output
-            .as_ref()
-            .is_some_and(|usage| matrix_has_exhausted_models(m, usage));
+        let is_stale = usage_output.is_some_and(|usage| matrix_has_exhausted_models(m, usage));
         if !is_stale {
             return m.clone();
         }
     }
 
     if let Some(models_output) = quota_provider.fetch_models_output(provider_bin) {
-        let prompt = build_classification_prompt(&models_output, usage_output.as_deref());
+        let prompt = build_classification_prompt(&models_output, usage_output);
         let response_json = quota_provider.execute_classification_prompt(provider_bin, &prompt);
         let new_matrix = response_json.as_deref().and_then(parse_ai_matrix_json);
         if let Some(matrix) = new_matrix.filter(|m| !m.assignments.is_empty()) {
@@ -316,15 +330,42 @@ Return ONLY a single valid JSON object in this exact schema with no extra text o
 /// Parses the JSON response returned by the AGY AI classification prompt.
 pub fn parse_ai_matrix_json(json_str: &str) -> Option<PersonaMatrix> {
     let trimmed = json_str.trim();
-    let clean_json = if let Some(stripped) = trimmed.strip_prefix("```json") {
-        stripped.strip_suffix("```").unwrap_or(stripped).trim()
-    } else if let Some(stripped) = trimmed.strip_prefix("```") {
-        stripped.strip_suffix("```").unwrap_or(stripped).trim()
-    } else {
-        trimmed
-    };
+    if let Ok(matrix) = serde_json::from_str::<PersonaMatrix>(trimmed) {
+        return Some(matrix);
+    }
 
-    serde_json::from_str::<PersonaMatrix>(clean_json).ok()
+    // Try finding code block ```json ... ``` or ``` ... ```
+    if let Some(start) = trimmed.find("```json") {
+        let content = &trimmed[start + 7..];
+        if let Some(end) = content.rfind("```") {
+            let candidate = content[..end].trim();
+            if let Ok(matrix) = serde_json::from_str::<PersonaMatrix>(candidate) {
+                return Some(matrix);
+            }
+        }
+    } else if let Some(start) = trimmed.find("```") {
+        let content = &trimmed[start + 3..];
+        if let Some(end) = content.rfind("```") {
+            let candidate = content[..end].trim();
+            if let Ok(matrix) = serde_json::from_str::<PersonaMatrix>(candidate) {
+                return Some(matrix);
+            }
+        }
+    }
+
+    // Try extracting between outermost braces
+    if let Some((start, end)) = trimmed
+        .find('{')
+        .zip(trimmed.rfind('}'))
+        .filter(|&(start, end)| start < end)
+    {
+        let candidate = &trimmed[start..=end];
+        if let Ok(matrix) = serde_json::from_str::<PersonaMatrix>(candidate) {
+            return Some(matrix);
+        }
+    }
+
+    None
 }
 
 #[cfg(test)]
@@ -388,6 +429,29 @@ mod tests {
     }
 
     #[test]
+    fn should_parse_json_with_surrounding_commentary() {
+        let response = r#"Here is the requested model resolution matrix:
+```json
+{
+  "assignments": {
+    "smith": { "model": "gemini-3.7-flash-medium", "effort": "medium" },
+    "inspector": { "model": "claude-sonnet-4-6", "effort": "high" }
+  },
+  "adversarial_pairing_active": true
+}
+```
+Please let me know if you need changes."#;
+        let matrix =
+            parse_ai_matrix_json(response).expect("Failed to parse response with commentary");
+        assert!(matrix.adversarial_pairing_active);
+        assert_eq!(
+            matrix.get("smith").unwrap().model,
+            "gemini-3.7-flash-medium"
+        );
+        assert_eq!(matrix.get("inspector").unwrap().model, "claude-sonnet-4-6");
+    }
+
+    #[test]
     fn should_identify_models_that_support_effort() {
         assert!(supports_effort(Some("gemini-3.6-flash-medium")));
         assert!(supports_effort(Some("gemini-3.1-pro-high")));
@@ -444,5 +508,23 @@ mod tests {
 
         let updated = resolve_or_reclassify_matrix(temp_dir.path(), "agy", &mock);
         assert_eq!(updated.get("smith").unwrap().model, "gemini-3.6-flash");
+    }
+
+    #[test]
+    fn should_resolve_with_pre_fetched_usage() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let mock = MockProvider {
+            usage: None,
+            models: Some("gemini-3.7-flash   Gemini Flash".to_string()),
+            ai_response: Some(r#"{"assignments":{"smith":{"model":"gemini-3.7-flash","effort":"medium"}},"adversarial_pairing_active":false}"#.to_string()),
+        };
+
+        let matrix = resolve_or_reclassify_matrix_with_usage(
+            temp_dir.path(),
+            "agy",
+            &mock,
+            Some("Gemini Models\tWeekly Limit Remaining\t80%\t2026-08-26T21:04:52Z"),
+        );
+        assert_eq!(matrix.get("smith").unwrap().model, "gemini-3.7-flash");
     }
 }

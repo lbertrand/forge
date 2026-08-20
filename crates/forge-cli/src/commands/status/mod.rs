@@ -47,15 +47,17 @@ pub fn run_with_writer_and_provider<W: std::io::Write>(
     )?;
 
     let runtime_dir = root.join("forge/_runtime");
-    let provider = crate::commands::work::worker::executor::CLIProvider::discover();
-    let matrix = forge_core::pure::model_resolution::resolve_or_reclassify_matrix(
+    let provider = crate::commands::work::worker::executor::CLIProvider::discover_from_root(&root);
+    let usage_str = quota_provider.fetch_usage_output(provider.bin_path());
+    let matrix = forge_core::pure::model_resolution::resolve_or_reclassify_matrix_with_usage(
         &runtime_dir,
         provider.bin_path(),
         quota_provider,
+        usage_str.as_deref(),
     );
 
-    if let Some(usage_str) = quota_provider.fetch_usage_output(provider.bin_path()) {
-        let quota_list = forge_core::pure::model_resolution::parse_usage_output(&usage_str);
+    if let Some(ref usage) = usage_str {
+        let quota_list = forge_core::pure::model_resolution::parse_usage_output(usage);
         if !quota_list.is_empty() {
             writeln!(writer, "{}", style("Model Quota Usage:").bold().cyan())?;
             for q in quota_list {
