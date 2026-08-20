@@ -86,6 +86,16 @@ impl WorkspaceManager {
         self.with_git_lock(|| self.git.commit_file(file_path.as_ref(), message))
     }
 
+    /// Stages and commits several paths in one commit, under the git lock.
+    pub fn commit_paths(&self, paths: &[&Path], message: &str) -> Result<bool> {
+        self.with_git_lock(|| self.git.commit_paths(paths, message))
+    }
+
+    /// Force-deletes a local branch, under the git lock.
+    pub fn delete_branch(&self, branch: &str) -> Result<()> {
+        self.with_git_lock(|| self.git.delete_branch(branch))
+    }
+
     pub fn commit_all(&self, message: &str) -> Result<()> {
         self.with_git_lock(|| self.git.commit_all(message))
     }

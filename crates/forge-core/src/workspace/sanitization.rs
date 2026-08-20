@@ -70,6 +70,7 @@ pub struct MockGitRunner {
     pub staged_files: Arc<Mutex<Vec<PathBuf>>>,
     pub commit_messages: Arc<Mutex<Vec<String>>>,
     pub merged_branches: Arc<Mutex<Vec<(String, String)>>>,
+    pub deleted_branches: Arc<Mutex<Vec<String>>>,
 }
 
 impl Default for MockGitRunner {
@@ -82,6 +83,7 @@ impl Default for MockGitRunner {
             staged_files: Arc::new(Mutex::new(Vec::new())),
             commit_messages: Arc::new(Mutex::new(Vec::new())),
             merged_branches: Arc::new(Mutex::new(Vec::new())),
+            deleted_branches: Arc::new(Mutex::new(Vec::new())),
         }
     }
 }
@@ -182,8 +184,10 @@ impl GitRunner for MockGitRunner {
         if args.contains(&"diff") && args.contains(&"--cached") {
             let staged = self.staged_files.lock().unwrap();
             let has_staged = !staged.is_empty();
+            // `--exit-code` mirrors diff(1): 0 means no differences, 1 means there
+            // are staged differences to commit.
             return Ok(std::process::Output {
-                status: if has_staged { ok_status } else { err_status },
+                status: if has_staged { err_status } else { ok_status },
                 stdout: vec![],
                 stderr: vec![],
             });
@@ -221,6 +225,20 @@ impl GitRunner for MockGitRunner {
             } else if args.contains(&"remove") {
                 let wt_path = PathBuf::from(args.last().unwrap_or(&""));
                 self.worktrees.lock().unwrap().remove(&wt_path);
+            }
+            return Ok(std::process::Output {
+                status: ok_status,
+                stdout: vec![],
+                stderr: vec![],
+            });
+        }
+
+        if args.contains(&"branch") && args.contains(&"-D") {
+            if let Some(name) = args.last() {
+                self.deleted_branches
+                    .lock()
+                    .unwrap()
+                    .push((*name).to_string());
             }
             return Ok(std::process::Output {
                 status: ok_status,

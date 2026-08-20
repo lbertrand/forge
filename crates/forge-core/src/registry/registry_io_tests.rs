@@ -679,3 +679,114 @@ async fn test_registry_interaction_uses_tempdir_and_sets_forge_root() {
     assert_eq!(resolved_root, sandbox.path());
     assert!(resolved_root.exists());
 }
+
+mod when_committing_the_manifest {
+    use super::*;
+    use std::process::Command;
+
+    fn configure_identity(root: &std::path::Path) {
+        for args in [
+            ["config", "user.email", "t@e.com"],
+            ["config", "user.name", "t"],
+        ] {
+            Command::new("git")
+                .arg("-C")
+                .arg(root)
+                .args(args)
+                .output()
+                .unwrap();
+        }
+    }
+
+    fn subject_of_head(root: &std::path::Path) -> String {
+        let out = Command::new("git")
+            .arg("-C")
+            .arg(root)
+            .args(["log", "-1", "--pretty=%s"])
+            .output()
+            .unwrap();
+        String::from_utf8_lossy(&out.stdout).trim().to_string()
+    }
+
+    fn files_in_head(root: &std::path::Path) -> String {
+        let out = Command::new("git")
+            .arg("-C")
+            .arg(root)
+            .args(["show", "--name-only", "--pretty=format:", "HEAD"])
+            .output()
+            .unwrap();
+        String::from_utf8_lossy(&out.stdout).to_string()
+    }
+
+    #[tokio::test]
+    async fn should_commit_the_manifest_and_the_archived_pulse_together() {
+        let _guard = crate::test_utils::SERIAL_TEST.lock().await.unwrap();
+        let sandbox = Sandbox::new();
+        sandbox.init_git().unwrap();
+        let root = sandbox.path();
+        configure_identity(&root);
+
+        let global_id = "S0001-B001-T01";
+
+        sandbox
+            .write_file(
+                "forge/registry/manifest.json",
+                r#"{"project":"Test","version":"1.0.0","specifications":[]}"#,
+            )
+            .unwrap();
+        sandbox
+            .write_file(
+                format!("forge/archives/{}/pulse.json", global_id),
+                r#"{"schema_version":1}"#,
+            )
+            .unwrap();
+
+        let manifest_path = root.join("forge/registry/manifest.json");
+        commit_manifest(&manifest_path, global_id, TaskStatus::Completed).unwrap();
+
+        assert_eq!(
+            subject_of_head(&root),
+            format!(
+                "merge({}): transition to {}",
+                global_id,
+                TaskStatus::Completed
+            )
+        );
+
+        // Both pathspecs must land in the same commit.
+        let files = files_in_head(&root);
+        assert!(
+            files.contains("forge/registry/manifest.json"),
+            "manifest missing from commit: {}",
+            files
+        );
+        assert!(
+            files.contains(&format!("forge/archives/{}/pulse.json", global_id)),
+            "archived pulse missing from commit: {}",
+            files
+        );
+    }
+
+    #[tokio::test]
+    async fn should_commit_the_manifest_alone_when_no_pulse_was_archived() {
+        let _guard = crate::test_utils::SERIAL_TEST.lock().await.unwrap();
+        let sandbox = Sandbox::new();
+        sandbox.init_git().unwrap();
+        let root = sandbox.path();
+        configure_identity(&root);
+
+        sandbox
+            .write_file(
+                "forge/registry/manifest.json",
+                r#"{"project":"Test","version":"1.0.0","specifications":[]}"#,
+            )
+            .unwrap();
+
+        let manifest_path = root.join("forge/registry/manifest.json");
+        commit_manifest(&manifest_path, "S0002-B001-T01", TaskStatus::Completed).unwrap();
+
+        let files = files_in_head(&root);
+        assert!(files.contains("forge/registry/manifest.json"), "{}", files);
+        assert!(!files.contains("pulse.json"), "{}", files);
+    }
+}

@@ -56,12 +56,10 @@ pub(crate) fn cleanup_deprecated_tasks<W: Write>(
                         );
                     }
 
+                    // Best-effort: remove_worktree already deletes the branch it
+                    // found checked out, so this only matters for a detached HEAD.
                     let branch_name = format!("task/{}", global_id);
-                    let _ = std::process::Command::new("git")
-                        .arg("-C")
-                        .arg(root)
-                        .args(["branch", "-D", &branch_name])
-                        .output();
+                    let _ = ws_manager.delete_branch(&branch_name);
                 }
 
                 if let Some(archive_base) = archived_path {

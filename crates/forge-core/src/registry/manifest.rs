@@ -461,36 +461,20 @@ pub fn commit_manifest(path: &Path, global_id: &str, status: TaskStatus) -> Resu
 
     if let Some(repo_root) = WorkspaceManager::find_git_root_from(path) {
         let ws = WorkspaceManager::new(&repo_root);
-        ws.with_git_lock(|| {
-            // Stage the manifest file
-            let _ = std::process::Command::new("git")
-                .arg("-C")
-                .arg(&repo_root)
-                .arg("add")
-                .arg(path)
-                .output();
 
-            // Stage the archived pulse.json if it exists
-            let archived_pulse = repo_root
-                .join("forge/archives")
-                .join(global_id)
-                .join("pulse.json");
-            if archived_pulse.exists() {
-                let _ = std::process::Command::new("git")
-                    .arg("-C")
-                    .arg(&repo_root)
-                    .arg("add")
-                    .arg(&archived_pulse)
-                    .output();
-            }
+        // Stage the manifest, plus the archived pulse.json when the sweep produced one.
+        let archived_pulse = repo_root
+            .join("forge/archives")
+            .join(global_id)
+            .join("pulse.json");
 
-            // Commit both staged files
-            let _ = std::process::Command::new("git")
-                .arg("-C")
-                .arg(&repo_root)
-                .args(["commit", "-m", &message])
-                .output();
-        });
+        let mut paths: Vec<&Path> = vec![path];
+        if archived_pulse.exists() {
+            paths.push(&archived_pulse);
+        }
+
+        // Best-effort, as before: a failure here must not abort the transition.
+        let _ = ws.commit_paths(&paths, &message);
     }
     Ok(())
 }
