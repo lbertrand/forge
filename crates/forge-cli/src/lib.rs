@@ -191,9 +191,6 @@ mod tests {
         let temp = tempdir().unwrap();
         let path = temp.path().to_path_buf();
 
-        // Setup mock agy to avoid executing real interactive binaries in tests
-        crate::commands::work::worker::tests::setup_mock_cli_provider(&path, 0);
-
         // Setup minimal registry
         let reg_dir = path.join("forge/registry");
         fs::create_dir_all(&reg_dir).unwrap();
@@ -220,14 +217,20 @@ mod tests {
             Commands::Work,
         ];
 
+        // Vision, Plan and Work spawn agents and Status shells out for quota; stub
+        // both so this never reaches a real `agy` on the developer's PATH.
+        let executor = crate::commands::work::worker::MockExecutor::new(true);
+
         for cmd in commands {
             let cli = Cli { command: cmd };
             let mut output = Vec::new();
-            let _ = crate::app::run_internal_with_writer(
+            let _ = crate::app::run_internal_with_deps(
                 cli,
                 mock_check_success,
                 path.clone(),
                 &mut output,
+                &executor,
+                &forge_core::pure::model_resolution::NoopModelQuotaProvider,
             )
             .await;
         }

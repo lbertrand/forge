@@ -1,5 +1,6 @@
 use crate::cli::{Cli, Commands};
 use crate::commands;
+use crate::commands::work::worker::{AgentExecutor, SandboxedExecutor};
 use anyhow::Result;
 use std::path::{Path, PathBuf};
 
@@ -31,12 +32,45 @@ pub async fn run_internal(
     run_internal_with_writer(cli, check_deps, cwd, &mut std::io::stdout()).await
 }
 
+/// Production entry point: agent-spawning commands run under the sandbox.
 pub async fn run_internal_with_writer<W: std::io::Write + Send + 'static>(
     cli: Cli,
     check_deps: fn(&Path) -> Vec<forge_core::init::DependencyCheck>,
     cwd: PathBuf,
     writer: &mut W,
 ) -> Result<()> {
+    run_internal_with_deps(
+        cli,
+        check_deps,
+        cwd,
+        writer,
+        &SandboxedExecutor,
+        &forge_core::pure::model_resolution::CLIModelQuotaProvider,
+    )
+    .await
+}
+
+/// Same as [`run_internal_with_writer`], but with both collaborators that reach
+/// for an external process injected, so callers can drive the command dispatch
+/// without ever invoking a real agent CLI.
+///
+/// One executor covers all three agent-spawning commands: Vision and Plan always
+/// spawn interactively, and `SandboxedExecutor` delegates interactive spawns to
+/// `RealExecutor`, so passing it here reproduces the previous per-command defaults.
+/// The quota provider is separate because Status shells out for usage without
+/// spawning an agent at all.
+pub async fn run_internal_with_deps<W, E>(
+    cli: Cli,
+    check_deps: fn(&Path) -> Vec<forge_core::init::DependencyCheck>,
+    cwd: PathBuf,
+    writer: &mut W,
+    executor: &E,
+    quota_provider: &dyn forge_core::pure::model_resolution::ModelQuotaProvider,
+) -> Result<()>
+where
+    W: std::io::Write + Send + 'static,
+    E: AgentExecutor,
+{
     let root = forge_core::workspace_manager::WorkspaceManager::find_forge_root_from(&cwd)
         .unwrap_or_else(|| cwd.clone());
 
@@ -90,13 +124,31 @@ pub async fn run_internal_with_writer<W: std::io::Write + Send + 'static>(
             }
             crate::cli::FurnaceCommands::Stop => commands::furnace::stop(root, false),
         },
-        Commands::Status => commands::status::run_with_writer(root, writer),
-        Commands::Vision => commands::vision::run(root, shutdown_rx.clone()).await,
+        Commands::Status => {
+            commands::status::run_with_writer_and_provider(root, writer, quota_provider)
+        }
+        Commands::Vision => {
+            commands::vision::run_with_executor(root, executor, shutdown_rx.clone()).await
+        }
         Commands::Plan { specification_id } => {
-            commands::plan::run(root, specification_id.clone(), shutdown_rx.clone()).await
+            commands::plan::run_with_executor(
+                root,
+                specification_id.clone(),
+                executor,
+                shutdown_rx.clone(),
+            )
+            .await
         }
         Commands::Work => {
-            crate::commands::work::orchestrator::run_with_writer(root, writer, shutdown_rx).await
+            crate::commands::work::orchestrator::run_with_writer_ext(
+                executor,
+                &forge_core::launcher::RealFurnaceLauncher,
+                root,
+                writer,
+                std::io::stdin(),
+                shutdown_rx,
+            )
+            .await
         }
         Commands::Update => commands::update::run(root).await,
         Commands::Priority => commands::priority::run(root).await,
@@ -106,7 +158,22 @@ pub async fn run_internal_with_writer<W: std::io::Write + Send + 'static>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::commands::work::worker::MockExecutor;
     use tempfile::tempdir;
+
+    /// Drives the dispatch with both external-process collaborators stubbed, so a
+    /// real `agy` on the developer's PATH is never invoked.
+    async fn run_stubbed(cli: Cli, cwd: PathBuf) -> Result<()> {
+        run_internal_with_deps(
+            cli,
+            |_| vec![],
+            cwd,
+            &mut Vec::new(),
+            &MockExecutor::new(true),
+            &forge_core::pure::model_resolution::NoopModelQuotaProvider,
+        )
+        .await
+    }
 
     mod when_managing_furnace_lifecycle_via_guards {
         use super::*;
@@ -155,8 +222,7 @@ mod tests {
                     command: crate::cli::FurnaceCommands::Stop,
                 },
             };
-            let _ =
-                run_internal_with_writer(cli_stop, |_| vec![], path.clone(), &mut Vec::new()).await;
+            let _ = run_stubbed(cli_stop, path.clone()).await;
 
             let usage_lock_path = runtime_dir.join("furnace.usage");
             assert!(!usage_lock_path.exists());
@@ -175,8 +241,7 @@ mod tests {
             let cli_status = Cli {
                 command: Commands::Status,
             };
-            let _ = run_internal_with_writer(cli_status, |_| vec![], path.clone(), &mut Vec::new())
-                .await;
+            let _ = run_stubbed(cli_status, path.clone()).await;
             assert!(!usage_lock_path.exists());
         }
     }
@@ -188,9 +253,6 @@ mod tests {
         async fn should_restore_assets_from_embedded_storage_when_running_command() {
             let temp = tempdir().unwrap();
             let path = temp.path().to_path_buf();
-
-            // Setup mock agy to avoid executing real interactive binaries in tests
-            crate::commands::work::worker::tests::setup_mock_cli_provider(&path, 0);
 
             // Mock furnace lock to avoid background process
             let runtime_dir = path.join("forge/_runtime");
@@ -219,9 +281,16 @@ mod tests {
 
             // The command execution itself might fail in this minimal test env,
             // but the assets restoration hook happens before command matching.
-            let _result =
-                run_internal_with_writer(cli_vision, |_| vec![], path.clone(), &mut Vec::new())
-                    .await;
+            // A stubbed executor keeps this from reaching a real agent CLI.
+            let _result = run_internal_with_deps(
+                cli_vision,
+                |_| vec![],
+                path.clone(),
+                &mut Vec::new(),
+                &MockExecutor::new(true),
+                &forge_core::pure::model_resolution::NoopModelQuotaProvider,
+            )
+            .await;
 
             // Verify that forge/assets has been successfully restored/created
             assert!(assets_dir.exists());

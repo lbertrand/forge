@@ -1,13 +1,9 @@
-use crate::commands::work::worker::executor::{AgentExecutor, RealExecutor, SpawnConfig};
+use crate::commands::work::worker::executor::{AgentExecutor, SpawnConfig};
 use crate::commands::work::worker::spawner::spawn_agent;
 use anyhow::Result;
 use forge_core::launcher::ensure_furnace_running_in_dir;
 use std::path::PathBuf;
 use tokio::sync::watch::Receiver;
-
-pub async fn run(cwd: PathBuf, shutdown_rx: Receiver<bool>) -> Result<()> {
-    run_with_executor(cwd, &RealExecutor, shutdown_rx).await
-}
 
 pub async fn run_with_executor(
     cwd: PathBuf,
