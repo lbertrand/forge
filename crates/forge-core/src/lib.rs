@@ -10,6 +10,7 @@ pub mod pure;
 pub mod registry;
 pub mod sandbox;
 pub mod sync;
+#[cfg(any(test, feature = "test-support"))]
 pub mod test_utils;
 pub mod traceability;
 pub mod transaction;

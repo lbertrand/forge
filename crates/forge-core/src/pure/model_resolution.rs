@@ -204,10 +204,14 @@ impl ModelQuotaProvider for CLIModelQuotaProvider {
     }
 }
 
-/// No-op implementation for offline, test, or fallback environments.
+/// Provider that reports no quota information at all, so model resolution falls
+/// back to whatever the persona matrix already holds. Used only by tests; no
+/// production path constructs it.
+#[cfg(any(test, feature = "test-support"))]
 #[derive(Debug, Clone, Copy, Default)]
 pub struct NoopModelQuotaProvider;
 
+#[cfg(any(test, feature = "test-support"))]
 impl ModelQuotaProvider for NoopModelQuotaProvider {
     fn fetch_usage_output(&self, _bin_path: &str) -> Option<String> {
         None

@@ -38,6 +38,8 @@ pub async fn run_with_writer<W: Write + Send + 'static>(
     .await
 }
 
+/// Test entry point: runs the orchestrator without launching a real furnace.
+#[cfg(any(test, feature = "test-support"))]
 pub async fn run_with_writer_inner<
     E: AgentExecutor,
     W: Write + Send + 'static,

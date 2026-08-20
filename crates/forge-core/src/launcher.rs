@@ -229,9 +229,13 @@ impl FurnaceLauncher for RealFurnaceLauncher {
     }
 }
 
+/// Launcher that does nothing. Only tests want this; production always launches
+/// the furnace for real.
+#[cfg(any(test, feature = "test-support"))]
 #[derive(Clone, Copy, Default, Debug)]
 pub struct NoopFurnaceLauncher;
 
+#[cfg(any(test, feature = "test-support"))]
 impl FurnaceLauncher for NoopFurnaceLauncher {
     fn ensure_running<'a>(
         &'a self,

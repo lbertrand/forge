@@ -6,5 +6,5 @@ pub mod worker;
 mod tests;
 
 pub use orchestrator::run_with_writer;
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 pub use orchestrator::run_with_writer_inner;
