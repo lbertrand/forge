@@ -164,7 +164,12 @@ impl<'a> SpawnConfig<'a> {
         if self.is_interactive {
             context_content.push_str("INTERACTIVE: YES\n- You MUST engage the Director directly in conversation for approval.\n- Present your proposal or report to the Director in natural language text and await their feedback.\n- You SHALL NOT apply plans autonomously.\n");
         } else {
-            context_content.push_str("INTERACTIVE: NO (Autonomous Recovery / Batch Mode)\n- You SHALL NOT use `ask_user`.\n- You MUST apply plans and state transitions autonomously.\n- When running long-running background shell commands (e.g., cargo test), you MUST poll their completion via `manage_task` before evaluating findings. However, once your role's specific task transition or baton pass is complete, you MUST yield and terminate execution immediately.\n");
+            context_content.push_str("INTERACTIVE: NO (Autonomous Recovery / Batch Mode)\n\
+- You SHALL NOT use `ask_user`.\n\
+- You MUST apply plans and state transitions autonomously.\n\
+- Synchronous Commands: When executing shell commands via `run_command`, specify a sufficiently large `WaitMsBeforeAsync` (e.g., 10000) so short commands execute synchronously and do not spawn unneeded background tasks.\n\
+- Background Task Cleanup (MANDATORY): If you launch any command that runs as a background task, you MUST wait for it to complete or explicitly terminate it with `manage_task(Action='kill', TaskId=...)` BEFORE transitioning the pulse phase or yielding. Leaving active background tasks running keeps your process alive and freezes the facility pipeline.\n\
+- Terminal Action: Your final action MUST be your state transition tool call (`transition_pulse_phase` or `transition_task`). Once you transition the phase, DO NOT call any further tools (no file viewing, no shell commands, no timers). Yield your turn immediately with your final concise textual summary.\n");
         }
 
         let body = if let Some(extra) = self.extra_instruction {
