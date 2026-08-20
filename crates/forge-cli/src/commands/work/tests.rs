@@ -37,30 +37,104 @@ pub fn setup_test_specs_and_blueprints(path: &Path) {
     fs::write(reg_dir.join("vision.md"), "# Vision").unwrap();
 }
 
+/// Runs `git` inside a template repository under construction, asserting success.
+pub(crate) fn git_in(path: &Path, args: &[&str]) {
+    let output = Command::new("git")
+        .arg("-C")
+        .arg(path)
+        // fsmonitor would leave a daemon socket inside .git, which cannot be copied.
+        .args(["-c", "core.fsmonitor=false"])
+        .args(args)
+        .output()
+        .unwrap();
+
+    assert!(
+        output.status.success(),
+        "git {:?} failed while building a template repo: {}",
+        args,
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
+/// `git init`, plus the settings that stop a template repository from mutating
+/// itself. Background maintenance and fsmonitor both rewrite or lock files inside
+/// `.git`, which races with tests copying it.
+pub(crate) fn init_quiescent_repo(path: &Path, extra_init_args: &[&str]) {
+    let mut init = vec!["init"];
+    init.extend_from_slice(extra_init_args);
+    git_in(path, &init);
+
+    git_in(path, &["config", "core.fsmonitor", "false"]);
+    git_in(path, &["config", "maintenance.auto", "false"]);
+    git_in(path, &["config", "gc.auto", "0"]);
+}
+
+/// Copies a prepared template's `.git` into `to`, making it a git repository
+/// without spawning git. Skips lock files, which git recreates as needed, and
+/// anything that is neither a regular file nor a directory.
+pub(crate) fn copy_git_dir(template_root: &Path, to: &Path) {
+    copy_tree(&template_root.join(".git"), &to.join(".git"));
+}
+
+fn copy_tree(from: &Path, to: &Path) {
+    fs::create_dir_all(to).unwrap();
+
+    for entry in fs::read_dir(from).unwrap() {
+        let entry = entry.unwrap();
+        let name = entry.file_name();
+
+        if Path::new(&name)
+            .extension()
+            .is_some_and(|ext| ext == "lock")
+        {
+            continue;
+        }
+
+        let Ok(file_type) = entry.file_type() else {
+            continue;
+        };
+        let target = to.join(&name);
+
+        if file_type.is_dir() {
+            copy_tree(&entry.path(), &target);
+        } else if file_type.is_file() {
+            // Loose objects are stored read-only, so an existing target would
+            // refuse to be overwritten.
+            if target.exists() {
+                let _ = fs::remove_file(&target);
+            }
+            fs::copy(entry.path(), &target).unwrap_or_else(|e| {
+                panic!("failed to copy {:?} to {:?}: {}", entry.path(), target, e)
+            });
+        }
+    }
+}
+
+/// A repository with a commit identity and one empty commit, built once per test
+/// binary. The template dir lives for the process, so it is not reclaimed until
+/// the OS cleans its temp directory.
+fn empty_commit_template() -> &'static Path {
+    static TEMPLATE: std::sync::OnceLock<tempfile::TempDir> = std::sync::OnceLock::new();
+
+    TEMPLATE
+        .get_or_init(|| {
+            let dir = tempdir().unwrap();
+            let path = dir.path();
+
+            init_quiescent_repo(path, &[]);
+            git_in(path, &["config", "user.email", "test@example.com"]);
+            git_in(path, &["config", "user.name", "test"]);
+            git_in(path, &["commit", "--allow-empty", "-m", "init"]);
+
+            dir
+        })
+        .path()
+}
+
+/// Turns `path` into a git repository with an initial empty commit and a usable
+/// commit identity, leaving any files already there untracked.
 pub fn setup_test_repo(path: &Path) {
-    Command::new("git")
-        .arg("init")
-        .current_dir(path)
-        .output()
-        .unwrap();
-    Command::new("git")
-        .arg("-C")
-        .arg(path)
-        .args(["config", "user.email", "test@example.com"])
-        .output()
-        .unwrap();
-    Command::new("git")
-        .arg("-C")
-        .arg(path)
-        .args(["config", "user.name", "test"])
-        .output()
-        .unwrap();
-    Command::new("git")
-        .arg("-C")
-        .arg(path)
-        .args(["commit", "--allow-empty", "-m", "init"])
-        .output()
-        .unwrap();
+    copy_git_dir(empty_commit_template(), path);
 }
 
 mod when_running_orchestrator_integration_scenarios {

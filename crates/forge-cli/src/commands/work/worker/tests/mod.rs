@@ -17,31 +17,44 @@ pub mod worker_review_unit;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+/// A repository on `main` with `initial.txt` committed, built once per test
+/// binary so callers copy it instead of spawning git three times each.
+///
+/// Deliberately leaves no `user.*` config, matching what this helper did when it
+/// passed the identity via `-c` on the commit alone.
+fn initial_commit_template() -> &'static Path {
+    static TEMPLATE: std::sync::OnceLock<tempfile::TempDir> = std::sync::OnceLock::new();
+
+    TEMPLATE
+        .get_or_init(|| {
+            let dir = tempfile::tempdir().unwrap();
+            let path = dir.path();
+
+            crate::commands::work::tests::init_quiescent_repo(path, &["-b", "main"]);
+            fs::write(path.join("initial.txt"), "init").unwrap();
+            crate::commands::work::tests::git_in(path, &["add", "."]);
+            crate::commands::work::tests::git_in(
+                path,
+                &[
+                    "-c",
+                    "user.name=Test User",
+                    "-c",
+                    "user.email=test@example.com",
+                    "commit",
+                    "-m",
+                    "initial",
+                ],
+            );
+
+            dir
+        })
+        .path()
+}
+
 pub fn setup_git_repo(path: &Path) {
-    let _ = std::process::Command::new("git")
-        .arg("-C")
-        .arg(path)
-        .args(["init", "-b", "main"])
-        .output();
+    crate::commands::work::tests::copy_git_dir(initial_commit_template(), path);
+    // The committed file has to be present for the worktree to be clean.
     fs::write(path.join("initial.txt"), "init").unwrap();
-    let _ = std::process::Command::new("git")
-        .arg("-C")
-        .arg(path)
-        .args(["add", "."])
-        .output();
-    let _ = std::process::Command::new("git")
-        .arg("-C")
-        .arg(path)
-        .args([
-            "-c",
-            "user.name=Test User",
-            "-c",
-            "user.email=test@example.com",
-            "commit",
-            "-m",
-            "initial",
-        ])
-        .output();
 }
 
 pub fn setup_mock_cli(path: &Path, bin_name: &str, exit_code: i32) -> PathBuf {
