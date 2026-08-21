@@ -15,9 +15,7 @@ test-support = ["dep:tempfile"]
 tempfile = { workspace = true, optional = true }
 
 anyhow.workspace = true
-console.workspace = true
 fs2.workspace = true
-git2.workspace = true
 libc.workspace = true
 once_cell.workspace = true
 rust-embed.workspace = true
@@ -30,6 +28,8 @@ tokio = { workspace = true, features = ["full"] }
 walkdir.workspace = true
 
 [dev-dependencies]
+# Used only by workspace::tests.
+git2.workspace = true
 # Self dev-dependency: turns on `test-support` when building test targets.
 forge-core = { path = ".", features = ["test-support"] }
 

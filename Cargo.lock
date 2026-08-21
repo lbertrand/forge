@@ -535,11 +535,9 @@ dependencies = [
  "furnace-mcp",
  "git2",
  "libc",
- "once_cell",
  "serde_json",
  "tempfile",
  "tokio",
- "walkdir",
 ]
 
 [[package]]
@@ -547,7 +545,6 @@ name = "forge-core"
 version = "1.0.0"
 dependencies = [
  "anyhow",
- "console",
  "forge-core",
  "fs2",
  "git2",
