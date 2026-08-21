@@ -694,36 +694,9 @@ mod when_errors_occur_in_workflow {
         let path = temp.path().to_path_buf();
         setup_test_hierarchy(&path);
 
-        // Git repo required for workspace provisioning
-        use std::process::Command;
-        Command::new("git")
-            .arg("init")
-            .current_dir(&path)
-            .output()
-            .unwrap();
-        Command::new("git")
-            .args(["config", "user.email", "test@example.com"])
-            .current_dir(&path)
-            .output()
-            .unwrap();
-        Command::new("git")
-            .args(["config", "user.name", "Test"])
-            .current_dir(&path)
-            .output()
-            .unwrap();
-        fs::write(path.join("README.md"), "test").unwrap();
-        Command::new("git")
-            .args(["add", "."])
-            .current_dir(&path)
-            .output()
-            .unwrap();
-        Command::new("git")
-            .args(["commit", "-m", "init"])
-            .current_dir(&path)
-            .output()
-            .unwrap();
+        // Git repo required for workspace provisioning.
+        crate::commands::work::tests::setup_test_repo_with_readme(&path);
 
-        // Mock task that will fail (mock executor set to fail)
         let task = Task {
             id: "T01".to_string(),
             blueprint: "B001".to_string(),
@@ -734,12 +707,12 @@ mod when_errors_occur_in_workflow {
             path.join("forge/registry/specifications/S0001/blueprints/B001/tasks/T01.md");
         write_task(&task_path, &task, None).unwrap();
 
-        Command::new("git")
+        std::process::Command::new("git")
             .args(["add", "."])
             .current_dir(&path)
             .output()
             .unwrap();
-        Command::new("git")
+        std::process::Command::new("git")
             .args(["commit", "-m", "add task"])
             .current_dir(&path)
             .output()

@@ -131,6 +131,37 @@ fn empty_commit_template() -> &'static Path {
         .path()
 }
 
+/// A repository with a commit identity whose single commit adds `README.md`,
+/// built once per test binary.
+fn committed_readme_template() -> &'static Path {
+    static TEMPLATE: std::sync::OnceLock<tempfile::TempDir> = std::sync::OnceLock::new();
+
+    TEMPLATE
+        .get_or_init(|| {
+            let dir = tempdir().unwrap();
+            let path = dir.path();
+
+            init_quiescent_repo(path, &[]);
+            git_in(path, &["config", "user.email", "test@example.com"]);
+            git_in(path, &["config", "user.name", "Test User"]);
+            fs::write(path.join("README.md"), "# Test").unwrap();
+            git_in(path, &["add", "."]);
+            git_in(path, &["commit", "-m", "Initial commit"]);
+
+            dir
+        })
+        .path()
+}
+
+/// Turns `path` into a git repository whose only commit adds `README.md`, with a
+/// usable commit identity. Copies a template rather than spawning the five git
+/// processes this used to take.
+pub fn setup_test_repo_with_readme(path: &Path) {
+    copy_git_dir(committed_readme_template(), path);
+    // The committed file has to be present for the worktree to be clean.
+    fs::write(path.join("README.md"), "# Test").unwrap();
+}
+
 /// Turns `path` into a git repository with an initial empty commit and a usable
 /// commit identity, leaving any files already there untracked.
 pub fn setup_test_repo(path: &Path) {

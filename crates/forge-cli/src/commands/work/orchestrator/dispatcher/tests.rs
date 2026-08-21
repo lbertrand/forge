@@ -33,42 +33,7 @@ fn setup_registry(
     HashMap<String, TaskContext>,
     HashMap<String, ResolverTask>,
 ) {
-    // Initialize git repo
-    use std::process::Command;
-    Command::new("git")
-        .arg("init")
-        .current_dir(root)
-        .output()
-        .unwrap();
-    Command::new("git")
-        .arg("config")
-        .arg("user.email")
-        .arg("test@example.com")
-        .current_dir(root)
-        .output()
-        .unwrap();
-    Command::new("git")
-        .arg("config")
-        .arg("user.name")
-        .arg("Test User")
-        .current_dir(root)
-        .output()
-        .unwrap();
-    // Create an initial commit
-    std::fs::write(root.join("README.md"), "# Test").unwrap();
-    Command::new("git")
-        .arg("add")
-        .arg(".")
-        .current_dir(root)
-        .output()
-        .unwrap();
-    Command::new("git")
-        .arg("commit")
-        .arg("-m")
-        .arg("Initial commit")
-        .current_dir(root)
-        .output()
-        .unwrap();
+    crate::commands::work::tests::setup_test_repo_with_readme(root);
 
     // Create directory structure
     let registry_dir = root.join("forge/registry");

@@ -298,7 +298,6 @@ mod when_orchestrating_lifecycle {
         use forge_core::pure::task_machine::TaskStatus;
         use forge_core::registry::{Task, write_task};
 
-        use std::fs;
         use std::process::Command;
         use tempfile::tempdir;
 
@@ -308,33 +307,8 @@ mod when_orchestrating_lifecycle {
             let path = temp.path().to_path_buf();
             setup_test_hierarchy(&path);
 
-            // Git repo required for workspace provisioning
-            Command::new("git")
-                .arg("init")
-                .current_dir(&path)
-                .output()
-                .unwrap();
-            Command::new("git")
-                .args(["config", "user.email", "test@example.com"])
-                .current_dir(&path)
-                .output()
-                .unwrap();
-            Command::new("git")
-                .args(["config", "user.name", "Test"])
-                .current_dir(&path)
-                .output()
-                .unwrap();
-            fs::write(path.join("README.md"), "test").unwrap();
-            Command::new("git")
-                .args(["add", "."])
-                .current_dir(&path)
-                .output()
-                .unwrap();
-            Command::new("git")
-                .args(["commit", "-m", "init"])
-                .current_dir(&path)
-                .output()
-                .unwrap();
+            // Git repo required for workspace provisioning.
+            crate::commands::work::tests::setup_test_repo_with_readme(&path);
 
             let task = Task {
                 id: "T01".to_string(),

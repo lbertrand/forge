@@ -757,12 +757,8 @@ mod when_handling_ready_task_errors {
         let ws_path = path.join(format!("forge/_runtime/workspaces/{global_id}"));
         std::fs::create_dir_all(&ws_path).unwrap();
 
-        // Initialize a git repo inside the worktree path so it acts as inside a worktree
-        let _ = std::process::Command::new("git")
-            .arg("init")
-            .current_dir(&ws_path)
-            .output()
-            .unwrap();
+        // Make the worktree path read as a git work tree.
+        crate::commands::work::tests::setup_test_repo(&ws_path);
 
         // Create an untracked/uncommitted file inside the worktree path to make it dirty
         std::fs::write(ws_path.join("dirty_file.rs"), "fn main() {}").unwrap();
