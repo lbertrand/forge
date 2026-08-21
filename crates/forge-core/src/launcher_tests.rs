@@ -15,6 +15,15 @@ impl MockEnvProvider {
             vars: Arc::new(Mutex::new(HashMap::new())),
         }
     }
+
+    /// Test-side setup only. `EnvProvider` itself is read-only: production code
+    /// has no business writing to the environment.
+    fn set_var(&self, key: &str, value: &str) {
+        self.vars
+            .lock()
+            .unwrap()
+            .insert(key.to_string(), value.to_string());
+    }
 }
 
 impl EnvProvider for MockEnvProvider {
@@ -25,17 +34,6 @@ impl EnvProvider for MockEnvProvider {
             .get(key)
             .cloned()
             .ok_or(std::env::VarError::NotPresent)
-    }
-
-    fn set_var(&self, key: &str, value: &str) {
-        self.vars
-            .lock()
-            .unwrap()
-            .insert(key.to_string(), value.to_string());
-    }
-
-    fn remove_var(&self, key: &str) {
-        self.vars.lock().unwrap().remove(key);
     }
 }
 
@@ -81,12 +79,19 @@ mod when_ensuring_furnace_is_running {
 
         fs::write(forge_dir.join("_runtime/furnace.lock"), "1234").unwrap();
 
+        // An explicit port so this is not treated as a dev checkout, then an
+        // unhealthy furnace supplied through the injected probe rather than an
+        // environment variable.
         let env = MockEnvProvider::new();
-        env.set_var("FORGE_MOCK_HEALTH_FAIL", "true");
-        env.set_var("CARGO_MANIFEST_DIR", "mock");
+        env.set_var("FURNACE_PORT", "59997");
+
+        let manager = RealFurnaceManager::with_health_checker(
+            env.clone(),
+            MockFurnaceHealthChecker::new(false),
+        );
 
         let test_cmd = std::process::Command::new("true");
-        let launcher = Launcher::new_with_env(RealFurnaceManager::new(env.clone()), env.clone());
+        let launcher = Launcher::new_with_env(manager, env.clone());
         // With iterations 0, it MUST fail if it reaches wait_for_lock.
         let result = launcher
             .ensure_furnace_running_ext(temp_dir.path(), test_cmd, 0)
@@ -205,15 +210,24 @@ mod when_ensuring_furnace_is_running {
 
         // Mock environment
         let env = MockEnvProvider::new();
-        env.set_var("FORGE_MOCK_HEALTH_PASS", "true");
-        env.set_var("FORGE_MOCK_FURNACE_VERSION", "0.1.0,0.2.0");
-        env.set_var("FORGE_CLI_VERSION_OVERRIDE", "0.2.0");
+        // Health and reported versions come from the double, not from environment
+        // variables that the shipped binary would also honour.
+        let manager = MockFurnaceManager {
+            running: std::sync::Arc::new(std::sync::Mutex::new(true)),
+            healthy: true,
+            versions: std::sync::Arc::new(std::sync::Mutex::new(vec![
+                "0.1.0".to_string(),
+                "0.2.0".to_string(),
+            ])),
+            cli_version: "0.2.0".to_string(),
+            terminated_called: std::sync::Arc::new(std::sync::Mutex::new(false)),
+        };
 
         // Test command that will touch the file representing a restart
         let mut test_cmd = std::process::Command::new("sh");
         test_cmd.arg("-c").arg("touch forge/_runtime/furnace.lock");
 
-        let launcher = Launcher::new_with_env(RealFurnaceManager::new(env.clone()), env.clone());
+        let launcher = Launcher::new_with_env(manager, env.clone());
         // Execute: it should detect version mismatch, delete lock, kill PID, restart and write new lock
         let result = launcher
             .ensure_furnace_running_ext(temp_dir.path(), test_cmd, 10)
@@ -234,15 +248,24 @@ mod when_ensuring_furnace_is_running {
 
         // Mock environment
         let env = MockEnvProvider::new();
-        env.set_var("FORGE_MOCK_HEALTH_PASS", "true");
-        env.set_var("FORGE_MOCK_FURNACE_VERSION", "0.1.0,0.1.0");
-        env.set_var("FORGE_CLI_VERSION_OVERRIDE", "0.2.0");
+        // Health and reported versions come from the double, not from environment
+        // variables that the shipped binary would also honour.
+        let manager = MockFurnaceManager {
+            running: std::sync::Arc::new(std::sync::Mutex::new(true)),
+            healthy: true,
+            versions: std::sync::Arc::new(std::sync::Mutex::new(vec![
+                "0.1.0".to_string(),
+                "0.1.0".to_string(),
+            ])),
+            cli_version: "0.2.0".to_string(),
+            terminated_called: std::sync::Arc::new(std::sync::Mutex::new(false)),
+        };
 
         // Test command that will touch the file representing a restart
         let mut test_cmd = std::process::Command::new("sh");
         test_cmd.arg("-c").arg("touch forge/_runtime/furnace.lock");
 
-        let launcher = Launcher::new_with_env(RealFurnaceManager::new(env.clone()), env.clone());
+        let launcher = Launcher::new_with_env(manager, env.clone());
         let result = launcher
             .ensure_furnace_running_ext(temp_dir.path(), test_cmd, 10)
             .await;
@@ -262,17 +285,22 @@ mod when_ensuring_furnace_is_running {
 
         // Mock environment
         let env = MockEnvProvider::new();
-        env.set_var("FORGE_MOCK_HEALTH_PASS", "true");
-        // Pop 0.1.0 on first call, then empty/returns None on second call
-        env.set_var("FORGE_MOCK_FURNACE_VERSION", "0.1.0");
-        env.set_var("FORGE_CLI_VERSION_OVERRIDE", "0.2.0");
         env.set_var("FURNACE_PORT", "59998");
+        // Health and reported versions come from the double, not from environment
+        // variables that the shipped binary would also honour.
+        let manager = MockFurnaceManager {
+            running: std::sync::Arc::new(std::sync::Mutex::new(true)),
+            healthy: true,
+            versions: std::sync::Arc::new(std::sync::Mutex::new(vec![])),
+            cli_version: "0.2.0".to_string(),
+            terminated_called: std::sync::Arc::new(std::sync::Mutex::new(false)),
+        };
 
         // Test command that will touch the file representing a restart
         let mut test_cmd = std::process::Command::new("sh");
         test_cmd.arg("-c").arg("touch forge/_runtime/furnace.lock");
 
-        let launcher = Launcher::new_with_env(RealFurnaceManager::new(env.clone()), env.clone());
+        let launcher = Launcher::new_with_env(manager, env.clone());
         let result = launcher
             .ensure_furnace_running_ext(temp_dir.path(), test_cmd, 10)
             .await;
@@ -284,22 +312,6 @@ mod when_ensuring_furnace_is_running {
 
 mod when_checking_furnace_health {
     use super::*;
-
-    #[tokio::test]
-    async fn should_return_false_if_mocked_to_fail() {
-        let env = MockEnvProvider::new();
-        env.set_var("FORGE_MOCK_HEALTH_FAIL", "1");
-        assert!(!check_furnace_health(&env).await);
-    }
-
-    #[tokio::test]
-    async fn should_verify_coverage_via_dummy_server() {
-        let env = MockEnvProvider::new();
-        env.set_var("FORGE_MOCK_HEALTH_PASS", "1");
-        let health = check_furnace_health(&env).await;
-
-        assert!(health);
-    }
 
     #[tokio::test]
     async fn should_return_true_on_http_success() {
@@ -318,7 +330,9 @@ mod when_checking_furnace_health {
 
         let env = MockEnvProvider::new();
         env.set_var("FURNACE_PORT", &port.to_string());
-        let health = check_furnace_health(&env).await;
+        let health = RealFurnaceManager::new(env.clone())
+            .check_furnace_health()
+            .await;
 
         assert!(health);
         let _ = handle.await;
@@ -341,7 +355,9 @@ mod when_checking_furnace_health {
 
         let env = MockEnvProvider::new();
         env.set_var("FURNACE_PORT", &port.to_string());
-        let health = check_furnace_health(&env).await;
+        let health = RealFurnaceManager::new(env.clone())
+            .check_furnace_health()
+            .await;
 
         assert!(!health);
         let _ = handle.await;
@@ -351,7 +367,9 @@ mod when_checking_furnace_health {
     async fn should_return_true_on_dev_env_shortcut() {
         let env = MockEnvProvider::new();
         env.set_var("CARGO_MANIFEST_DIR", "some_path");
-        let health = check_furnace_health(&env).await;
+        let health = RealFurnaceManager::new(env.clone())
+            .check_furnace_health()
+            .await;
         assert!(health);
     }
 }
@@ -360,29 +378,13 @@ mod when_getting_furnace_version {
     use super::*;
 
     #[tokio::test]
-    async fn should_pop_first_version_from_mock_comma_list() {
-        let env = MockEnvProvider::new();
-        env.set_var("FORGE_MOCK_FURNACE_VERSION", "0.3.0,0.4.0");
-
-        let version = get_furnace_version(&env, 3000).await;
-        assert_eq!(version, Some("0.3.0".to_string()));
-
-        let remaining = env.var("FORGE_MOCK_FURNACE_VERSION").ok();
-        assert_eq!(remaining, Some("0.4.0".to_string()));
-
-        let version2 = get_furnace_version(&env, 3000).await;
-        assert_eq!(version2, Some("0.4.0".to_string()));
-
-        let remaining2 = env.var("FORGE_MOCK_FURNACE_VERSION").ok();
-        assert!(remaining2.is_none());
-    }
-
-    #[tokio::test]
     async fn should_use_dev_package_version_if_in_dev_env() {
         let env = MockEnvProvider::new();
         env.set_var("CARGO_MANIFEST_DIR", "some_path");
 
-        let version = get_furnace_version(&env, 3000).await;
+        let version = RealFurnaceManager::new(env.clone())
+            .get_furnace_version(3000)
+            .await;
         assert_eq!(version, Some(env!("CARGO_PKG_VERSION").to_string()));
     }
 
@@ -393,7 +395,9 @@ mod when_getting_furnace_version {
         env.set_var("FURNACE_PORT", "59999");
 
         // It should skip dev shortcut and attempt network call, which will fail here
-        let version = get_furnace_version(&env, 10).await;
+        let version = RealFurnaceManager::new(env.clone())
+            .get_furnace_version(10)
+            .await;
         assert!(version.is_none());
     }
 
@@ -418,7 +422,9 @@ mod when_getting_furnace_version {
         });
 
         let env = MockEnvProvider::new();
-        let version = get_furnace_version(&env, port).await;
+        let version = RealFurnaceManager::new(env.clone())
+            .get_furnace_version(port)
+            .await;
 
         assert_eq!(version, Some("9.9.9".to_string()));
         let _ = handle.await;
@@ -440,7 +446,9 @@ mod when_getting_furnace_version {
         });
 
         let env = MockEnvProvider::new();
-        let version = get_furnace_version(&env, port).await;
+        let version = RealFurnaceManager::new(env.clone())
+            .get_furnace_version(port)
+            .await;
 
         assert!(version.is_none());
         let _ = handle.await;
@@ -467,7 +475,9 @@ mod when_getting_furnace_version {
         });
 
         let env = MockEnvProvider::new();
-        let version = get_furnace_version(&env, port).await;
+        let version = RealFurnaceManager::new(env.clone())
+            .get_furnace_version(port)
+            .await;
 
         assert!(version.is_none());
         let _ = handle.await;

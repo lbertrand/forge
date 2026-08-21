@@ -1,9 +1,9 @@
 use std::path::Path;
 
+/// Read-only access to the environment, so callers can be tested without touching
+/// the real process environment.
 pub trait EnvProvider: Send + Sync {
     fn var(&self, key: &str) -> Result<String, std::env::VarError>;
-    fn set_var(&self, key: &str, value: &str);
-    fn remove_var(&self, key: &str);
 }
 
 #[derive(Clone, Copy)]
@@ -13,18 +13,24 @@ impl EnvProvider for RealEnvProvider {
     fn var(&self, key: &str) -> Result<String, std::env::VarError> {
         std::env::var(key)
     }
+}
 
-    fn set_var(&self, key: &str, value: &str) {
-        unsafe {
-            std::env::set_var(key, value);
-        }
-    }
+/// The port the furnace is expected on. Real configuration, unlike the mock hooks
+/// this module used to carry.
+fn furnace_port(env: &impl EnvProvider) -> u16 {
+    env.var("FURNACE_PORT")
+        .ok()
+        .and_then(|p| p.parse().ok())
+        .unwrap_or(3000)
+}
 
-    fn remove_var(&self, key: &str) {
-        unsafe {
-            std::env::remove_var(key);
-        }
-    }
+/// True when running out of a cargo checkout with no explicit port, where a
+/// developer's furnace is assumed current.
+///
+/// Not a test hook: `CARGO_MANIFEST_DIR` is set by cargo when it runs a binary, so
+/// an installed `forge` never takes this path.
+fn is_dev_environment(env: &impl EnvProvider) -> bool {
+    env.var("CARGO_MANIFEST_DIR").is_ok() && env.var("FURNACE_PORT").is_err()
 }
 
 pub trait FurnaceManager: Send + Sync {
@@ -41,35 +47,63 @@ pub trait FurnaceManager: Send + Sync {
     fn get_cli_version(&self) -> String;
 }
 
-pub struct RealFurnaceManager<E: EnvProvider = RealEnvProvider> {
+pub struct RealFurnaceManager<
+    E: EnvProvider = RealEnvProvider,
+    H: FurnaceHealthChecker = RealFurnaceHealthChecker,
+> {
     env_provider: E,
+    health_checker: H,
 }
 
-impl<E: EnvProvider> RealFurnaceManager<E> {
+impl<E: EnvProvider> RealFurnaceManager<E, RealFurnaceHealthChecker> {
     pub fn new(env_provider: E) -> Self {
-        Self { env_provider }
-    }
-}
-
-impl Default for RealFurnaceManager<RealEnvProvider> {
-    fn default() -> Self {
         Self {
-            env_provider: RealEnvProvider,
+            env_provider,
+            health_checker: RealFurnaceHealthChecker,
         }
     }
 }
 
-impl<E: EnvProvider> FurnaceManager for RealFurnaceManager<E> {
+impl<E: EnvProvider, H: FurnaceHealthChecker> RealFurnaceManager<E, H> {
+    /// Same as [`Self::new`] with the health probe supplied, so tests can decide
+    /// whether the furnace answers without setting environment variables that the
+    /// shipped binary would also honour.
+    pub fn with_health_checker(env_provider: E, health_checker: H) -> Self {
+        Self {
+            env_provider,
+            health_checker,
+        }
+    }
+}
+
+impl Default for RealFurnaceManager<RealEnvProvider, RealFurnaceHealthChecker> {
+    fn default() -> Self {
+        Self {
+            env_provider: RealEnvProvider,
+            health_checker: RealFurnaceHealthChecker,
+        }
+    }
+}
+
+impl<E: EnvProvider, H: FurnaceHealthChecker> FurnaceManager for RealFurnaceManager<E, H> {
     fn verify_furnace_running_in_dir(&self, dir: &Path) -> bool {
         verify_furnace_running_in_dir(dir)
     }
 
     async fn check_furnace_health(&self) -> bool {
-        check_furnace_health(&self.env_provider).await
+        if is_dev_environment(&self.env_provider) {
+            return true;
+        }
+        self.health_checker
+            .check_health(furnace_port(&self.env_provider))
+            .await
     }
 
     async fn get_furnace_version(&self, port: u16) -> Option<String> {
-        get_furnace_version(&self.env_provider, port).await
+        if is_dev_environment(&self.env_provider) {
+            return Some(env!("CARGO_PKG_VERSION").to_string());
+        }
+        fetch_remote_furnace_version(port).await
     }
 
     async fn terminate_furnace(&self, dir: &Path) -> anyhow::Result<()> {
@@ -77,7 +111,7 @@ impl<E: EnvProvider> FurnaceManager for RealFurnaceManager<E> {
     }
 
     fn get_cli_version(&self) -> String {
-        get_cli_version(&self.env_provider)
+        env!("CARGO_PKG_VERSION").to_string()
     }
 }
 
@@ -313,75 +347,6 @@ pub fn verify_furnace_running_in_dir(dir: &Path) -> bool {
     dir.join("forge/_runtime/furnace.lock").exists()
 }
 
-pub async fn check_furnace_health(env: &impl EnvProvider) -> bool {
-    if env.var("FORGE_MOCK_HEALTH_PASS").is_ok() {
-        return true;
-    }
-    if env.var("FORGE_MOCK_HEALTH_FAIL").is_ok() {
-        return false;
-    }
-
-    // In dev environment, default to true unless a specific port is set
-    if env.var("CARGO_MANIFEST_DIR").is_ok() && env.var("FURNACE_PORT").is_err() {
-        return true;
-    }
-
-    let port = env
-        .var("FURNACE_PORT")
-        .ok()
-        .and_then(|p| p.parse().ok())
-        .unwrap_or(3000);
-
-    let url = format!("http://127.0.0.1:{port}/health");
-    reqwest::get(&url)
-        .await
-        .is_ok_and(|r| r.status().is_success())
-}
-
-pub async fn get_furnace_version(env: &impl EnvProvider, port: u16) -> Option<String> {
-    if let Some(version) = get_mock_furnace_version(env) {
-        return Some(version);
-    }
-
-    if let Some(version) = get_dev_furnace_version(env) {
-        return Some(version);
-    }
-
-    fetch_remote_furnace_version(port).await
-}
-
-fn get_mock_furnace_version(env: &impl EnvProvider) -> Option<String> {
-    let version = env.var("FORGE_MOCK_FURNACE_VERSION").ok()?;
-    if version.contains(',') {
-        let mut parts: Vec<String> = version
-            .split(',')
-            .map(std::string::ToString::to_string)
-            .collect();
-        if !parts.is_empty() {
-            let first = parts.remove(0);
-            let remaining = parts.join(",");
-            if remaining.is_empty() {
-                env.remove_var("FORGE_MOCK_FURNACE_VERSION");
-            } else {
-                env.set_var("FORGE_MOCK_FURNACE_VERSION", &remaining);
-            }
-            return Some(first);
-        }
-    }
-
-    // Always remove if it's a single version or after popping the last part
-    env.remove_var("FORGE_MOCK_FURNACE_VERSION");
-    Some(version)
-}
-
-fn get_dev_furnace_version(env: &impl EnvProvider) -> Option<String> {
-    // In dev environment, default to current version unless a specific port is set
-    if env.var("CARGO_MANIFEST_DIR").is_ok() && env.var("FURNACE_PORT").is_err() {
-        return Some(env!("CARGO_PKG_VERSION").to_string());
-    }
-    None
-}
-
 async fn fetch_remote_furnace_version(port: u16) -> Option<String> {
     let url = format!("http://127.0.0.1:{port}/metadata");
     let client = reqwest::Client::new();
@@ -410,13 +375,6 @@ pub async fn terminate_furnace(dir: &Path) -> anyhow::Result<()> {
         let _ = std::fs::remove_file(lock_path);
     }
     Ok(())
-}
-
-pub fn get_cli_version(env: &impl EnvProvider) -> String {
-    if let Ok(version) = env.var("FORGE_CLI_VERSION_OVERRIDE") {
-        return version;
-    }
-    env!("CARGO_PKG_VERSION").to_string()
 }
 
 #[cfg(test)]
