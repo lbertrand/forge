@@ -4,6 +4,25 @@ use std::process::Command;
 
 pub trait GitRunner: Send + Sync {
     fn run_git_cmd(&self, path: &Path, args: &[&str]) -> Result<std::process::Output>;
+
+    /// Whether `path` sits inside a git work tree.
+    ///
+    /// Kept on this trait rather than inlined at the call sites so that test
+    /// doubles can still control the answer. The default answers from the
+    /// filesystem instead of spawning `rev-parse --is-inside-work-tree`: a
+    /// work-tree root always carries a `.git` entry, a directory for an ordinary
+    /// clone and a file for a linked worktree.
+    fn is_inside_work_tree(&self, path: &Path) -> bool {
+        let mut curr = Some(path);
+        while let Some(dir) = curr {
+            let dot_git = dir.join(".git");
+            if dot_git.is_dir() || dot_git.is_file() {
+                return true;
+            }
+            curr = dir.parent();
+        }
+        false
+    }
 }
 
 #[derive(Clone, Copy, Default, Debug)]
@@ -113,6 +132,10 @@ impl MockGitRunner {
 
 #[cfg(test)]
 impl GitRunner for MockGitRunner {
+    fn is_inside_work_tree(&self, _path: &Path) -> bool {
+        *self.is_inside_work_tree.lock().unwrap()
+    }
+
     fn run_git_cmd(&self, _path: &Path, args: &[&str]) -> Result<std::process::Output> {
         #[cfg(unix)]
         let ok_status = {

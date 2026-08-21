@@ -105,9 +105,7 @@ impl GitManager {
     }
 
     pub fn is_inside_work_tree(&self) -> bool {
-        self.runner
-            .run_git_cmd(&self.repo_path, &["rev-parse", "--is-inside-work-tree"])
-            .is_ok_and(|o| o.status.success())
+        self.runner.is_inside_work_tree(&self.repo_path)
     }
 
     /// Stages the given pathspecs and commits them.
@@ -115,11 +113,7 @@ impl GitManager {
     /// Returns `Ok(false)` when there was nothing staged to commit, so callers can
     /// distinguish "no change" from "committed" without inspecting git output.
     fn stage_and_commit(&self, subject: &str, pathspecs: &[&str], message: &str) -> Result<bool> {
-        let git_check = self
-            .runner
-            .run_git_cmd(&self.repo_path, &["rev-parse", "--is-inside-work-tree"]);
-
-        if git_check.is_err() || !git_check.unwrap().status.success() {
+        if !self.is_inside_work_tree() {
             return Err(anyhow!("Not a git repository"));
         }
 
@@ -137,7 +131,11 @@ impl GitManager {
             ));
         }
 
-        // `--exit-code` succeeds only when nothing is staged, i.e. nothing to commit.
+        // `--exit-code` succeeds only when nothing is staged. This costs a
+        // process, but it is the only locale-independent way to ask: git reports an
+        // empty index on *stdout*, with wording that varies ("nothing to commit,
+        // working tree clean" vs "nothing added to commit but untracked files
+        // present"), so matching on the message is not a substitute.
         let staged_output = self
             .runner
             .run_git_cmd(&self.repo_path, &["diff", "--cached", "--exit-code"])?;
@@ -152,7 +150,11 @@ impl GitManager {
 
         if !commit_output.status.success() {
             let stderr = String::from_utf8_lossy(&commit_output.stderr);
-            if stderr.contains("nothing to commit") {
+            // git announces an empty index on stdout, not stderr, so check both.
+            // The probe above normally catches this first; this remains as a
+            // backstop for an index emptied between the two calls.
+            let stdout = String::from_utf8_lossy(&commit_output.stdout);
+            if stderr.contains("nothing to commit") || stdout.contains("nothing to commit") {
                 return Ok(false);
             }
             return Err(anyhow!("Failed to commit {subject}: {stderr}"));

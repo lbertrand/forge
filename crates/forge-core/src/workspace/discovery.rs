@@ -1,6 +1,5 @@
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 thread_local! {
     static FORGE_ROOT_THREAD_OVERRIDE: RefCell<Option<PathBuf>> = const { RefCell::new(None) };
@@ -85,6 +84,13 @@ impl PathDiscovery {
         None
     }
 
+    /// Walks up to the nearest work-tree root, the same answer
+    /// `git rev-parse --show-toplevel` gives, without spawning git.
+    ///
+    /// A work-tree root always carries a `.git` entry: a directory for an ordinary
+    /// clone, a file containing `gitdir:` for a linked worktree. Both are matched,
+    /// so a task worktree resolves to itself rather than to the main checkout,
+    /// which is what the shelled-out version did too.
     pub fn find_git_root_from<P: AsRef<Path>>(path: P) -> Option<PathBuf> {
         let path = path.as_ref();
         let search_dir = if path.is_file() {
@@ -93,18 +99,14 @@ impl PathDiscovery {
             path
         };
 
-        let output = Command::new("git")
-            .arg("-C")
-            .arg(search_dir)
-            .args(["rev-parse", "--show-toplevel"])
-            .output()
-            .ok()?;
-
-        if output.status.success() {
-            let path_str = String::from_utf8_lossy(&output.stdout).trim().to_string();
-            Some(PathBuf::from(path_str))
-        } else {
-            None
+        let mut curr = Some(search_dir);
+        while let Some(dir) = curr {
+            let dot_git = dir.join(".git");
+            if dot_git.is_dir() || dot_git.is_file() {
+                return Some(dir.to_path_buf());
+            }
+            curr = dir.parent();
         }
+        None
     }
 }

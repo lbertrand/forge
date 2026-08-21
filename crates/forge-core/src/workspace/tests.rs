@@ -260,6 +260,55 @@ mod suite {
     mod when_discovering_paths {
         use super::*;
 
+        /// A linked worktree's `.git` is a *file*, not a directory. The discovery
+        /// walk has to match both, and has to stop at the worktree rather than
+        /// climbing to the main checkout -- which is what `rev-parse
+        /// --show-toplevel` reported when this shelled out to git.
+        #[tokio::test]
+        async fn should_resolve_a_linked_worktree_to_itself() {
+            let _guard = SERIAL_TEST.lock().await.unwrap();
+            let temp = tempdir().unwrap();
+            let repo_dir = temp.path().join("repo");
+            fs::create_dir_all(&repo_dir).unwrap();
+            setup_basic_repo(&repo_dir);
+
+            let worktree = temp.path().join("wt");
+            let manager = WorkspaceManager::new(&repo_dir);
+            manager.add_worktree("task/T01", &worktree).unwrap();
+
+            assert!(
+                worktree.join(".git").is_file(),
+                "a linked worktree marks itself with a .git file"
+            );
+
+            let found = PathDiscovery::find_git_root_from(&worktree).unwrap();
+            assert_eq!(
+                found.canonicalize().unwrap(),
+                worktree.canonicalize().unwrap(),
+                "must resolve to the worktree, not the main checkout"
+            );
+
+            // A file inside the worktree resolves the same way.
+            let nested = worktree.join("nested/deep.txt");
+            fs::create_dir_all(nested.parent().unwrap()).unwrap();
+            fs::write(&nested, "x").unwrap();
+            let from_file = PathDiscovery::find_git_root_from(&nested).unwrap();
+            assert_eq!(
+                from_file.canonicalize().unwrap(),
+                worktree.canonicalize().unwrap()
+            );
+        }
+
+        #[tokio::test]
+        async fn should_return_none_outside_any_repository() {
+            let _guard = SERIAL_TEST.lock().await.unwrap();
+            let temp = tempdir().unwrap();
+            let plain = temp.path().join("no-repo-here");
+            fs::create_dir_all(&plain).unwrap();
+
+            assert!(PathDiscovery::find_git_root_from(&plain).is_none());
+        }
+
         #[tokio::test]
         async fn should_locate_git_root_directory() {
             let _guard = SERIAL_TEST.lock().await.unwrap();
