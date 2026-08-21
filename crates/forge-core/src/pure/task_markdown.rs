@@ -32,7 +32,10 @@ impl Task {
                                         task.specification = v.as_str().unwrap_or("").to_string();
                                     }
                                     "schema_version" => {
-                                        task.schema_version = v.as_u64().map_or(0, |x| x as u32);
+                                        task.schema_version = v
+                                            .as_u64()
+                                            .and_then(|x| u32::try_from(x).ok())
+                                            .unwrap_or(0);
                                     }
                                     "depends_on" => {
                                         task.depends_on = v

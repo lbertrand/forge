@@ -124,13 +124,54 @@ impl MigrationEngine {
     pub fn get_version(&self, data: &Value) -> u32 {
         data.get("schema_version")
             .and_then(serde_json::Value::as_u64)
-            .map_or(0, |v| v as u32)
+            .map_or(0, |v| u32::try_from(v).unwrap_or(u32::MAX))
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    mod when_reading_the_schema_version {
+        use super::*;
+
+        #[test]
+        fn should_read_a_normal_version() {
+            let engine = MigrationEngine::new(1);
+            let data = serde_json::json!({ "schema_version": 3 });
+            assert_eq!(engine.get_version(&data), 3);
+        }
+
+        /// A version past u32 used to wrap to an arbitrary small number, so a
+        /// corrupt file could be read as any version at all. It now saturates,
+        /// which `migrate` rejects as a future version rather than silently
+        /// migrating garbage from scratch.
+        #[test]
+        fn should_saturate_a_version_larger_than_u32() {
+            let engine = MigrationEngine::new(1);
+            let too_big = u64::from(u32::MAX) + 8;
+            assert_eq!(too_big as u32, 7, "a wrapping cast would have yielded 7");
+
+            let data = serde_json::json!({ "schema_version": too_big });
+            assert_eq!(engine.get_version(&data), u32::MAX);
+
+            let err = engine
+                .migrate(data)
+                .expect_err("an out-of-range version must not be migrated");
+            assert!(err.to_string().contains("higher than target version"));
+        }
+
+        #[test]
+        fn should_default_when_absent_or_not_a_number() {
+            let engine = MigrationEngine::new(1);
+            assert_eq!(engine.get_version(&serde_json::json!({})), 0);
+            assert_eq!(
+                engine.get_version(&serde_json::json!({ "schema_version": "three" })),
+                0
+            );
+        }
+    }
+
     use serde_json::json;
 
     struct TestMigration {

@@ -35,9 +35,13 @@ pub fn render_progress_bar(completed: usize, total: usize) -> String {
     if total == 0 {
         return String::new();
     }
-    let percentage = (completed as f64 / total as f64 * 100.0) as usize;
+    // Clamped because `width - filled` would underflow if a caller ever passed
+    // more completed than total. Every caller counts both from the same
+    // collection today, so this only guards the invariant.
+    let done = completed.min(total);
+    let percentage = (done as f64 / total as f64 * 100.0) as usize;
     let width = 10;
-    let filled = (completed * width) / total;
+    let filled = (done * width) / total;
     let empty = width - filled;
 
     format!(
@@ -46,4 +50,31 @@ pub fn render_progress_bar(completed: usize, total: usize) -> String {
         "□".repeat(empty),
         percentage
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    mod when_rendering_a_progress_bar {
+        use super::*;
+
+        #[test]
+        fn should_render_nothing_without_any_tasks() {
+            assert_eq!(render_progress_bar(0, 0), "");
+        }
+
+        #[test]
+        fn should_scale_the_bar_to_the_completed_share() {
+            assert_eq!(render_progress_bar(0, 10), "[□□□□□□□□□□] 0%");
+            assert_eq!(render_progress_bar(5, 10), "[■■■■■□□□□□] 50%");
+            assert_eq!(render_progress_bar(10, 10), "[■■■■■■■■■■] 100%");
+        }
+
+        /// `width - filled` would underflow here, panicking in debug builds.
+        #[test]
+        fn should_clamp_when_completed_exceeds_total() {
+            assert_eq!(render_progress_bar(15, 10), "[■■■■■■■■■■] 100%");
+        }
+    }
 }
