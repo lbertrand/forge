@@ -1,41 +1,48 @@
 use std::path::Path;
 
-/// Read-only access to the environment, so callers can be tested without touching
-/// the real process environment.
-pub trait EnvProvider: Send + Sync {
-    fn var(&self, key: &str) -> Result<String, std::env::VarError>;
+/// The port the furnace listens on. Matches the server's own default in
+/// `commands::furnace`, which binds `0.0.0.0:3000` unless given `--addr`.
+pub const DEFAULT_FURNACE_PORT: u16 = 3000;
+
+/// How the launcher should behave, decided once by the caller rather than read
+/// from the environment on every query.
+#[derive(Clone, Copy, Debug)]
+pub struct LauncherConfig {
+    /// Where to probe for a running furnace.
+    pub port: u16,
+    /// Skip the health and version probes and treat an existing furnace as
+    /// current. True when running out of a cargo checkout, where the developer's
+    /// furnace is assumed to match the binary they just built.
+    pub assume_aligned: bool,
 }
 
-#[derive(Clone, Copy)]
-pub struct RealEnvProvider;
-
-impl EnvProvider for RealEnvProvider {
-    fn var(&self, key: &str) -> Result<String, std::env::VarError> {
-        std::env::var(key)
+impl Default for LauncherConfig {
+    fn default() -> Self {
+        Self {
+            port: DEFAULT_FURNACE_PORT,
+            assume_aligned: false,
+        }
     }
 }
 
-/// The port the furnace is expected on. Real configuration, unlike the mock hooks
-/// this module used to carry.
-fn furnace_port(env: &impl EnvProvider) -> u16 {
-    env.var("FURNACE_PORT")
-        .ok()
-        .and_then(|p| p.parse().ok())
-        .unwrap_or(3000)
-}
-
-/// True when running out of a cargo checkout with no explicit port, where a
-/// developer's furnace is assumed current.
-///
-/// Not a test hook: `CARGO_MANIFEST_DIR` is set by cargo when it runs a binary, so
-/// an installed `forge` never takes this path.
-fn is_dev_environment(env: &impl EnvProvider) -> bool {
-    env.var("CARGO_MANIFEST_DIR").is_ok() && env.var("FURNACE_PORT").is_err()
+impl LauncherConfig {
+    /// Reads the process environment. This is the module's only impure input, kept
+    /// at the edge so everything below it is decided by plain values.
+    ///
+    /// `CARGO_MANIFEST_DIR` is set by cargo when it runs a binary, so an installed
+    /// `forge` never assumes alignment.
+    #[must_use]
+    pub fn from_env() -> Self {
+        Self {
+            port: DEFAULT_FURNACE_PORT,
+            assume_aligned: std::env::var("CARGO_MANIFEST_DIR").is_ok(),
+        }
+    }
 }
 
 pub trait FurnaceManager: Send + Sync {
     fn verify_furnace_running_in_dir(&self, dir: &Path) -> bool;
-    fn check_furnace_health(&self) -> impl std::future::Future<Output = bool> + Send;
+    fn check_furnace_health(&self, port: u16) -> impl std::future::Future<Output = bool> + Send;
     fn get_furnace_version(
         &self,
         port: u16,
@@ -47,62 +54,43 @@ pub trait FurnaceManager: Send + Sync {
     fn get_cli_version(&self) -> String;
 }
 
-pub struct RealFurnaceManager<
-    E: EnvProvider = RealEnvProvider,
-    H: FurnaceHealthChecker = RealFurnaceHealthChecker,
-> {
-    env_provider: E,
+pub struct RealFurnaceManager<H: FurnaceHealthChecker = RealFurnaceHealthChecker> {
     health_checker: H,
 }
 
-impl<E: EnvProvider> RealFurnaceManager<E, RealFurnaceHealthChecker> {
-    pub fn new(env_provider: E) -> Self {
+impl RealFurnaceManager<RealFurnaceHealthChecker> {
+    #[must_use]
+    pub fn new() -> Self {
         Self {
-            env_provider,
             health_checker: RealFurnaceHealthChecker,
         }
     }
 }
 
-impl<E: EnvProvider, H: FurnaceHealthChecker> RealFurnaceManager<E, H> {
+impl<H: FurnaceHealthChecker> RealFurnaceManager<H> {
     /// Same as [`Self::new`] with the health probe supplied, so tests can decide
-    /// whether the furnace answers without setting environment variables that the
-    /// shipped binary would also honour.
-    pub fn with_health_checker(env_provider: E, health_checker: H) -> Self {
-        Self {
-            env_provider,
-            health_checker,
-        }
+    /// whether the furnace answers.
+    pub fn with_health_checker(health_checker: H) -> Self {
+        Self { health_checker }
     }
 }
 
-impl Default for RealFurnaceManager<RealEnvProvider, RealFurnaceHealthChecker> {
+impl Default for RealFurnaceManager<RealFurnaceHealthChecker> {
     fn default() -> Self {
-        Self {
-            env_provider: RealEnvProvider,
-            health_checker: RealFurnaceHealthChecker,
-        }
+        Self::new()
     }
 }
 
-impl<E: EnvProvider, H: FurnaceHealthChecker> FurnaceManager for RealFurnaceManager<E, H> {
+impl<H: FurnaceHealthChecker> FurnaceManager for RealFurnaceManager<H> {
     fn verify_furnace_running_in_dir(&self, dir: &Path) -> bool {
         verify_furnace_running_in_dir(dir)
     }
 
-    async fn check_furnace_health(&self) -> bool {
-        if is_dev_environment(&self.env_provider) {
-            return true;
-        }
-        self.health_checker
-            .check_health(furnace_port(&self.env_provider))
-            .await
+    async fn check_furnace_health(&self, port: u16) -> bool {
+        self.health_checker.check_health(port).await
     }
 
     async fn get_furnace_version(&self, port: u16) -> Option<String> {
-        if is_dev_environment(&self.env_provider) {
-            return Some(env!("CARGO_PKG_VERSION").to_string());
-        }
         fetch_remote_furnace_version(port).await
     }
 
@@ -115,33 +103,30 @@ impl<E: EnvProvider, H: FurnaceHealthChecker> FurnaceManager for RealFurnaceMana
     }
 }
 
-pub struct Launcher<M: FurnaceManager, E: EnvProvider = RealEnvProvider> {
+pub struct Launcher<M: FurnaceManager> {
     manager: M,
-    env_provider: E,
+    config: LauncherConfig,
 }
 
-impl<M: FurnaceManager> Launcher<M, RealEnvProvider> {
+impl<M: FurnaceManager> Launcher<M> {
+    /// Builds a launcher configured from the environment.
     pub fn new(manager: M) -> Self {
         Self {
             manager,
-            env_provider: RealEnvProvider,
+            config: LauncherConfig::from_env(),
         }
     }
-}
 
-impl<M: FurnaceManager, E: EnvProvider> Launcher<M, E> {
-    pub fn new_with_env(manager: M, env_provider: E) -> Self {
-        Self {
-            manager,
-            env_provider,
-        }
+    /// Builds a launcher with the configuration supplied, so tests need not set
+    /// environment variables that the shipped binary would also read.
+    pub fn with_config(manager: M, config: LauncherConfig) -> Self {
+        Self { manager, config }
     }
 
     pub async fn ensure_furnace_running_in_dir(&self, dir: &Path) -> anyhow::Result<()> {
-        let bin = self
-            .env_provider
-            .var("FORGE_BINARY")
-            .unwrap_or_else(|_| "forge".to_string());
+        // The running executable, not `forge` from PATH: the whole point of the
+        // checks below is version alignment, and PATH may hold a different build.
+        let bin = std::env::current_exe().unwrap_or_else(|_| std::path::PathBuf::from("forge"));
         let mut cmd = std::process::Command::new(bin);
         cmd.arg("furnace").arg("start");
         self.ensure_furnace_running_ext(dir, cmd, 50).await
@@ -153,14 +138,7 @@ impl<M: FurnaceManager, E: EnvProvider> Launcher<M, E> {
         mut cmd: std::process::Command,
         iterations: usize,
     ) -> anyhow::Result<()> {
-        let port = self
-            .env_provider
-            .var("FURNACE_PORT")
-            .ok()
-            .and_then(|p| p.parse().ok())
-            .unwrap_or(3000);
-
-        if self.check_existing_alignment(dir, port).await? {
+        if self.check_existing_alignment(dir, self.config.port).await? {
             return Ok(());
         }
 
@@ -171,12 +149,16 @@ impl<M: FurnaceManager, E: EnvProvider> Launcher<M, E> {
             .spawn()?;
 
         self.wait_for_lock(dir, &mut child, iterations).await?;
-        self.verify_new_alignment(port).await
+        self.verify_new_alignment(self.config.port).await
     }
 
     async fn check_existing_alignment(&self, dir: &Path, port: u16) -> anyhow::Result<bool> {
         if self.manager.verify_furnace_running_in_dir(dir) {
-            let healthy = self.manager.check_furnace_health().await;
+            if self.config.assume_aligned {
+                return Ok(true);
+            }
+
+            let healthy = self.manager.check_furnace_health(port).await;
             if healthy
                 && self
                     .manager
@@ -216,10 +198,8 @@ impl<M: FurnaceManager, E: EnvProvider> Launcher<M, E> {
     }
 
     async fn verify_new_alignment(&self, port: u16) -> anyhow::Result<()> {
-        // In dev environment, we might be running mock commands that don't start a server
-        if self.env_provider.var("CARGO_MANIFEST_DIR").is_ok()
-            && self.env_provider.var("FURNACE_PORT").is_err()
-        {
+        // A dev checkout may be running a command that never starts a server.
+        if self.config.assume_aligned {
             return Ok(());
         }
 
