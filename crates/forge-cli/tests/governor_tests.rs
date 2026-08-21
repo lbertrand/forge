@@ -14,12 +14,12 @@ fn setup_test_specs_and_blueprints(root: &Path, spec_id: &str, bp_id: &str) {
     fs::create_dir_all(&bp_dir).unwrap();
     fs::write(
         spec_dir.join("specification.md"),
-        format!("# {}\nStatus: APPROVED", spec_id),
+        format!("# {spec_id}\nStatus: APPROVED"),
     )
     .unwrap();
     fs::write(
         bp_dir.join("blueprint.md"),
-        format!("# {}\nStatus: APPROVED", bp_id),
+        format!("# {bp_id}\nStatus: APPROVED"),
     )
     .unwrap();
 }

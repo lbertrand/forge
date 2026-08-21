@@ -107,15 +107,13 @@ pub(crate) async fn pre_flight_oracle(
     let role = pulse
         .context
         .as_ref()
-        .map(|c| c.phase.active_role())
-        .unwrap_or(AgentRole::Foreman);
+        .map_or(AgentRole::Foreman, |c| c.phase.active_role());
 
     // 1. Hygiene Check (Foreman)
     let current_phase = pulse
         .context
         .as_ref()
-        .map(|c| c.phase)
-        .unwrap_or(registry::PulsePhase::Idle);
+        .map_or(registry::PulsePhase::Idle, |c| c.phase);
 
     let needs_hygiene_check = role == AgentRole::Foreman
         && (pulse.context.is_none()
@@ -146,8 +144,7 @@ pub(crate) async fn pre_flight_oracle(
 
         if !has_fresh_verdict {
             return Ok(Some(format!(
-                "No fresh artifacts found since implementation started at {}. RE-66 violation.",
-                start_ts
+                "No fresh artifacts found since implementation started at {start_ts}. RE-66 violation."
             )));
         }
     }

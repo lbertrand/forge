@@ -170,7 +170,7 @@ impl AuditLog {
             .unwrap_or_default()
             .as_secs();
 
-        let archive_path = archive_dir.join(format!("audit_{}.log", timestamp));
+        let archive_path = archive_dir.join(format!("audit_{timestamp}.log"));
         std::fs::rename(&global_log, archive_path)?;
 
         Ok(())
@@ -209,7 +209,7 @@ impl AuditLog {
         for entry in walkdir::WalkDir::new(&archives_dir)
             .contents_first(true)
             .into_iter()
-            .filter_map(|e| e.ok())
+            .filter_map(std::result::Result::ok)
             .filter(|e| e.file_type().is_dir())
         {
             let path = entry.path();
@@ -462,9 +462,7 @@ mod tests {
                 global_path
                     .to_string_lossy()
                     .contains("/tmp/forge/forge/_runtime/audit/audit.log"),
-                "Global log path missing forge/ prefix: {:?}. Root: {:?}",
-                global_path,
-                root
+                "Global log path missing forge/ prefix: {global_path:?}. Root: {root:?}"
             );
 
             let task_path = logger.task_log_path("S1-B1-T1");
@@ -472,9 +470,7 @@ mod tests {
                 task_path
                     .to_string_lossy()
                     .contains("/tmp/forge/forge/_runtime/tasks/S1-B1-T1/audit.log"),
-                "Task log path missing forge/ prefix: {:?}. Root: {:?}",
-                task_path,
-                root
+                "Task log path missing forge/ prefix: {task_path:?}. Root: {root:?}"
             );
 
             // Verification for archive and prune_archives

@@ -34,7 +34,7 @@ mod tests {
             let spec_id = "S0001";
             let bp_id = "B001";
             let task_id = "T01";
-            let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+            let global_id = format!("{spec_id}-{bp_id}-{task_id}");
 
             // Setup task file
             let task_dir = repo_root
@@ -44,8 +44,8 @@ mod tests {
                 .join(bp_id)
                 .join("tasks");
             std::fs::create_dir_all(&task_dir).unwrap();
-            let task_path = task_dir.join(format!("{}.md", task_id));
-            let task_content = format!("# {}: Title\n\n## 1. EARS REQUIREMENTS\n- req", task_id);
+            let task_path = task_dir.join(format!("{task_id}.md"));
+            let task_content = format!("# {task_id}: Title\n\n## 1. EARS REQUIREMENTS\n- req");
             std::fs::write(&task_path, task_content).unwrap();
 
             // Setup manifest

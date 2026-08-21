@@ -169,7 +169,7 @@ pub async fn call_tool(
         "patch_manifest" => handle_patch_manifest(arguments, project_root, role, scope),
         "transition_task" => handle_transition_task(arguments, project_root, role),
         "industrial_merge" => handle_industrial_merge(arguments, project_root),
-        _ => crate::tools::tool_error(format!("Unknown registry tool: {}", name)),
+        _ => crate::tools::tool_error(format!("Unknown registry tool: {name}")),
     }
 }
 
@@ -184,8 +184,8 @@ fn handle_industrial_merge(
     let service =
         forge_core::industrial::merge::IndustrialMergeService::new(project_root.to_path_buf());
     match service.perform_industrial_merge(global_id) {
-        Ok(_) => crate::tools::tool_result(format!("Task {} integrated successfully", global_id)),
-        Err(e) => crate::tools::tool_error(format!("Error merging task {}: {}", global_id, e)),
+        Ok(()) => crate::tools::tool_result(format!("Task {global_id} integrated successfully")),
+        Err(e) => crate::tools::tool_error(format!("Error merging task {global_id}: {e}")),
     }
 }
 
@@ -194,7 +194,7 @@ fn handle_read_gates(project_root: &std::path::Path, scope: Option<String>) -> s
 
     match forge_core::registry::manifest::read_manifest(&path, scope.as_deref()) {
         Ok(m) => crate::tools::tool_result(&m.config.gates),
-        Err(e) => crate::tools::tool_error(format!("Error reading manifest: {}", e)),
+        Err(e) => crate::tools::tool_error(format!("Error reading manifest: {e}")),
     }
 }
 
@@ -209,7 +209,7 @@ fn handle_read_manifest(
             let mut val = match serde_json::to_value(&m) {
                 Ok(v) => v,
                 Err(e) => {
-                    return crate::tools::tool_error(format!("Error serializing manifest: {}", e));
+                    return crate::tools::tool_error(format!("Error serializing manifest: {e}"));
                 }
             };
             // Inject computed statuses that are marked as #[serde(skip)]
@@ -221,8 +221,7 @@ fn handle_read_manifest(
                             Ok(v) => v,
                             Err(e) => {
                                 return crate::tools::tool_error(format!(
-                                    "Error serializing specification status: {}",
-                                    e
+                                    "Error serializing specification status: {e}"
                                 ));
                             }
                         };
@@ -237,8 +236,7 @@ fn handle_read_manifest(
                                     Ok(v) => v,
                                     Err(e) => {
                                         return crate::tools::tool_error(format!(
-                                            "Error serializing blueprint status: {}",
-                                            e
+                                            "Error serializing blueprint status: {e}"
                                         ));
                                     }
                                 };
@@ -251,8 +249,7 @@ fn handle_read_manifest(
                                             Ok(v) => v,
                                             Err(e) => {
                                                 return crate::tools::tool_error(format!(
-                                                    "Error serializing task status: {}",
-                                                    e
+                                                    "Error serializing task status: {e}"
                                                 ));
                                             }
                                         };
@@ -264,7 +261,7 @@ fn handle_read_manifest(
             }
             crate::tools::tool_result(val)
         }
-        Err(e) => crate::tools::tool_error(format!("Error reading manifest: {}", e)),
+        Err(e) => crate::tools::tool_error(format!("Error reading manifest: {e}")),
     }
 }
 
@@ -285,15 +282,12 @@ fn handle_patch_manifest(
         }
     } else if let Some(arr) = patch.as_array() {
         let is_restricted = arr.iter().any(|op| {
-            op["path"]
-                .as_str()
-                .map(|p| {
-                    p.contains("/status")
-                        || p.contains("/effective_status")
-                        || p.contains("/computed_status")
-                        || p.contains("/computed_phase")
-                })
-                .unwrap_or(false)
+            op["path"].as_str().is_some_and(|p| {
+                p.contains("/status")
+                    || p.contains("/effective_status")
+                    || p.contains("/computed_status")
+                    || p.contains("/computed_phase")
+            })
         });
         if is_restricted {
             return crate::tools::tool_error(status_locked_msg);
@@ -301,10 +295,10 @@ fn handle_patch_manifest(
     }
 
     match forge_core::registry::patch_manifest(&path, patch, scope.as_deref()) {
-        Ok(_) => {
+        Ok(()) => {
             // Commit manifest changes to the primary branch (RE-67)
             let id = scope.as_deref().unwrap_or("manifest");
-            let commit_msg = format!("docs({}): patch manifest config/specifications", id);
+            let commit_msg = format!("docs({id}): patch manifest config/specifications");
             if let Some(git_root) =
                 forge_core::workspace::WorkspaceManager::find_git_root_from(&path)
             {
@@ -313,7 +307,7 @@ fn handle_patch_manifest(
             }
             crate::tools::tool_result("Manifest patched")
         }
-        Err(e) => crate::tools::tool_error(format!("Error patching manifest: {}", e)),
+        Err(e) => crate::tools::tool_error(format!("Error patching manifest: {e}")),
     }
 }
 
@@ -334,8 +328,7 @@ fn handle_transition_task(
         let mut parts = gid.split('-');
         let (Some(s), Some(b), Some(t)) = (parts.next(), parts.next(), parts.next()) else {
             return crate::tools::tool_error(format!(
-                "Invalid global_id format: {}. Expected Sxxx-Bxxx-Txxx",
-                gid
+                "Invalid global_id format: {gid}. Expected Sxxx-Bxxx-Txxx"
             ));
         };
         (s.to_string(), b.to_string(), t.to_string())
@@ -358,17 +351,14 @@ fn handle_transition_task(
         match forge_core::registry::TaskStatus::from_str(from_status_str) {
             Ok(s) => s,
             Err(_) => {
-                return crate::tools::tool_error(format!(
-                    "Invalid from_status: {}",
-                    from_status_str
-                ));
+                return crate::tools::tool_error(format!("Invalid from_status: {from_status_str}"));
             }
         };
     let to_status: forge_core::registry::TaskStatus =
         match forge_core::registry::TaskStatus::from_str(to_status_str) {
             Ok(s) => s,
             Err(_) => {
-                return crate::tools::tool_error(format!("Invalid to_status: {}", to_status_str));
+                return crate::tools::tool_error(format!("Invalid to_status: {to_status_str}"));
             }
         };
 
@@ -377,7 +367,7 @@ fn handle_transition_task(
     {
         match forge_core::registry::PulsePhase::from_str(phase_str) {
             Ok(p) => Some(p),
-            Err(_) => return crate::tools::tool_error(format!("Invalid to_phase: {}", phase_str)),
+            Err(_) => return crate::tools::tool_error(format!("Invalid to_phase: {phase_str}")),
         }
     } else {
         None
@@ -390,7 +380,7 @@ fn handle_transition_task(
     } else if let Some(role_str) = arguments["role"].as_str() {
         match forge_core::pure::task_machine::role::AgentRole::from_str(role_str) {
             Ok(r) => Some(r),
-            Err(_) => return crate::tools::tool_error(format!("Invalid role: {}", role_str)),
+            Err(_) => return crate::tools::tool_error(format!("Invalid role: {role_str}")),
         }
     } else {
         None
@@ -402,11 +392,11 @@ fn handle_transition_task(
         .join("blueprints")
         .join(&b_id)
         .join("tasks");
-    let path_json = task_dir.join(format!("{}.json", t_id));
-    let path_md = task_dir.join(format!("{}.md", t_id));
+    let path_json = task_dir.join(format!("{t_id}.json"));
+    let path_md = task_dir.join(format!("{t_id}.md"));
     let path = if path_md.exists() { path_md } else { path_json };
 
-    let global_id = format!("{}-{}-{}", s_id, b_id, t_id);
+    let global_id = format!("{s_id}-{b_id}-{t_id}");
     match forge_core::registry::transition_task(
         &path,
         from_status,
@@ -415,18 +405,14 @@ fn handle_transition_task(
         Some(&global_id),
         to_phase,
     ) {
-        Ok(_) => {
-            let mut msg = format!(
-                "Task {} transitioned from {} to {}",
-                global_id, from_status, to_status
-            );
+        Ok(()) => {
+            let mut msg =
+                format!("Task {global_id} transitioned from {from_status} to {to_status}");
             if let Some(p) = to_phase {
-                msg.push_str(&format!(" and pulse phase to {}", p));
+                msg.push_str(&format!(" and pulse phase to {p}"));
             }
             crate::tools::tool_result(msg)
         }
-        Err(e) => {
-            crate::tools::tool_error(format!("Error transitioning task {}: {}", global_id, e))
-        }
+        Err(e) => crate::tools::tool_error(format!("Error transitioning task {global_id}: {e}")),
     }
 }

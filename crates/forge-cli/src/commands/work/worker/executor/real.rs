@@ -45,9 +45,7 @@ impl RealExecutor {
 
                         if !is_in_temp && !is_forced && !is_runtime {
                             return Err(anyhow::anyhow!(
-                                "Test isolation violation: path ({:?}) is not isolated from production root ({:?})",
-                                canon_path,
-                                canon_prod_root
+                                "Test isolation violation: path ({canon_path:?}) is not isolated from production root ({canon_prod_root:?})"
                             ));
                         }
                     }
@@ -94,7 +92,7 @@ impl RealExecutor {
             args.push("--dangerously-skip-permissions".to_string());
             let minutes = config.timeout_minutes.unwrap_or(60);
             args.push("--print-timeout".to_string());
-            args.push(format!("{}m", minutes));
+            args.push(format!("{minutes}m"));
             args.push("--print".to_string());
             args.push(config.build_prompt(&provider));
         }
@@ -213,7 +211,7 @@ impl AgentExecutor for RealExecutor {
                 res = child.wait() => {
                     let _ = tx.send(res.map_err(|e| anyhow::anyhow!(e)));
                 }
-                _ = tx.closed() => {
+                () = tx.closed() => {
                     if let Some(pgid) = pgid {
                         let _ = forge_core::process_manager::ProcessManager::kill_group(pgid);
                     } else {

@@ -139,9 +139,7 @@ pub fn verbose_runtime_noise_filter(context: &mut LogContext, cleaned_line: &str
         || cleaned_line.starts_with('E')
         || cleaned_line.starts_with('F'))
         && (cleaned_line.len() > 5
-            && cleaned_line.as_bytes()[1..5]
-                .iter()
-                .all(|b| b.is_ascii_digit())
+            && cleaned_line.as_bytes()[1..5].iter().all(u8::is_ascii_digit)
             && cleaned_line.as_bytes()[5] == b' ')
     {
         return true;

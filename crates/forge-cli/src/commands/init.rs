@@ -26,7 +26,7 @@ impl InitCommand {
 }
 
 pub async fn run(check_deps: fn(&Path) -> Vec<DependencyCheck>, cwd: PathBuf) -> Result<()> {
-    println!("Initializing Forge in {:?}", cwd);
+    println!("Initializing Forge in {cwd:?}");
 
     // 1. Verify Dependencies
     let deps = check_deps(&cwd);

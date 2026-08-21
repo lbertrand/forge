@@ -239,7 +239,7 @@ mod tests {
             );
 
             // Verify Display
-            let report_str = format!("{}", report);
+            let report_str = format!("{report}");
             assert!(report_str.contains("CORRUPTED: manifest.json could not be parsed"));
 
             Ok(())

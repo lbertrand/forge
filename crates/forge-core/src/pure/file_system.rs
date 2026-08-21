@@ -42,6 +42,7 @@ pub struct MemoryFileSystem {
 }
 
 impl MemoryFileSystem {
+    #[must_use]
     pub fn new() -> Self {
         Self::default()
     }
@@ -69,7 +70,7 @@ impl FileSystem for MemoryFileSystem {
         guard
             .get(path)
             .cloned()
-            .ok_or_else(|| anyhow::anyhow!("File not found in MemoryFileSystem: {:?}", path))
+            .ok_or_else(|| anyhow::anyhow!("File not found in MemoryFileSystem: {path:?}"))
     }
 
     fn write(&self, path: &Path, content: &str) -> Result<()> {

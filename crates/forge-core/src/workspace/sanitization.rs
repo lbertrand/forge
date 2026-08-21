@@ -161,7 +161,7 @@ impl GitRunner for MockGitRunner {
             let branch = self.current_branch.lock().unwrap().clone();
             return Ok(std::process::Output {
                 status: ok_status,
-                stdout: format!("{}\n", branch).into_bytes(),
+                stdout: format!("{branch}\n").into_bytes(),
                 stderr: vec![],
             });
         }

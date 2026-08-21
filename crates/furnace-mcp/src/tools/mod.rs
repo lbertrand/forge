@@ -86,7 +86,7 @@ pub async fn call_tool(
         | "append_finding"
         | "append_audit" => system::call_tool(name, arguments, project_root, role, scope).await,
 
-        _ => tool_error(format!("Unknown tool: {}", name)),
+        _ => tool_error(format!("Unknown tool: {name}")),
     }
 }
 

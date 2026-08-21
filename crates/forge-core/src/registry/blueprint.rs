@@ -63,7 +63,7 @@ pub fn read_blueprint(
         .join(blueprint_id)
         .join("blueprint.md");
     std::fs::read_to_string(bp_path)
-        .map_err(|e| anyhow::anyhow!("Error reading blueprint doc: {}", e))
+        .map_err(|e| anyhow::anyhow!("Error reading blueprint doc: {e}"))
 }
 
 /// Semantic: Write the blueprint design document (Markdown)
@@ -82,5 +82,5 @@ pub fn write_blueprint(
     std::fs::create_dir_all(&bp_dir)?;
     let bp_path = bp_dir.join("blueprint.md");
     std::fs::write(bp_path, content)
-        .map_err(|e| anyhow::anyhow!("Error writing blueprint doc: {}", e))
+        .map_err(|e| anyhow::anyhow!("Error writing blueprint doc: {e}"))
 }

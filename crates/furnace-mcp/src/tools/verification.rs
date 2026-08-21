@@ -99,8 +99,8 @@ pub async fn call_tool(
                 return tool_error("Missing required parameter: text");
             };
             match SpecificationValidator::verify_ears_requirement(text) {
-                Ok(_) => tool_result("EARS syntax valid"),
-                Err(e) => tool_error(format!("EARS syntax error: {}", e)),
+                Ok(()) => tool_result("EARS syntax valid"),
+                Err(e) => tool_error(format!("EARS syntax error: {e}")),
             }
         }
         "verify_bdd" => {
@@ -108,8 +108,8 @@ pub async fn call_tool(
                 return tool_error("Missing required parameter: text");
             };
             match SpecificationValidator::verify_bdd_scenario(text) {
-                Ok(_) => tool_result("BDD scenario valid"),
-                Err(e) => tool_error(format!("BDD scenario error: {}", e)),
+                Ok(()) => tool_result("BDD scenario valid"),
+                Err(e) => tool_error(format!("BDD scenario error: {e}")),
             }
         }
         "verify_coverage" => {
@@ -119,7 +119,7 @@ pub async fn call_tool(
             let path = project_root.join(path_str);
             match CoverageValidator::parse_lcov(&path) {
                 Ok(report) => tool_result(format!("Coverage verified: {}%", report.percentage)),
-                Err(e) => tool_result(format!("Coverage report error: {}", e)),
+                Err(e) => tool_result(format!("Coverage report error: {e}")),
             }
         }
         "verify_mutation" => {
@@ -131,12 +131,12 @@ pub async fn call_tool(
                 Ok(report) => {
                     tool_result(format!("Mutation score verified: {}%", report.percentage))
                 }
-                Err(e) => tool_result(format!("Mutation report error: {}", e)),
+                Err(e) => tool_result(format!("Mutation report error: {e}")),
             }
         }
         "verify_purity" => match PurityValidator::check(project_root, scope.as_deref()) {
-            Ok(_) => tool_result("Pure Core verified"),
-            Err(e) => tool_error(format!("Purity Violation: {}", e)),
+            Ok(()) => tool_result("Pure Core verified"),
+            Err(e) => tool_error(format!("Purity Violation: {e}")),
         },
         "verify_modularity" => {
             let Some(path_str) = arguments["path"].as_str() else {
@@ -174,7 +174,7 @@ pub async fn call_tool(
                 &test_filename_markers,
             ) {
                 Ok(report) => tool_result(report),
-                Err(e) => tool_error(format!("Modularity analysis failure: {}", e)),
+                Err(e) => tool_error(format!("Modularity analysis failure: {e}")),
             }
         }
         "run_quality_gates" => {
@@ -184,7 +184,7 @@ pub async fn call_tool(
                 scope.as_deref(),
             ) {
                 Ok(m) => m,
-                Err(e) => return tool_error(format!("Failed to read manifest: {}", e)),
+                Err(e) => return tool_error(format!("Failed to read manifest: {e}")),
             };
 
             let mut futures = Vec::new();
@@ -244,7 +244,7 @@ pub async fn call_tool(
                             GateResult {
                                 status: "ERROR".to_string(),
                                 exit_code: None,
-                                output: format!("Failed to execute command: {}", e),
+                                output: format!("Failed to execute command: {e}"),
                             },
                         ),
                     }
@@ -266,7 +266,7 @@ pub async fn call_tool(
 
             tool_result(report)
         }
-        _ => tool_error(format!("Unknown verification tool: {}", name)),
+        _ => tool_error(format!("Unknown verification tool: {name}")),
     }
 }
 

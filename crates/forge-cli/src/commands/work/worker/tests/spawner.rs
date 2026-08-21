@@ -118,7 +118,7 @@ mod when_spawning_agent {
             shutdown_sender.send(true).unwrap();
         };
 
-        let (result, _) = tokio::join!(spawn_future, shutdown_future);
+        let (result, ()) = tokio::join!(spawn_future, shutdown_future);
 
         let error_message = result.unwrap_err().to_string();
         assert!(error_message.contains("Shutdown requested"));
@@ -256,8 +256,7 @@ mod when_processing_log_lines_exhaustively {
             );
             assert_eq!(
                 suppressing_error, expect_suppressing,
-                "Failed on line: {}",
-                line
+                "Failed on line: {line}"
             );
         }
 
@@ -290,8 +289,7 @@ mod when_processing_log_lines_exhaustively {
             );
             assert_eq!(
                 suppressing_error, expect_suppressing,
-                "Failed on line: {}",
-                line
+                "Failed on line: {line}"
             );
         }
     }

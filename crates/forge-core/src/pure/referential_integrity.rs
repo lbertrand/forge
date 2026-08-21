@@ -66,24 +66,21 @@ impl fmt::Display for Inconsistency {
             ),
             Inconsistency::MissingSpecification { specification_id } => write!(
                 f,
-                "MISSING_FILE: Specification {} design doc missing on disk.",
-                specification_id
+                "MISSING_FILE: Specification {specification_id} design doc missing on disk."
             ),
             Inconsistency::CorruptedSpecification {
                 specification_id,
                 error,
             } => write!(
                 f,
-                "CORRUPTED: Specification {} could not be parsed: {}.",
-                specification_id, error
+                "CORRUPTED: Specification {specification_id} could not be parsed: {error}."
             ),
             Inconsistency::MissingBlueprint {
                 specification_id,
                 blueprint_id,
             } => write!(
                 f,
-                "MISSING_FILE: Blueprint {}/{} design doc missing on disk.",
-                specification_id, blueprint_id
+                "MISSING_FILE: Blueprint {specification_id}/{blueprint_id} design doc missing on disk."
             ),
             Inconsistency::CorruptedBlueprint {
                 specification_id,
@@ -91,8 +88,7 @@ impl fmt::Display for Inconsistency {
                 error,
             } => write!(
                 f,
-                "CORRUPTED: Blueprint {}/{} could not be parsed: {}.",
-                specification_id, blueprint_id, error
+                "CORRUPTED: Blueprint {specification_id}/{blueprint_id} could not be parsed: {error}."
             ),
             Inconsistency::MissingTask {
                 specification_id,
@@ -100,8 +96,7 @@ impl fmt::Display for Inconsistency {
                 task_id,
             } => write!(
                 f,
-                "MISSING_FILE: Task {}/{}/{} in manifest but missing on disk.",
-                specification_id, blueprint_id, task_id
+                "MISSING_FILE: Task {specification_id}/{blueprint_id}/{task_id} in manifest but missing on disk."
             ),
             Inconsistency::CorruptedTask {
                 specification_id,
@@ -110,22 +105,13 @@ impl fmt::Display for Inconsistency {
                 error,
             } => write!(
                 f,
-                "CORRUPTED: Task {}/{}/{} could not be parsed: {}.",
-                specification_id, blueprint_id, task_id, error
+                "CORRUPTED: Task {specification_id}/{blueprint_id}/{task_id} could not be parsed: {error}."
             ),
             Inconsistency::CorruptedManifest { error } => {
-                write!(
-                    f,
-                    "CORRUPTED: manifest.json could not be parsed: {}.",
-                    error
-                )
+                write!(f, "CORRUPTED: manifest.json could not be parsed: {error}.")
             }
             Inconsistency::CorruptedVision { error } => {
-                write!(
-                    f,
-                    "CORRUPTED: Product Vision could not be parsed: {}.",
-                    error
-                )
+                write!(f, "CORRUPTED: Product Vision could not be parsed: {error}.")
             }
             Inconsistency::UntrackedTask {
                 specification_id,
@@ -133,19 +119,16 @@ impl fmt::Display for Inconsistency {
                 task_id,
             } => write!(
                 f,
-                "UNTRACKED: Task {}/{}/{} on disk but missing from manifest ledger.",
-                specification_id, blueprint_id, task_id
+                "UNTRACKED: Task {specification_id}/{blueprint_id}/{task_id} on disk but missing from manifest ledger."
             ),
             Inconsistency::DanglingDependency { task_id, dep_id } => write!(
                 f,
-                "DANGLING_REFERENCE: Task {} depends on non-existent task {}.",
-                task_id, dep_id
+                "DANGLING_REFERENCE: Task {task_id} depends on non-existent task {dep_id}."
             ),
             Inconsistency::SelfReference { task_id } => {
                 write!(
                     f,
-                    "SELF_REFERENCE: Task {} attempts to block itself.",
-                    task_id
+                    "SELF_REFERENCE: Task {task_id} attempts to block itself."
                 )
             }
             Inconsistency::DanglingBlock {
@@ -153,8 +136,7 @@ impl fmt::Display for Inconsistency {
                 blocked_id,
             } => write!(
                 f,
-                "DANGLING_REFERENCE: Task {} attempts to block non-existent task {}.",
-                task_id, blocked_id
+                "DANGLING_REFERENCE: Task {task_id} attempts to block non-existent task {blocked_id}."
             ),
         }
     }
@@ -164,6 +146,7 @@ impl fmt::Display for Inconsistency {
 /// dependencies and blocks resolve to a real, locally-scoped sibling task within the
 /// same Specification/Blueprint. Operates purely on already-loaded manifest/task data —
 /// no filesystem access.
+#[must_use]
 pub fn find_referential_integrity_issues(
     manifest: &Manifest,
     all_discovered_tasks: &HashMap<String, TaskEntry>,

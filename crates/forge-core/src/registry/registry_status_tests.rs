@@ -184,7 +184,7 @@ fn test_get_task_status_terminal_states() {
     let spec_id = "S0001";
     let bp_id = "B001";
     let task_id = "T01";
-    let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+    let global_id = format!("{spec_id}-{bp_id}-{task_id}");
 
     let task_path = root
         .join("forge/registry/specifications")
@@ -192,7 +192,7 @@ fn test_get_task_status_terminal_states() {
         .join("blueprints")
         .join(bp_id)
         .join("tasks")
-        .join(format!("{}.md", task_id));
+        .join(format!("{task_id}.md"));
     sandbox
         .write_file(task_path.strip_prefix(&root).unwrap(), "# T1: Title")
         .unwrap();
@@ -641,7 +641,7 @@ fn test_patch_manifest_restrictions_comprehensive() {
     for path in forbidden_paths {
         let patch = serde_json::json!([{ "op": "replace", "path": path, "value": "VAL" }]);
         let res = crate::registry::manifest::patch_manifest(&manifest_path, patch, None);
-        assert!(res.is_err(), "Path {} should be restricted", path);
+        assert!(res.is_err(), "Path {path} should be restricted");
     }
 }
 
@@ -873,7 +873,7 @@ fn test_pulse_primacy_in_get_task_status() {
     let spec_id = "S0001";
     let bp_id = "B001";
     let task_id = "T01";
-    let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+    let global_id = format!("{spec_id}-{bp_id}-{task_id}");
 
     let task_path = project_root
         .join("forge/registry/specifications")
@@ -881,12 +881,12 @@ fn test_pulse_primacy_in_get_task_status() {
         .join("blueprints")
         .join(bp_id)
         .join("tasks")
-        .join(format!("{}.md", task_id));
+        .join(format!("{task_id}.md"));
 
     sandbox
         .write_file(
             task_path.strip_prefix(&project_root).unwrap(),
-            format!("# {}: Test Task", task_id),
+            format!("# {task_id}: Test Task"),
         )
         .unwrap();
 
@@ -917,16 +917,15 @@ fn test_manifest_populate_statuses() {
     let spec_id = "S0001";
     let bp_id = "B001";
     let task_id = "T01";
-    let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+    let global_id = format!("{spec_id}-{bp_id}-{task_id}");
 
     // 1. Setup task file (no status)
     sandbox
         .write_file(
             format!(
-                "forge/registry/specifications/{}/blueprints/{}/tasks/{}.md",
-                spec_id, bp_id, task_id
+                "forge/registry/specifications/{spec_id}/blueprints/{bp_id}/tasks/{task_id}.md"
             ),
-            format!("# {}: T1", task_id),
+            format!("# {task_id}: T1"),
         )
         .unwrap();
 

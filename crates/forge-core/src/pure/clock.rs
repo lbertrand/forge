@@ -29,6 +29,7 @@ pub struct FixedClock {
 }
 
 impl FixedClock {
+    #[must_use]
     pub fn new(seconds: u64) -> Self {
         Self { seconds }
     }

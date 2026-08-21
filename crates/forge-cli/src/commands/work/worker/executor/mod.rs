@@ -110,12 +110,11 @@ impl SandboxedExecutor {
                     anyhow::bail!(
                         "Sandbox enforcement verification failed: canary write succeeded outside the whitelist!"
                     );
-                } else {
-                    Ok(())
                 }
+                Ok(())
             }
             Err(e) => {
-                anyhow::bail!("Sandbox enforcement verification failed to run: {}", e);
+                anyhow::bail!("Sandbox enforcement verification failed to run: {e}");
             }
         }
     }

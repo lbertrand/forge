@@ -10,7 +10,9 @@ mod when_listing_available_tools {
 
     #[tokio::test]
     async fn should_return_all_mandatory_tools_across_categories() {
-        let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+        let _guard = TEST_MUTEX
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let tools = list_tools(None);
         assert!(tools["tools"].is_array());
         let tool_list = tools["tools"].as_array().unwrap();
@@ -37,7 +39,9 @@ mod when_calling_unknown_tools {
     #[tokio::test]
     async fn should_return_error_response() {
         {
-            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+            let _guard = TEST_MUTEX
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
         }
         let temp = tempdir().unwrap();
         let res = call_tool("unknown", &json!({}), temp.path(), None).await;
@@ -51,7 +55,9 @@ mod when_verifying_modularity {
     #[tokio::test]
     async fn should_successfully_analyze_rust_source_files() {
         {
-            let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+            let _guard = TEST_MUTEX
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
         }
         let temp = tempdir().unwrap();
         let file_path = temp.path().join("test.rs");

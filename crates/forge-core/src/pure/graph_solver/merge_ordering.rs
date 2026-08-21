@@ -35,7 +35,7 @@ fn visit(
     processing: &mut HashSet<String>,
 ) -> Result<()> {
     if processing.contains(id) {
-        return Err(anyhow!("Dependency cycle detected involving {}", id));
+        return Err(anyhow!("Dependency cycle detected involving {id}"));
     }
     if visited.contains(id) {
         return Ok(());
@@ -56,17 +56,14 @@ fn visit(
             // If the dependency is already a global ID (contains at least two dashes), use it as is.
             // Otherwise, treat it as a local task ID and prefix it with the current spec/blueprint.
             let resolved_id = if dep_id.chars().filter(|&c| c == '-').count() >= 2 {
-                dep_id.to_string()
+                dep_id.clone()
             } else {
-                format!("{}{}", prefix, dep_id)
+                format!("{prefix}{dep_id}")
             };
 
             if !all_tasks.contains_key(&resolved_id) {
                 return Err(anyhow!(
-                    "Task {} depends on missing task {} (Expected: {})",
-                    id,
-                    dep_id,
-                    resolved_id
+                    "Task {id} depends on missing task {dep_id} (Expected: {resolved_id})"
                 ));
             }
 

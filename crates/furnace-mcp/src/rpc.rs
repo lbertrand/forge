@@ -160,7 +160,7 @@ pub async fn process_jsonrpc(
             let audit_log = forge_core::audit::AuditLog::new(project_root);
 
             let audit_res = if name == "read_audit_log" {
-                serde_json::json!({"content": [{"type": "text", "text": "<OMITTED TO PREVENT RECURSIVE SNOWBALL>"}], "isError": res.get("isError").and_then(|v| v.as_bool()).unwrap_or(false)})
+                serde_json::json!({"content": [{"type": "text", "text": "<OMITTED TO PREVENT RECURSIVE SNOWBALL>"}], "isError": res.get("isError").and_then(serde_json::Value::as_bool).unwrap_or(false)})
             } else {
                 res.clone()
             };

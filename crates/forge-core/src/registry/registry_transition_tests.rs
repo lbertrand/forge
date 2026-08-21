@@ -12,7 +12,7 @@ fn setup_sandbox_test_env(sandbox: &Sandbox, _global_id: &str) -> std::path::Pat
     let pulse_dir = "forge/_runtime/pulses";
     sandbox.create_dir(pulse_dir).unwrap();
 
-    let task_path = format!("{}/T1.md", tasks_dir);
+    let task_path = format!("{tasks_dir}/T1.md");
     sandbox.write_file(&task_path, "# T1: Test Title").unwrap();
 
     sandbox.join(task_path).unwrap()
@@ -820,8 +820,7 @@ fn test_transition_task_atomic_phase_violation() {
     let err_msg = res.unwrap_err().to_string();
     assert!(
         err_msg.contains("INVALID_PHASE_TRANSITION"),
-        "Expected INVALID_PHASE_TRANSITION, got: {}",
-        err_msg
+        "Expected INVALID_PHASE_TRANSITION, got: {err_msg}"
     );
 
     // Verify no side effects (atomic)
@@ -869,8 +868,7 @@ fn test_transition_task_status_phase_violation_only() {
     let err_msg = res.unwrap_err().to_string();
     assert!(
         err_msg.contains("PHASE_VIOLATION"),
-        "Expected PHASE_VIOLATION, got: {}",
-        err_msg
+        "Expected PHASE_VIOLATION, got: {err_msg}"
     );
 
     // Verify no side effects (atomic)

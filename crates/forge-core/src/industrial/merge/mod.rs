@@ -43,7 +43,7 @@ impl IndustrialMergeService {
 
         let (task, path) = all_tasks
             .get(global_id)
-            .ok_or_else(|| anyhow!("Task {} not found in registry", global_id))?
+            .ok_or_else(|| anyhow!("Task {global_id} not found in registry"))?
             .clone();
 
         // 1. Verify all dependencies are COMPLETED or DEPRECATED before proceeding
@@ -107,7 +107,7 @@ impl IndustrialMergeService {
             }
 
             self.perform_industrial_merge(&global_id)?;
-            eprintln!("Task {} integrated successfully.", global_id);
+            eprintln!("Task {global_id} integrated successfully.");
 
             if let Some(entry) = all_tasks.get_mut(&global_id) {
                 entry.0.status = TaskStatus::Completed;

@@ -111,8 +111,7 @@ mod when_computing_blueprint_status {
             assert_eq!(
                 StatusEngine::compute_blueprint_status(&[status], None),
                 BlueprintStatus::Implementation,
-                "Status {:?} should trigger Implementation",
-                status
+                "Status {status:?} should trigger Implementation"
             );
         }
     }
@@ -345,8 +344,8 @@ mod when_identifying_promotable_tasks {
         let mut all_tasks = HashMap::new();
         let spec = "S1";
         let bp = "B1";
-        let t1_id = format!("{}-{}-T1", spec, bp);
-        let t2_id = format!("{}-{}-T2", spec, bp);
+        let t1_id = format!("{spec}-{bp}-T1");
+        let t2_id = format!("{spec}-{bp}-T2");
 
         all_tasks.insert(
             t1_id.clone(),

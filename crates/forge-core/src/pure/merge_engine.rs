@@ -21,13 +21,9 @@ impl fmt::Display for MergeError {
                 local,
                 remote,
             } => {
-                write!(
-                    f,
-                    "Conflict at {}: local={}, remote={}",
-                    path, local, remote
-                )
+                write!(f, "Conflict at {path}: local={local}, remote={remote}")
             }
-            MergeError::PatchError(e) => write!(f, "Patch error: {}", e),
+            MergeError::PatchError(e) => write!(f, "Patch error: {e}"),
         }
     }
 }
@@ -69,7 +65,7 @@ impl SemanticMergeEngine {
                 // Prefix conflict: one modifies/removes a parent, another modifies a child.
                 if is_prefix(local_path, remote_path) || is_prefix(remote_path, local_path) {
                     return Err(anyhow!(MergeError::MergeConflict {
-                        path: format!("{} <-> {}", local_path, remote_path),
+                        path: format!("{local_path} <-> {remote_path}"),
                         local: Box::new(get_op_value(local_operation).clone()),
                         remote: Box::new(get_op_value(remote_operation).clone()),
                     }));
@@ -109,7 +105,7 @@ pub(crate) fn is_prefix(prefix: &str, path: &str) -> bool {
         return false;
     }
     if prefix == "/" {
-        return path.starts_with("/");
+        return path.starts_with('/');
     }
     path.starts_with(prefix) && path.as_bytes().get(prefix.len()) == Some(&b'/')
 }

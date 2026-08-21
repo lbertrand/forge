@@ -83,7 +83,7 @@ impl Sandbox {
     }
 
     pub fn exists<P: AsRef<Path>>(&self, path: P) -> bool {
-        self.join(path).map(|p| p.exists()).unwrap_or(false)
+        self.join(path).is_ok_and(|p| p.exists())
     }
 
     pub fn forge_root() -> PathBuf {

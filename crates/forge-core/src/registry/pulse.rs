@@ -188,8 +188,7 @@ impl TaskPulse {
                             finding_class: None,
                             verdict: None,
                             details: format!(
-                                "Migrated pulse.json from V{} to V{}",
-                                initial_version, final_version
+                                "Migrated pulse.json from V{initial_version} to V{final_version}"
                             ),
                             data: None,
                             extra: std::collections::BTreeMap::new(),
@@ -268,11 +267,10 @@ impl TaskPulse {
         let is_restricted_mod = if let Some(obj) = patch.as_object() {
             obj.contains_key("status")
                 || obj.contains_key("phase")
-                || (obj
+                || obj
                     .get("context")
                     .and_then(|c| c.as_object())
-                    .map(|c| c.contains_key("status") || c.contains_key("phase"))
-                    .unwrap_or(false))
+                    .is_some_and(|c| c.contains_key("status") || c.contains_key("phase"))
         } else if let Some(arr) = patch.as_array() {
             arr.iter().any(|op| {
                 let path = op["path"].as_str().unwrap_or("");
@@ -296,13 +294,14 @@ impl TaskPulse {
         if is_restricted_mod
             && !matches!(
                 role,
-                Some(crate::pure::task_machine::AgentRole::Governor)
-                    | Some(crate::pure::task_machine::AgentRole::Planner)
+                Some(
+                    crate::pure::task_machine::AgentRole::Governor
+                        | crate::pure::task_machine::AgentRole::Planner
+                )
             )
         {
             return Err(anyhow::anyhow!(
-                "ACCESS_DENIED: Role {:?} is not permitted to modify status or phase in patch_pulse. Use transition_task or transition_phase.",
-                role
+                "ACCESS_DENIED: Role {role:?} is not permitted to modify status or phase in patch_pulse. Use transition_task or transition_phase."
             ));
         }
 
@@ -324,14 +323,10 @@ impl TaskPulse {
 
         if !PulseMachine::is_phase_transition_legal(from_phase, to_phase, role) {
             eprintln!(
-                "[DEBUG] transition_phase: ILLEGAL TRANSITION {} -> {} by {:?}",
-                from_phase, to_phase, role
+                "[DEBUG] transition_phase: ILLEGAL TRANSITION {from_phase} -> {to_phase} by {role:?}"
             );
             return Err(anyhow::anyhow!(
-                "INVALID_PHASE_TRANSITION: {} -> {} by {:?}",
-                from_phase,
-                to_phase,
-                role
+                "INVALID_PHASE_TRANSITION: {from_phase} -> {to_phase} by {role:?}"
             ));
         }
 
@@ -345,9 +340,7 @@ impl TaskPulse {
                 let actual = ctx.phase;
                 p.context = Some(ctx);
                 return Err(anyhow::anyhow!(
-                    "PHASE_MISMATCH: current is {}, expected {}",
-                    actual,
-                    from_phase
+                    "PHASE_MISMATCH: current is {actual}, expected {from_phase}"
                 ));
             }
             ctx.phase = to_phase;

@@ -32,7 +32,7 @@ fn any_task_status() -> impl Strategy<Value = TaskStatus> {
 impl Arbitrary for ResolverTask {
     type Parameters = ();
     type Strategy = BoxedStrategy<Self>;
-    fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
+    fn arbitrary_with((): Self::Parameters) -> Self::Strategy {
         (
             "[a-zA-Z0-9_-]*",                              // id
             any_task_status(),                             // status

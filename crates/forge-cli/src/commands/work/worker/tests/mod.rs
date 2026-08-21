@@ -234,9 +234,8 @@ pub fn verify_prompt_formatting(path: &Path, global_id: &str, persona: &str) {
     if args_log.exists() {
         let args_content = fs::read_to_string(args_log).unwrap();
         assert!(
-            args_content.contains(&format!("--agent {}", persona)),
-            "agy arguments should contain --agent {}",
-            persona
+            args_content.contains(&format!("--agent {persona}")),
+            "agy arguments should contain --agent {persona}"
         );
     }
 
@@ -247,7 +246,7 @@ pub fn verify_prompt_formatting(path: &Path, global_id: &str, persona: &str) {
     for entry in entries {
         let entry = entry.unwrap();
         let name = entry.file_name().into_string().unwrap();
-        if name.starts_with(&format!("agent_{}_", persona)) && name.ends_with(".log") {
+        if name.starts_with(&format!("agent_{persona}_")) && name.ends_with(".log") {
             found_log = true;
             let content = fs::read_to_string(entry.path()).unwrap();
             assert!(
@@ -260,6 +259,6 @@ pub fn verify_prompt_formatting(path: &Path, global_id: &str, persona: &str) {
             );
         }
     }
-    assert!(found_log, "did not find log file for persona {}", persona);
+    assert!(found_log, "did not find log file for persona {persona}");
 }
 pub mod logging_and_failures;

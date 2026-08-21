@@ -73,8 +73,7 @@ mod tests {
                 ("B002", vec![("T01", vec![])]),
             ] {
                 let tasks_dir = project_root.join(format!(
-                    "forge/registry/specifications/S0001/blueprints/{}/tasks",
-                    bp
+                    "forge/registry/specifications/S0001/blueprints/{bp}/tasks"
                 ));
                 std::fs::create_dir_all(&tasks_dir)?;
 
@@ -83,23 +82,19 @@ mod tests {
                         id: task_id.to_string(),
                         blueprint: bp.to_string(),
                         specification: "S0001".to_string(),
-                        depends_on: deps.iter().map(|s| s.to_string()).collect(),
+                        depends_on: deps.iter().map(std::string::ToString::to_string).collect(),
                         ..Default::default()
                     };
                     // Use direct fs::write to bypass write_task's local-only validation
-                    std::fs::write(
-                        tasks_dir.join(format!("{}.md", task_id)),
-                        task.to_markdown(),
-                    )?;
+                    std::fs::write(tasks_dir.join(format!("{task_id}.md")), task.to_markdown())?;
                 }
 
                 // Design docs
                 std::fs::write(
                     project_root.join(format!(
-                        "forge/registry/specifications/S0001/blueprints/{}/blueprint.md",
-                        bp
+                        "forge/registry/specifications/S0001/blueprints/{bp}/blueprint.md"
                     )),
-                    format!("# {}", bp),
+                    format!("# {bp}"),
                 )?;
             }
             std::fs::write(
@@ -170,13 +165,10 @@ mod tests {
                     id: task_id.to_string(),
                     blueprint: "B001".to_string(),
                     specification: "S0001".to_string(),
-                    depends_on: deps.iter().map(|s| s.to_string()).collect(),
+                    depends_on: deps.iter().map(std::string::ToString::to_string).collect(),
                     ..Default::default()
                 };
-                std::fs::write(
-                    tasks_dir.join(format!("{}.md", task_id)),
-                    task.to_markdown(),
-                )?;
+                std::fs::write(tasks_dir.join(format!("{task_id}.md")), task.to_markdown())?;
             }
 
             std::fs::write(
@@ -254,8 +246,7 @@ mod tests {
                 ("B002", "T02", vec![], vec!["S0001-B001-T01"]),
             ] {
                 let tasks_dir = project_root.join(format!(
-                    "forge/registry/specifications/S0001/blueprints/{}/tasks",
-                    bp
+                    "forge/registry/specifications/S0001/blueprints/{bp}/tasks"
                 ));
                 std::fs::create_dir_all(&tasks_dir)?;
 
@@ -263,21 +254,20 @@ mod tests {
                     id: task_id.to_string(),
                     blueprint: bp.to_string(),
                     specification: "S0001".to_string(),
-                    depends_on: deps.iter().map(|s| s.to_string()).collect(),
-                    blocks: blocks.iter().map(|s| s.to_string()).collect(),
+                    depends_on: deps.iter().map(std::string::ToString::to_string).collect(),
+                    blocks: blocks
+                        .iter()
+                        .map(std::string::ToString::to_string)
+                        .collect(),
                     ..Default::default()
                 };
-                std::fs::write(
-                    tasks_dir.join(format!("{}.md", task_id)),
-                    task.to_markdown(),
-                )?;
+                std::fs::write(tasks_dir.join(format!("{task_id}.md")), task.to_markdown())?;
 
                 std::fs::write(
                     project_root.join(format!(
-                        "forge/registry/specifications/S0001/blueprints/{}/blueprint.md",
-                        bp
+                        "forge/registry/specifications/S0001/blueprints/{bp}/blueprint.md"
                     )),
-                    format!("# {}", bp),
+                    format!("# {bp}"),
                 )?;
             }
 
@@ -360,8 +350,7 @@ mod tests {
                 ("B002", "T02", vec![], vec!["T01"]),
             ] {
                 let tasks_dir = project_root.join(format!(
-                    "forge/registry/specifications/S0001/blueprints/{}/tasks",
-                    bp
+                    "forge/registry/specifications/S0001/blueprints/{bp}/tasks"
                 ));
                 std::fs::create_dir_all(&tasks_dir)?;
 
@@ -369,21 +358,20 @@ mod tests {
                     id: task_id.to_string(),
                     blueprint: bp.to_string(),
                     specification: "S0001".to_string(),
-                    depends_on: deps.iter().map(|s| s.to_string()).collect(),
-                    blocks: blocks.iter().map(|s| s.to_string()).collect(),
+                    depends_on: deps.iter().map(std::string::ToString::to_string).collect(),
+                    blocks: blocks
+                        .iter()
+                        .map(std::string::ToString::to_string)
+                        .collect(),
                     ..Default::default()
                 };
-                std::fs::write(
-                    tasks_dir.join(format!("{}.md", task_id)),
-                    task.to_markdown(),
-                )?;
+                std::fs::write(tasks_dir.join(format!("{task_id}.md")), task.to_markdown())?;
 
                 std::fs::write(
                     project_root.join(format!(
-                        "forge/registry/specifications/S0001/blueprints/{}/blueprint.md",
-                        bp
+                        "forge/registry/specifications/S0001/blueprints/{bp}/blueprint.md"
                     )),
-                    format!("# {}", bp),
+                    format!("# {bp}"),
                 )?;
             }
 
@@ -466,8 +454,7 @@ mod tests {
                 ("B002", "T02", vec![], vec![]),
             ] {
                 let tasks_dir = project_root.join(format!(
-                    "forge/registry/specifications/S0001/blueprints/{}/tasks",
-                    bp
+                    "forge/registry/specifications/S0001/blueprints/{bp}/tasks"
                 ));
                 std::fs::create_dir_all(&tasks_dir)?;
 
@@ -475,21 +462,20 @@ mod tests {
                     id: task_id.to_string(),
                     blueprint: bp.to_string(),
                     specification: "S0001".to_string(),
-                    depends_on: deps.iter().map(|s| s.to_string()).collect(),
-                    blocks: blocks.iter().map(|s| s.to_string()).collect(),
+                    depends_on: deps.iter().map(std::string::ToString::to_string).collect(),
+                    blocks: blocks
+                        .iter()
+                        .map(std::string::ToString::to_string)
+                        .collect(),
                     ..Default::default()
                 };
-                std::fs::write(
-                    tasks_dir.join(format!("{}.md", task_id)),
-                    task.to_markdown(),
-                )?;
+                std::fs::write(tasks_dir.join(format!("{task_id}.md")), task.to_markdown())?;
 
                 std::fs::write(
                     project_root.join(format!(
-                        "forge/registry/specifications/S0001/blueprints/{}/blueprint.md",
-                        bp
+                        "forge/registry/specifications/S0001/blueprints/{bp}/blueprint.md"
                     )),
-                    format!("# {}", bp),
+                    format!("# {bp}"),
                 )?;
             }
 

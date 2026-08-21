@@ -61,7 +61,7 @@ fn test_industrial_merge_success_path() {
         .unwrap();
 
     // 2. Setup Task Branch
-    let branch_name = format!("task/{}", global_id);
+    let branch_name = format!("task/{global_id}");
     std::process::Command::new("git")
         .arg("-C")
         .arg(&root)
@@ -90,7 +90,7 @@ fn test_industrial_merge_success_path() {
         .unwrap();
 
     // 4. Perform Industrial Merge
-    let service = IndustrialMergeService::new(root.to_path_buf());
+    let service = IndustrialMergeService::new(root.clone());
     service
         .perform_industrial_merge(global_id)
         .expect("Merge should succeed");
@@ -124,11 +124,10 @@ fn test_industrial_merge_dependency_block() {
     let bp_id = "B001";
     let t1_id = "T01";
     let t2_id = "T02";
-    let g1 = format!("{}-{}-{}", spec_id, bp_id, t1_id);
+    let g1 = format!("{spec_id}-{bp_id}-{t1_id}");
 
     let tasks_dir = root.join(format!(
-        "forge/registry/specifications/{}/blueprints/{}/tasks",
-        spec_id, bp_id
+        "forge/registry/specifications/{spec_id}/blueprints/{bp_id}/tasks"
     ));
     fs::create_dir_all(&tasks_dir).unwrap();
 
@@ -146,8 +145,8 @@ fn test_industrial_merge_dependency_block() {
         ..Default::default()
     };
 
-    registry::write_task(&tasks_dir.join(format!("{}.md", t2_id)), &t2, None).unwrap();
-    registry::write_task(&tasks_dir.join(format!("{}.md", t1_id)), &t1, None).unwrap();
+    registry::write_task(&tasks_dir.join(format!("{t2_id}.md")), &t2, None).unwrap();
+    registry::write_task(&tasks_dir.join(format!("{t1_id}.md")), &t1, None).unwrap();
 
     // Setup Manifest
     let manifest = Manifest {
@@ -180,7 +179,7 @@ fn test_industrial_merge_dependency_block() {
     )
     .unwrap();
 
-    let service = IndustrialMergeService::new(root.to_path_buf());
+    let service = IndustrialMergeService::new(root.clone());
     let result = service.perform_industrial_merge(&g1);
 
     assert!(result.is_err());
@@ -197,12 +196,11 @@ fn test_industrial_merge_all_with_sorting() {
     let bp_id = "B001";
     let t1_id = "T01";
     let t2_id = "T02";
-    let g1 = format!("{}-{}-{}", spec_id, bp_id, t1_id);
-    let g2 = format!("{}-{}-{}", spec_id, bp_id, t2_id);
+    let g1 = format!("{spec_id}-{bp_id}-{t1_id}");
+    let g2 = format!("{spec_id}-{bp_id}-{t2_id}");
 
     let tasks_dir = root.join(format!(
-        "forge/registry/specifications/{}/blueprints/{}/tasks",
-        spec_id, bp_id
+        "forge/registry/specifications/{spec_id}/blueprints/{bp_id}/tasks"
     ));
     fs::create_dir_all(&tasks_dir).unwrap();
 
@@ -218,8 +216,8 @@ fn test_industrial_merge_all_with_sorting() {
         ..Default::default()
     };
 
-    registry::write_task(&tasks_dir.join(format!("{}.md", t2_id)), &t2, None).unwrap();
-    registry::write_task(&tasks_dir.join(format!("{}.md", t1_id)), &t1, None).unwrap();
+    registry::write_task(&tasks_dir.join(format!("{t2_id}.md")), &t2, None).unwrap();
+    registry::write_task(&tasks_dir.join(format!("{t1_id}.md")), &t1, None).unwrap();
 
     let manifest = Manifest {
         specifications: vec![SpecificationEntry {
@@ -268,10 +266,10 @@ fn test_industrial_merge_all_with_sorting() {
         std::process::Command::new("git")
             .arg("-C")
             .arg(&root)
-            .args(["checkout", "-b", &format!("task/{}", gid)])
+            .args(["checkout", "-b", &format!("task/{gid}")])
             .output()
             .unwrap();
-        fs::write(root.join(format!("{}.txt", gid)), "ok").unwrap();
+        fs::write(root.join(format!("{gid}.txt")), "ok").unwrap();
         std::process::Command::new("git")
             .arg("-C")
             .arg(&root)
@@ -292,19 +290,19 @@ fn test_industrial_merge_all_with_sorting() {
             .unwrap();
     }
 
-    let service = IndustrialMergeService::new(root.to_path_buf());
+    let service = IndustrialMergeService::new(root.clone());
     service
         .perform_industrial_merge_all()
         .expect("Merge all should succeed");
 
     assert_eq!(
-        registry::read_task(&tasks_dir.join(format!("{}.md", t1_id)))
+        registry::read_task(&tasks_dir.join(format!("{t1_id}.md")))
             .unwrap()
             .status,
         TaskStatus::Completed
     );
     assert_eq!(
-        registry::read_task(&tasks_dir.join(format!("{}.md", t2_id)))
+        registry::read_task(&tasks_dir.join(format!("{t2_id}.md")))
             .unwrap()
             .status,
         TaskStatus::Completed
@@ -391,7 +389,7 @@ fn test_industrial_merge_semantic_conflict_resolution() {
     std::process::Command::new("git")
         .arg("-C")
         .arg(&root)
-        .args(["checkout", "-b", &format!("task/{}", global_id), "HEAD~1"])
+        .args(["checkout", "-b", &format!("task/{global_id}"), "HEAD~1"])
         .output()
         .unwrap();
     let mut task_manifest = manifest.clone();
@@ -423,7 +421,7 @@ fn test_industrial_merge_semantic_conflict_resolution() {
         .unwrap();
 
     // 4. Merge
-    let service = IndustrialMergeService::new(root.to_path_buf());
+    let service = IndustrialMergeService::new(root.clone());
     service
         .perform_industrial_merge(global_id)
         .expect("Merge with semantic conflict resolution should succeed");

@@ -18,6 +18,7 @@ pub enum TaskStatus {
 }
 
 impl TaskStatus {
+    #[must_use]
     pub fn rank(&self) -> i32 {
         match self {
             TaskStatus::DeadLetter => -1, // Lowest, but still terminal
@@ -33,6 +34,7 @@ impl TaskStatus {
         }
     }
 
+    #[must_use]
     pub fn is_terminal(&self) -> bool {
         matches!(
             self,
@@ -40,6 +42,7 @@ impl TaskStatus {
         )
     }
 
+    #[must_use]
     pub fn is_not_terminal(&self) -> bool {
         !self.is_terminal()
     }
@@ -60,7 +63,7 @@ impl std::str::FromStr for TaskStatus {
             "STUCK" => Ok(TaskStatus::Stuck),
             "DEPRECATED" => Ok(TaskStatus::Deprecated),
             "DEAD-LETTER" => Ok(TaskStatus::DeadLetter),
-            _ => Err(format!("Unknown TaskStatus: {}", s)),
+            _ => Err(format!("Unknown TaskStatus: {s}")),
         }
     }
 }
@@ -79,7 +82,7 @@ impl std::fmt::Display for TaskStatus {
             TaskStatus::Deprecated => "DEPRECATED",
             TaskStatus::DeadLetter => "DEAD-LETTER",
         };
-        write!(f, "{}", s)
+        write!(f, "{s}")
     }
 }
 
@@ -99,7 +102,7 @@ impl std::fmt::Display for VisionStatus {
             VisionStatus::Proposed => "PROPOSED",
             VisionStatus::Approved => "APPROVED",
         };
-        write!(f, "{}", s)
+        write!(f, "{s}")
     }
 }
 
@@ -125,11 +128,12 @@ impl std::fmt::Display for BlueprintStatus {
             BlueprintStatus::Verified => "VERIFIED",
             BlueprintStatus::Deprecated => "DEPRECATED",
         };
-        write!(f, "{}", s)
+        write!(f, "{s}")
     }
 }
 
 impl BlueprintStatus {
+    #[must_use]
     pub fn rank(&self) -> i32 {
         match self {
             BlueprintStatus::Draft => 0,
@@ -177,11 +181,12 @@ impl std::fmt::Display for SpecificationStatus {
             SpecificationStatus::Verified => "VERIFIED",
             SpecificationStatus::Deprecated => "DEPRECATED",
         };
-        write!(f, "{}", s)
+        write!(f, "{s}")
     }
 }
 
 impl SpecificationStatus {
+    #[must_use]
     pub fn rank(&self) -> i32 {
         match self {
             SpecificationStatus::Draft => 0,
@@ -211,6 +216,7 @@ pub enum PulsePhase {
 }
 
 impl PulsePhase {
+    #[must_use]
     pub fn active_role(&self) -> super::AgentRole {
         match self {
             PulsePhase::Idle => super::AgentRole::Foreman,
@@ -238,7 +244,7 @@ impl std::fmt::Display for PulsePhase {
             PulsePhase::ReworkRequired => "REWORK_REQUIRED",
             PulsePhase::Proposed => "PROPOSED",
         };
-        write!(f, "{}", s)
+        write!(f, "{s}")
     }
 }
 
@@ -257,7 +263,7 @@ impl std::str::FromStr for PulsePhase {
             "REVIEW" => Ok(PulsePhase::Review),
             "REWORK_REQUIRED" => Ok(PulsePhase::ReworkRequired),
             "PROPOSED" => Ok(PulsePhase::Proposed),
-            _ => Err(format!("Unknown PulsePhase: {}", s)),
+            _ => Err(format!("Unknown PulsePhase: {s}")),
         }
     }
 }

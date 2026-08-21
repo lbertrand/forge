@@ -5,7 +5,7 @@ use tempfile::tempdir;
 impl Arbitrary for TaskEntry {
     type Parameters = ();
     type Strategy = BoxedStrategy<Self>;
-    fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
+    fn arbitrary_with((): Self::Parameters) -> Self::Strategy {
         (
             "[a-zA-Z0-9_-]+",     // id (non-empty)
             "[a-zA-Z0-9 _-]+",    // title (non-empty)
@@ -36,7 +36,7 @@ impl Arbitrary for TaskEntry {
 impl Arbitrary for BlueprintEntry {
     type Parameters = ();
     type Strategy = BoxedStrategy<Self>;
-    fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
+    fn arbitrary_with((): Self::Parameters) -> Self::Strategy {
         (
             "[a-zA-Z0-9_-]*",                                // id
             "[a-zA-Z0-9 _-]*",                               // title
@@ -56,7 +56,7 @@ impl Arbitrary for BlueprintEntry {
 impl Arbitrary for StackDependency {
     type Parameters = ();
     type Strategy = BoxedStrategy<Self>;
-    fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
+    fn arbitrary_with((): Self::Parameters) -> Self::Strategy {
         (
             "[a-zA-Z0-9_-]*",                              // name
             "[a-zA-Z0-9_-]*",                              // cmd
@@ -70,7 +70,7 @@ impl Arbitrary for StackDependency {
 impl Arbitrary for TechnologyStack {
     type Parameters = ();
     type Strategy = BoxedStrategy<Self>;
-    fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
+    fn arbitrary_with((): Self::Parameters) -> Self::Strategy {
         (
             "[a-zA-Z0-9_-]*",                                      // name
             prop::collection::vec(any::<StackDependency>(), 0..5), // dependencies
@@ -106,7 +106,7 @@ impl Arbitrary for GateDefinition {
 impl Arbitrary for ModularityConfig {
     type Parameters = ();
     type Strategy = BoxedStrategy<Self>;
-    fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
+    fn arbitrary_with((): Self::Parameters) -> Self::Strategy {
         (0..=i64::MAX as usize, 0..=i64::MAX as usize)
             .prop_map(|(max_file_lines, max_test_file_lines)| ModularityConfig {
                 max_file_lines,
@@ -120,7 +120,7 @@ impl Arbitrary for ModularityConfig {
 impl Arbitrary for RetentionPolicy {
     type Parameters = ();
     type Strategy = BoxedStrategy<Self>;
-    fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
+    fn arbitrary_with((): Self::Parameters) -> Self::Strategy {
         (0..=i64::MAX as u64,)
             .prop_map(|(archive_retention_days,)| RetentionPolicy {
                 archive_retention_days,
@@ -132,7 +132,7 @@ impl Arbitrary for RetentionPolicy {
 impl Arbitrary for PurityConfig {
     type Parameters = ();
     type Strategy = BoxedStrategy<Self>;
-    fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
+    fn arbitrary_with((): Self::Parameters) -> Self::Strategy {
         (
             prop::collection::vec("[a-zA-Z0-9_-]*", 0..3), // pure_directories
             prop::collection::vec("[a-zA-Z0-9_-]*", 0..5), // forbidden_patterns
@@ -152,7 +152,7 @@ impl Arbitrary for PurityConfig {
 impl Arbitrary for FacilityConfig {
     type Parameters = ();
     type Strategy = BoxedStrategy<Self>;
-    fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
+    fn arbitrary_with((): Self::Parameters) -> Self::Strategy {
         (
             prop::collection::btree_map("[a-zA-Z0-9_-]*", any::<GateDefinition>(), 0..5), // gates
             any::<ModularityConfig>(),
@@ -177,7 +177,7 @@ impl Arbitrary for FacilityConfig {
 impl Arbitrary for SpecificationEntry {
     type Parameters = ();
     type Strategy = BoxedStrategy<Self>;
-    fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
+    fn arbitrary_with((): Self::Parameters) -> Self::Strategy {
         (
             "[a-zA-Z0-9_-]*",                                     // id
             "[a-zA-Z0-9 _-]*",                                    // title (allow spaces)
@@ -196,7 +196,7 @@ impl Arbitrary for SpecificationEntry {
 impl Arbitrary for VisionEntry {
     type Parameters = ();
     type Strategy = BoxedStrategy<Self>;
-    fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
+    fn arbitrary_with((): Self::Parameters) -> Self::Strategy {
         (any::<VisionStatus>(),)
             .prop_map(|(status,)| VisionEntry { status })
             .boxed()
@@ -206,7 +206,7 @@ impl Arbitrary for VisionEntry {
 impl Arbitrary for Manifest {
     type Parameters = ();
     type Strategy = BoxedStrategy<Self>;
-    fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
+    fn arbitrary_with((): Self::Parameters) -> Self::Strategy {
         (
             "[a-zA-Z0-9 _-]*",                                                // project
             "[a-zA-Z0-9._-]*",                                                // version
@@ -236,7 +236,7 @@ impl Arbitrary for Manifest {
 impl Arbitrary for Task {
     type Parameters = ();
     type Strategy = BoxedStrategy<Self>;
-    fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
+    fn arbitrary_with((): Self::Parameters) -> Self::Strategy {
         (
             "[a-zA-Z0-9_-]+",  // id (non-empty)
             "[a-zA-Z0-9_-]*",  // blueprint
@@ -281,7 +281,7 @@ impl Arbitrary for Task {
 impl Arbitrary for crate::registry::Blueprint {
     type Parameters = ();
     type Strategy = BoxedStrategy<Self>;
-    fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
+    fn arbitrary_with((): Self::Parameters) -> Self::Strategy {
         (
             "[a-zA-Z0-9_-]*",                              // id
             "[a-zA-Z0-9 _-]*",                             // title
@@ -333,7 +333,7 @@ proptest! {
         }
 
         // Prefix the key to guarantee it doesn't collide with known fields.
-        let unique_extra_key = format!("extra_{}", extra_key);
+        let unique_extra_key = format!("extra_{extra_key}");
         let val = serde_json::Value::String(extra_value.clone());
 
         // Serialize the manifest to a JSON Value.
@@ -415,7 +415,7 @@ proptest! {
             if let Some(deserialized_gate) = deserialized.config.gates.get(name) {
                 assert_eq!(deserialized_gate.command, gate.command);
                 match (deserialized_gate.threshold, gate.threshold) {
-                    (Some(a), Some(b)) => assert!((a - b).abs() < f64::EPSILON || (a / b - 1.0).abs() < 1e-10, "threshold mismatch: {} vs {}", a, b),
+                    (Some(a), Some(b)) => assert!((a - b).abs() < f64::EPSILON || (a / b - 1.0).abs() < 1e-10, "threshold mismatch: {a} vs {b}"),
                     (None, None) => {}
                     _ => panic!("threshold mismatch: {:?} vs {:?}", deserialized_gate.threshold, gate.threshold),
                 }
@@ -423,7 +423,7 @@ proptest! {
                 assert_eq!(deserialized_gate.dependencies, gate.dependencies);
                 assert_eq!(deserialized_gate.extra.get(&unique_extra_key), Some(&val));
             } else {
-                panic!("Gate {} missing in deserialized manifest config", name);
+                panic!("Gate {name} missing in deserialized manifest config");
             }
         }
 

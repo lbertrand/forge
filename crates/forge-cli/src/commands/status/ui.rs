@@ -33,7 +33,7 @@ pub fn format_status(status: &str) -> String {
 
 pub fn render_progress_bar(completed: usize, total: usize) -> String {
     if total == 0 {
-        return "".to_string();
+        return String::new();
     }
     let percentage = (completed as f64 / total as f64 * 100.0) as usize;
     let width = 10;

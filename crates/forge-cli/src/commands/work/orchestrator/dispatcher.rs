@@ -92,7 +92,7 @@ impl<'a, E: AgentExecutor, W: Write + Send + 'static, R: Read + Send> Dispatcher
                 // Drain any messages
                 drop(tx_p);
                 while let Ok(msg) = rx_p.try_recv() {
-                    writeln!(self.writer, "{}", msg)?;
+                    writeln!(self.writer, "{msg}")?;
                 }
 
                 return match res {
@@ -275,7 +275,7 @@ where
             }
             msg = rx_p.recv() => {
                 if let Some(msg) = msg {
-                    writeln!(writer, "{}", msg)?;
+                    writeln!(writer, "{msg}")?;
                 }
             }
         }
@@ -285,7 +285,7 @@ where
     // Drain any remaining messages (RE-10)
     drop(tx_p);
     while let Ok(msg) = rx_p.try_recv() {
-        writeln!(writer, "{}", msg)?;
+        writeln!(writer, "{msg}")?;
     }
 
     Ok(result)

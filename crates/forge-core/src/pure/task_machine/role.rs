@@ -27,7 +27,7 @@ impl std::fmt::Display for AgentRole {
             AgentRole::Governor => "GOVERNOR",
             AgentRole::Integrator => "INTEGRATOR",
         };
-        write!(f, "{}", s)
+        write!(f, "{s}")
     }
 }
 
@@ -45,12 +45,13 @@ impl std::str::FromStr for AgentRole {
             "CHIEF" => Ok(AgentRole::Chief),
             "GOVERNOR" => Ok(AgentRole::Governor),
             "INTEGRATOR" => Ok(AgentRole::Integrator),
-            _ => Err(format!("Unknown agent role: {}", s)),
+            _ => Err(format!("Unknown agent role: {s}")),
         }
     }
 }
 
 impl AgentRole {
+    #[must_use]
     pub fn is_tool_permitted(&self, name: &str) -> bool {
         // Universal Read Access for Task Artifacts
         if matches!(

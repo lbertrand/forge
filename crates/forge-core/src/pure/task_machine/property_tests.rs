@@ -4,7 +4,7 @@ use proptest::prelude::*;
 impl proptest::arbitrary::Arbitrary for AgentRole {
     type Parameters = ();
     type Strategy = proptest::strategy::BoxedStrategy<Self>;
-    fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
+    fn arbitrary_with((): Self::Parameters) -> Self::Strategy {
         prop_oneof![
             Just(AgentRole::Foreman),
             Just(AgentRole::Smith),
@@ -23,7 +23,7 @@ impl proptest::arbitrary::Arbitrary for AgentRole {
 impl Arbitrary for TaskStatus {
     type Parameters = ();
     type Strategy = BoxedStrategy<Self>;
-    fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
+    fn arbitrary_with((): Self::Parameters) -> Self::Strategy {
         prop_oneof![
             Just(TaskStatus::Pending),
             Just(TaskStatus::Ready),
@@ -44,7 +44,7 @@ impl Arbitrary for TaskStatus {
 impl Arbitrary for ProjectPhase {
     type Parameters = ();
     type Strategy = BoxedStrategy<Self>;
-    fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
+    fn arbitrary_with((): Self::Parameters) -> Self::Strategy {
         prop_oneof![
             Just(ProjectPhase::Bootstrapping),
             Just(ProjectPhase::Planning),
@@ -57,7 +57,7 @@ impl Arbitrary for ProjectPhase {
 impl Arbitrary for BlueprintStatus {
     type Parameters = ();
     type Strategy = BoxedStrategy<Self>;
-    fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
+    fn arbitrary_with((): Self::Parameters) -> Self::Strategy {
         prop_oneof![
             Just(BlueprintStatus::Draft),
             Just(BlueprintStatus::Proposed),
@@ -73,7 +73,7 @@ impl Arbitrary for BlueprintStatus {
 impl Arbitrary for SpecificationStatus {
     type Parameters = ();
     type Strategy = BoxedStrategy<Self>;
-    fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
+    fn arbitrary_with((): Self::Parameters) -> Self::Strategy {
         prop_oneof![
             Just(SpecificationStatus::Draft),
             Just(SpecificationStatus::Proposed),
@@ -89,7 +89,7 @@ impl Arbitrary for SpecificationStatus {
 impl Arbitrary for PulsePhase {
     type Parameters = ();
     type Strategy = BoxedStrategy<Self>;
-    fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
+    fn arbitrary_with((): Self::Parameters) -> Self::Strategy {
         prop_oneof![
             Just(PulsePhase::Idle),
             Just(PulsePhase::Implementation),
@@ -109,7 +109,7 @@ impl Arbitrary for PulsePhase {
 impl Arbitrary for VisionStatus {
     type Parameters = ();
     type Strategy = BoxedStrategy<Self>;
-    fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
+    fn arbitrary_with((): Self::Parameters) -> Self::Strategy {
         prop_oneof![
             Just(VisionStatus::Draft),
             Just(VisionStatus::Proposed),

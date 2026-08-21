@@ -81,20 +81,15 @@ where
                 .stdout(Stdio::null())
                 .stderr(Stdio::null())
                 .status()
-                .map(|s| s.success())
-                .unwrap_or(false)
+                .is_ok_and(|s| s.success())
         };
 
         if process_exists {
             return Err(anyhow::anyhow!(
-                "The Furnace is already running (PID: {}).",
-                pid
+                "The Furnace is already running (PID: {pid})."
             ));
         } else {
-            println!(
-                "Detected stale lock file from dead process {}. Overwriting...",
-                pid
-            );
+            println!("Detected stale lock file from dead process {pid}. Overwriting...");
             let _ = fs::remove_file(&lock_file_path);
         }
     }
@@ -106,14 +101,14 @@ where
         .unwrap_or_else(|| "0.0.0.0:3000".to_string());
     let state = furnace_mcp::AppState::new(cwd.clone());
 
-    println!("Starting The Furnace on {}...", addr);
+    println!("Starting The Furnace on {addr}...");
     println!("The Furnace is burning. Press Ctrl+C to stop.");
 
     // Wait for termination signal or server exit
     tokio::select! {
         res = furnace_mcp::run_server(addr, state) => {
             if let Err(e) = res {
-                eprintln!("Server error: {}", e);
+                eprintln!("Server error: {e}");
             }
         }
         _ = termination => {
@@ -140,7 +135,7 @@ pub fn stop(cwd: PathBuf, quiet: bool) -> Result<()> {
         && let Ok(pid) = pid_str.trim().parse::<i32>()
     {
         if !quiet {
-            println!("Stopping The Furnace (PID: {})...", pid);
+            println!("Stopping The Furnace (PID: {pid})...");
         }
 
         {
@@ -227,7 +222,7 @@ mod tests {
                 .write_file("forge/_runtime/furnace.lock", "999999")
                 .unwrap();
 
-            let res = run_with_termination(path.to_path_buf(), async { Ok(()) }).await;
+            let res = run_with_termination(path.clone(), async { Ok(()) }).await;
             assert!(res.is_ok());
         }
     }

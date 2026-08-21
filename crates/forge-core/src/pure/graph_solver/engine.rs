@@ -4,6 +4,7 @@ pub struct StatusEngine;
 
 impl StatusEngine {
     /// Computes the overall phase of the project based on the statuses of its specifications.
+    #[must_use]
     pub fn compute_project_phase(spec_statuses: &[SpecificationStatus]) -> ProjectPhase {
         if spec_statuses.is_empty() {
             return ProjectPhase::Idle;
@@ -35,6 +36,7 @@ impl StatusEngine {
     }
 
     /// Computes the status of a blueprint based on its constituent tasks.
+    #[must_use]
     pub fn compute_blueprint_status(
         task_statuses: &[TaskStatus],
         current_status: Option<BlueprintStatus>,
@@ -76,6 +78,7 @@ impl StatusEngine {
     }
 
     /// Resolves the effective status of a task using pulse primacy (RE-16).
+    #[must_use]
     pub fn resolve_task_status(
         pulse_status: Option<TaskStatus>,
         file_status: TaskStatus,
@@ -84,6 +87,7 @@ impl StatusEngine {
     }
 
     /// Computes the status of a specification based on its constituent blueprints.
+    #[must_use]
     pub fn compute_specification_status(
         blueprint_statuses: &[BlueprintStatus],
         current_status: Option<SpecificationStatus>,

@@ -1,5 +1,6 @@
 /// Returns true if `code` appears in `msg` as a standalone token (not as part of a
 /// larger alphanumeric run, e.g. matching "429" but not "1429" or "4290").
+#[must_use]
 pub fn contains_status_code(msg: &str, code: &str) -> bool {
     let mut start = 0;
     while let Some(idx) = msg[start..].find(code) {
@@ -11,10 +12,8 @@ pub fn contains_status_code(msg: &str, code: &str) -> bool {
         };
         let post_char = msg.as_bytes().get(abs_idx + code.len()).copied();
 
-        let pre_is_alphanumeric = pre_char.map(|b| b.is_ascii_alphanumeric()).unwrap_or(false);
-        let post_is_alphanumeric = post_char
-            .map(|b| b.is_ascii_alphanumeric())
-            .unwrap_or(false);
+        let pre_is_alphanumeric = pre_char.is_some_and(|b| b.is_ascii_alphanumeric());
+        let post_is_alphanumeric = post_char.is_some_and(|b| b.is_ascii_alphanumeric());
 
         if !pre_is_alphanumeric && !post_is_alphanumeric {
             return true;
@@ -26,6 +25,7 @@ pub fn contains_status_code(msg: &str, code: &str) -> bool {
 
 /// Fatal quota errors that should halt the swarm immediately (RE-45), but not penalize the task.
 /// `message` is expected to already be lowercased.
+#[must_use]
 pub fn is_fatal_quota_error(message: &str) -> bool {
     message.contains("terminalquotaerror")
         || message.contains("quota_exhausted")
@@ -38,6 +38,7 @@ pub fn is_fatal_quota_error(message: &str) -> bool {
 /// Transient errors that should NOT increment failure_count.
 /// These are infrastructure/quota issues, not implementation failures.
 /// `message` is expected to already be lowercased.
+#[must_use]
 pub fn is_transient_error(message: &str) -> bool {
     message.contains("rate limit")
         || message.contains("quota")
@@ -66,6 +67,7 @@ pub fn is_transient_error(message: &str) -> bool {
 
 /// Evaluates whether a high rework count (>= 5) should trigger a hard DeadLetter cliff
 /// or convert pure hardening nitpicks into recorded review debt.
+#[must_use]
 pub fn should_convert_rework_to_debt(findings: &[crate::registry::pulse::FindingLogEntry]) -> bool {
     use crate::registry::pulse::FindingClass;
 

@@ -42,7 +42,7 @@ where
             .or_else(|| std::env::var("FORGE_ADDR").ok())
             .unwrap_or_else(|| "0.0.0.0:3000".to_string());
         if let Err(e) = run_server(addr, state).await {
-            eprintln!("Server error: {}", e);
+            eprintln!("Server error: {e}");
         }
     }
 }
@@ -50,11 +50,11 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use once_cell::sync::Lazy;
+
     use tempfile::tempdir;
     use tokio::sync::Mutex;
 
-    static TEST_MUTEX: Lazy<Mutex<()>> = Lazy::new(|| Mutex::new(()));
+    static TEST_MUTEX: std::sync::LazyLock<Mutex<()>> = std::sync::LazyLock::new(|| Mutex::new(()));
 
     mod when_starting_server {
         use super::*;
@@ -97,8 +97,8 @@ mod tests {
             ];
 
             tokio::select! {
-                _ = start_with_args(args, state, None::<tokio::io::BufReader<tokio::io::Stdin>>) => {},
-                _ = tokio::time::sleep(std::time::Duration::from_millis(100)) => {},
+                () = start_with_args(args, state, None::<tokio::io::BufReader<tokio::io::Stdin>>) => {},
+                () = tokio::time::sleep(std::time::Duration::from_millis(100)) => {},
             }
         }
 
@@ -114,8 +114,8 @@ mod tests {
             ];
 
             tokio::select! {
-                _ = start_with_args(args, state, None::<tokio::io::BufReader<tokio::io::Stdin>>) => {},
-                _ = tokio::time::sleep(std::time::Duration::from_millis(100)) => {},
+                () = start_with_args(args, state, None::<tokio::io::BufReader<tokio::io::Stdin>>) => {},
+                () = tokio::time::sleep(std::time::Duration::from_millis(100)) => {},
             }
         }
 
@@ -129,8 +129,8 @@ mod tests {
             // Use a mock reader that returns EOF immediately to avoid hanging
             let mock_stdin = tokio::io::BufReader::new(std::io::Cursor::new(b""));
             tokio::select! {
-                _ = start_with_args(args, state, Some(mock_stdin)) => {},
-                _ = tokio::time::sleep(std::time::Duration::from_millis(100)) => {},
+                () = start_with_args(args, state, Some(mock_stdin)) => {},
+                () = tokio::time::sleep(std::time::Duration::from_millis(100)) => {},
             }
         }
     }

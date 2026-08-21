@@ -1911,7 +1911,7 @@ mod when_handling_general_dispatch_scenarios {
             exit_status: rx,
             pgid: None,
         };
-        let debug = format!("{:?}", process);
+        let debug = format!("{process:?}");
         assert!(debug.contains("AgentProcess"));
     }
 

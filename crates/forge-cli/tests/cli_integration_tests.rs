@@ -725,8 +725,7 @@ fn test_binary_static_linkage() {
 
     assert!(
         forge_bin.exists(),
-        "Forge binary not found at {:?}",
-        forge_bin
+        "Forge binary not found at {forge_bin:?}"
     );
 
     #[cfg(target_os = "macos")]
@@ -737,7 +736,7 @@ fn test_binary_static_linkage() {
             .output()
             .expect("Failed to run otool");
 
-        assert!(output.status.success(), "otool failed: {:?}", output);
+        assert!(output.status.success(), "otool failed: {output:?}");
         let stdout = String::from_utf8(output.stdout).unwrap();
 
         for line in stdout.lines() {
@@ -751,7 +750,7 @@ fn test_binary_static_linkage() {
                 }
                 if path.contains("libgit2") || path.contains("libssl") || path.contains("libcrypto")
                 {
-                    panic!("Non-portable dynamic library dependency found: {}", path);
+                    panic!("Non-portable dynamic library dependency found: {path}");
                 }
             }
         }
@@ -831,7 +830,7 @@ async fn test_language_proof_python_pytest_tdd_cycle() {
     fs::write(bp_dir.join("blueprint.md"), "# B001").unwrap();
     fs::write(reg_dir.join("vision.md"), "# Vision").unwrap();
 
-    let task_md = r#"# T01: Implement Math Utility in Python
+    let task_md = r"# T01: Implement Math Utility in Python
 
 ## 1. TECHNICAL DISTILLATE (RE-55)
 > **Goal:** Implement add function in python math module.
@@ -844,7 +843,7 @@ async fn test_language_proof_python_pytest_tdd_cycle() {
 
 ## 3. BDD SCENARIOS
 - GIVEN a Python module WHEN add(1, 2) is called THEN it returns 3.
-"#;
+";
     fs::write(tasks_dir.join("T01.md"), task_md).unwrap();
 
     // 2. Verify check_dependencies identifies python3 and pytest
@@ -860,17 +859,17 @@ async fn test_language_proof_python_pytest_tdd_cycle() {
 
     // 3. TDD Step 1: Write failing Python test
     let test_file = root.join("test_math_util.py");
-    let initial_test_code = r#"from math_util import add
+    let initial_test_code = r"from math_util import add
 
 def test_add():
     assert add(1, 2) == 3
-"#;
+";
     fs::write(&test_file, initial_test_code).unwrap();
 
     let impl_file = root.join("math_util.py");
-    let failing_impl_code = r#"def add(a, b):
+    let failing_impl_code = r"def add(a, b):
     return a - b
-"#;
+";
     fs::write(&impl_file, failing_impl_code).unwrap();
 
     // Run test gate: expect failure
@@ -887,9 +886,9 @@ def test_add():
     );
 
     // 4. TDD Step 2: Implement fix
-    let passing_impl_code = r#"def add(a, b):
+    let passing_impl_code = r"def add(a, b):
     return a + b
-"#;
+";
     fs::write(&impl_file, passing_impl_code).unwrap();
 
     // Run test gate: expect success

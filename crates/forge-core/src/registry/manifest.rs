@@ -94,7 +94,7 @@ impl SpecificationEntry {
         let blueprint_statuses: Vec<BlueprintStatus> = self
             .blueprints
             .iter()
-            .map(|bp| bp.compute_status())
+            .map(BlueprintEntry::compute_status)
             .collect();
         StatusEngine::compute_specification_status(&blueprint_statuses, None)
     }
@@ -373,8 +373,7 @@ pub fn read_manifest_ext(
                     finding_class: None,
                     verdict: None,
                     details: format!(
-                        "Migrated manifest.json from V{} to V{}",
-                        initial_version, final_version
+                        "Migrated manifest.json from V{initial_version} to V{final_version}"
                     ),
                     data: None,
                     extra: std::collections::BTreeMap::new(),
@@ -457,7 +456,7 @@ pub fn patch_manifest(
 }
 
 pub fn commit_manifest(path: &Path, global_id: &str, status: TaskStatus) -> Result<()> {
-    let message = format!("merge({}): transition to {}", global_id, status);
+    let message = format!("merge({global_id}): transition to {status}");
 
     if let Some(repo_root) = WorkspaceManager::find_git_root_from(path) {
         let ws = WorkspaceManager::new(&repo_root);

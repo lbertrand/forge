@@ -59,7 +59,7 @@ impl MergeDiscoveryService {
             let path = entry.path();
             if self.is_task_file(&path) {
                 let task = registry::read_task(&path)
-                    .map_err(|e| anyhow!("Critical: Failed to read task at {:?}: {}", path, e))?;
+                    .map_err(|e| anyhow!("Critical: Failed to read task at {path:?}: {e}"))?;
                 let task_id = path.file_stem().and_then(|s| s.to_str()).unwrap_or("");
                 let global_id = format!("{}-{}-{}", spec_id, bp_entry.id, task_id);
                 all_tasks.insert(global_id, (task, path));

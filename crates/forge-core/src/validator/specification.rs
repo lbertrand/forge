@@ -31,7 +31,7 @@ impl SpecificationValidator {
     }
 
     pub fn verify_bdd_scenario(text: &str) -> Result<()> {
-        let cleaned = text.replace("**", "").replace("*", "").replace("_", "");
+        let cleaned = text.replace("**", "").replace(['*', '_'], "");
         let cleaned_bdd = cleaned
             .trim_start_matches(|c: char| {
                 c == '-' || c == '*' || c == ' ' || c.is_numeric() || c == '.'

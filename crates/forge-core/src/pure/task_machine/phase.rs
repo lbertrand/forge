@@ -24,6 +24,6 @@ impl std::fmt::Display for ProjectPhase {
             ProjectPhase::Stabilization => "STABILIZATION",
             ProjectPhase::Idle => "IDLE",
         };
-        write!(f, "{}", s)
+        write!(f, "{s}")
     }
 }

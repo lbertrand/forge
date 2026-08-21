@@ -14,10 +14,12 @@ pub struct PersonaMatrix {
 }
 
 impl PersonaMatrix {
+    #[must_use]
     pub fn get(&self, persona_name: &str) -> Option<&PersonaModelConfig> {
         self.assignments.get(persona_name)
     }
 
+    #[must_use]
     pub fn read_from_file(runtime_dir: &std::path::Path) -> Option<Self> {
         let path = runtime_dir.join("persona_matrix.json");
         if !path.exists() {
@@ -39,6 +41,7 @@ impl PersonaMatrix {
 
 /// Determines if a given CLI model supports the `--effort` flag.
 /// Models such as Claude or GPT variants do not accept `--effort` parameters in `agy`.
+#[must_use]
 pub fn supports_effort(model: Option<&str>) -> bool {
     let Some(m) = model else {
         return true;
@@ -57,6 +60,7 @@ pub struct ModelQuotaInfo {
 }
 
 /// Parses the tab-separated output returned by `agy --print "/usage"`.
+#[must_use]
 pub fn parse_usage_output(output: &str) -> Vec<ModelQuotaInfo> {
     let mut results = Vec::new();
     for line in output.lines() {
@@ -102,6 +106,7 @@ pub fn parse_usage_output(output: &str) -> Vec<ModelQuotaInfo> {
 }
 
 /// Determines if a specific model ID falls into a quota-exhausted category based on parse_usage_output.
+#[must_use]
 pub fn is_model_exhausted(model_id: &str, usage_list: &[ModelQuotaInfo]) -> bool {
     let lower_id = model_id.to_lowercase();
     for quota in usage_list {
@@ -120,6 +125,7 @@ pub fn is_model_exhausted(model_id: &str, usage_list: &[ModelQuotaInfo]) -> bool
 }
 
 /// Checks if a PersonaMatrix contains any model that is currently exhausted based on parse_usage_output.
+#[must_use]
 pub fn matrix_has_exhausted_models(matrix: &PersonaMatrix, usage_output: &str) -> bool {
     let usage_list = parse_usage_output(usage_output);
     if usage_list.is_empty() {
@@ -271,6 +277,7 @@ pub fn resolve_or_reclassify_matrix_with_usage(
 
 /// Builds a pure AI classification prompt asking AGY to map available models to personas based on intent.
 /// Zero vendor or model name knowledge is hardcoded in Rust source code.
+#[must_use]
 pub fn build_classification_prompt(
     available_models_output: &str,
     usage_output: Option<&str>,
@@ -332,6 +339,7 @@ Return ONLY a single valid JSON object in this exact schema with no extra text o
 }
 
 /// Parses the JSON response returned by the AGY AI classification prompt.
+#[must_use]
 pub fn parse_ai_matrix_json(json_str: &str) -> Option<PersonaMatrix> {
     let trimmed = json_str.trim();
     if let Ok(matrix) = serde_json::from_str::<PersonaMatrix>(trimmed) {

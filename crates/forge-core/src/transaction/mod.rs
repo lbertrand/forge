@@ -177,8 +177,7 @@ impl<'a> AtomicTransaction<'a> {
 
         if !data_val.is_object() {
             return Err(anyhow::anyhow!(
-                "Data is not a JSON object: {:?}",
-                actual_path
+                "Data is not a JSON object: {actual_path:?}"
             ));
         }
 

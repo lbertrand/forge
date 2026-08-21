@@ -80,7 +80,7 @@ async fn test_process_jsonrpc_tools_call() {
     let res = process_jsonrpc(req, temp.path(), &count, metadata).await;
     let result = res.result.unwrap();
     assert!(!result["isError"].as_bool().unwrap());
-    assert!(result["content"][0]["text"].as_str().unwrap().contains("T"));
+    assert!(result["content"][0]["text"].as_str().unwrap().contains('T'));
 
     // Verify audit entry has the global ID in task-specific log
     let audit = AuditLog::new(temp.path());

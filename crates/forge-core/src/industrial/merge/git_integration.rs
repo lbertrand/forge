@@ -30,12 +30,11 @@ impl MergeGitService {
         task: &Task,
         manifest_path: &Path,
     ) -> Result<()> {
-        let branch_name = format!("task/{}", global_id);
+        let branch_name = format!("task/{global_id}");
 
         if self.is_already_merged(&branch_name)? {
             eprintln!(
-                "Task {} is already integrated into the current branch. Finalizing status...",
-                global_id
+                "Task {global_id} is already integrated into the current branch. Finalizing status..."
             );
             return Ok(());
         }
@@ -75,7 +74,7 @@ impl MergeGitService {
             global_id, task.title
         );
         for req in &task.ears_requirements {
-            msg.push_str(&format!("- {}\n", req));
+            msg.push_str(&format!("- {req}\n"));
         }
         msg
     }
@@ -95,16 +94,13 @@ impl MergeGitService {
         {
             if self.is_manifest_only_conflict()? {
                 return self.attempt_semantic_merge(manifest_path, global_id);
-            } else {
-                self.abort_merge()?;
-                anyhow::bail!(
-                    "Merge conflict in {}: {}\nSemantic Merge Error: Multiple files in conflict or manifest.json not the only conflict",
-                    global_id,
-                    stdout
-                );
             }
+            self.abort_merge()?;
+            anyhow::bail!(
+                "Merge conflict in {global_id}: {stdout}\nSemantic Merge Error: Multiple files in conflict or manifest.json not the only conflict"
+            );
         }
-        anyhow::bail!("Failed to merge task {}: {}\n{}", global_id, stdout, stderr);
+        anyhow::bail!("Failed to merge task {global_id}: {stdout}\n{stderr}");
     }
 
     fn abort_merge(&self) -> Result<()> {

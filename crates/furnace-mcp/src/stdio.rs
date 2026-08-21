@@ -12,7 +12,7 @@ where
 
     tokio::spawn(async move {
         while let Some(msg) = rx.recv().await {
-            eprintln!("{}", msg);
+            eprintln!("{msg}");
         }
     });
 
@@ -46,7 +46,7 @@ where
             )
             .await;
             let response_json = serde_json::to_string(&response).unwrap();
-            println!("{}", response_json);
+            println!("{response_json}");
         }
     }
 }
@@ -86,7 +86,7 @@ mod tests {
             let temp = tempdir().unwrap();
             let state = AppState::new(temp.path().to_path_buf());
             let input = r#"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":"not a map"}"#;
-            let input = format!("{}\n", input);
+            let input = format!("{input}\n");
             let reader = tokio::io::BufReader::new(std::io::Cursor::new(input.into_bytes()));
 
             // We can use the real run_stdio_with_logging with mock reader

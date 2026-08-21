@@ -14,7 +14,7 @@ impl ModularityValidator {
     /// (e.g. `_test`, `.test`, `Test`). Driven by `config.modularity.test_filename_markers`
     /// so callers can adapt detection to their stack without a code change.
     fn has_test_filename(name: &str, markers: &[String]) -> bool {
-        let stem = name.rsplit_once('.').map(|(s, _)| s).unwrap_or(name);
+        let stem = name.rsplit_once('.').map_or(name, |(s, _)| s);
         markers.iter().any(|marker| {
             if marker.ends_with('_') {
                 stem.starts_with(marker.as_str())
@@ -32,7 +32,7 @@ impl ModularityValidator {
         test_filename_markers: &[String],
     ) -> Result<ModularityReport> {
         if !path.exists() {
-            return Err(anyhow!("File not found: {:?}", path));
+            return Err(anyhow!("File not found: {path:?}"));
         }
         let content = std::fs::read_to_string(path)?;
         let line_count = content.lines().count();
@@ -41,8 +41,7 @@ impl ModularityValidator {
             let has_test_dir = path.components().any(|c| {
                 if let std::path::Component::Normal(s) = c {
                     s.to_str()
-                        .map(|s| test_directories.iter().any(|d| d == s))
-                        .unwrap_or(false)
+                        .is_some_and(|s| test_directories.iter().any(|d| d == s))
                 } else {
                     false
                 }
@@ -51,8 +50,7 @@ impl ModularityValidator {
             let has_test_filename = path
                 .file_name()
                 .and_then(|n| n.to_str())
-                .map(|n| Self::has_test_filename(n, test_filename_markers))
-                .unwrap_or(false);
+                .is_some_and(|n| Self::has_test_filename(n, test_filename_markers));
 
             has_test_dir || has_test_filename
         };
@@ -61,10 +59,7 @@ impl ModularityValidator {
 
         if line_count > effective_limit {
             anyhow::bail!(
-                "SCALPEL modularity violation: File {:?} has {} lines (Limit: {}). Decomposition required (RE-33).",
-                path,
-                line_count,
-                effective_limit
+                "SCALPEL modularity violation: File {path:?} has {line_count} lines (Limit: {effective_limit}). Decomposition required (RE-33)."
             );
         }
 
@@ -86,7 +81,7 @@ mod tests {
         }
         let mut f = std::fs::File::create(&path).unwrap();
         for i in 0..lines {
-            writeln!(f, "line {}", i).unwrap();
+            writeln!(f, "line {i}").unwrap();
         }
         path
     }

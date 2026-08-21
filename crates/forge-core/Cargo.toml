@@ -10,6 +10,9 @@ license.workspace = true
 # tests. Enabled automatically for test targets via the self dev-dependency.
 test-support = ["dep:tempfile"]
 
+[lints]
+workspace = true
+
 [dependencies]
 # Only the gated test harness needs this; see the `test-support` feature.
 tempfile = { workspace = true, optional = true }
@@ -17,7 +20,6 @@ tempfile = { workspace = true, optional = true }
 anyhow.workspace = true
 fs2.workspace = true
 libc.workspace = true
-once_cell.workspace = true
 rust-embed.workspace = true
 reqwest = { workspace = true, default-features = false, features = ["blocking"] }
 serde.workspace = true

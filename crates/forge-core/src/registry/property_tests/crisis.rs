@@ -5,7 +5,7 @@ use tempfile::tempdir;
 impl Arbitrary for DependencyAnalysis {
     type Parameters = ();
     type Strategy = BoxedStrategy<Self>;
-    fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
+    fn arbitrary_with((): Self::Parameters) -> Self::Strategy {
         (
             prop::collection::vec("[a-zA-Z0-9_-]*", 0..5), // depends_on
             prop::collection::vec("[a-zA-Z0-9_-]*", 0..5), // blocks
@@ -22,7 +22,7 @@ impl Arbitrary for DependencyAnalysis {
 impl Arbitrary for ImplementationState {
     type Parameters = ();
     type Strategy = BoxedStrategy<Self>;
-    fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
+    fn arbitrary_with((): Self::Parameters) -> Self::Strategy {
         (
             prop::collection::vec("[a-zA-Z0-9_-]*", 0..5), // untracked_modified_files
             prop::option::of("[a-zA-Z0-9 _.,?!#()+-]*"),   // last_diff
@@ -41,7 +41,7 @@ impl Arbitrary for ImplementationState {
 impl Arbitrary for VerificationCheck {
     type Parameters = ();
     type Strategy = BoxedStrategy<Self>;
-    fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
+    fn arbitrary_with((): Self::Parameters) -> Self::Strategy {
         (
             any::<bool>(), // logic_consistent
             any::<bool>(), // ears_satisfiable
@@ -62,7 +62,7 @@ impl Arbitrary for VerificationCheck {
 impl Arbitrary for Crisis {
     type Parameters = ();
     type Strategy = BoxedStrategy<Self>;
-    fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
+    fn arbitrary_with((): Self::Parameters) -> Self::Strategy {
         (
             "[a-zA-Z0-9_-]*",                                   // global_id
             any::<TaskStatus>(),                                // status
@@ -136,7 +136,7 @@ proptest! {
         let mut crisis = crisis;
         crisis.schema_version = crate::pure::migration::CURRENT_SCHEMA_VERSION;
 
-        let unique_extra_key = format!("extra_{}", extra_key);
+        let unique_extra_key = format!("extra_{extra_key}");
         let val = serde_json::Value::String(extra_value.clone());
 
         let mut crisis_json = serde_json::to_value(&crisis).unwrap();

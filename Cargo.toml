@@ -15,6 +15,58 @@ license = "MIT"
 [workspace.lints.rust]
 unexpected_cfgs = "warn"
 
+# Every lint here is at zero; the floor is meant to stay holdable, so lints that
+# would need a sweep to satisfy are deliberately left out (see below).
+[workspace.lints.clippy]
+# Every lint below is at zero, so the floor is enforceable as-is.
+#
+# Avoidable allocations and clones
+cloned_instead_of_copied = "warn"
+implicit_clone = "warn"
+inefficient_to_string = "warn"
+single_char_pattern = "warn"
+
+# Clarity at the call site
+explicit_iter_loop = "warn"
+ignored_unit_patterns = "warn"
+manual_string_new = "warn"
+map_unwrap_or = "warn"
+needless_raw_string_hashes = "warn"
+redundant_closure_for_method_calls = "warn"
+semicolon_if_nothing_returned = "warn"
+uninlined_format_args = "warn"
+unnested_or_patterns = "warn"
+
+# Prefer std::sync::LazyLock over the once_cell crate
+non_std_lazy_statics = "warn"
+
+# Deliberately NOT enabled, with the reason and the current count:
+#
+#   missing_errors_doc (334), missing_panics_doc (50), doc_markdown (34)
+#     -- documentation lints on crates that are internal to this workspace.
+#   must_use_candidate (267), return_self_not_must_use (15)
+#     -- too blunt. #[must_use] is applied by hand where dropping the value is a
+#        real mistake.
+#   items_after_statements (86)
+#     -- style only, and no autofix; the churn is not worth it.
+#   unnecessary_debug_formatting (28)
+#     -- the fix is `.display()`, which rewrites user-visible error strings.
+#   format_push_string (27)
+#     -- real allocation, but its autofix emits unbalanced delimiters, which makes
+#        cargo roll back every other fix in the crate.
+#   default_trait_access (12)
+#     -- mostly flags `..Default::default()` in struct-update syntax, which is
+#        idiomatic.
+#   match_same_arms (10)
+#     -- identical arms are often kept apart on purpose for readability.
+#   unused_async (7), assigning_clones (7), manual_let_else (5), redundant_else (2)
+#     -- worth a pass, but each needs review rather than a blanket fix.
+#   used_underscore_binding (5), pub_underscore_fields (2)
+#     -- fires on fields like `_usage_lock` that are underscored precisely to say
+#        "held for its Drop, never read". Renaming them would be worse.
+#   the cast_* family (35)
+#     -- deserves a real numeric review, not a blanket lint.
+
 [workspace.dependencies]
 # CLI
 clap = { version = "4.6", features = ["derive"] }
@@ -26,7 +78,6 @@ anyhow = "1.0"
 fs2 = "0.4"
 git2 = { version = "0.21", features = ["vendored-libgit2"] }
 libc = "0.2"
-once_cell = "1.21"
 rust-embed = "8.5.0"
 tokio = { version = "1.52", features = ["full", "test-util"] }
 walkdir = "2.5"

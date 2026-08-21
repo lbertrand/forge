@@ -261,7 +261,7 @@ impl FurnaceHealthChecker for RealFurnaceHealthChecker {
         port: u16,
     ) -> std::pin::Pin<Box<dyn std::future::Future<Output = bool> + Send + 'a>> {
         Box::pin(async move {
-            let url = format!("http://127.0.0.1:{}/health", port);
+            let url = format!("http://127.0.0.1:{port}/health");
             reqwest::get(&url)
                 .await
                 .is_ok_and(|r| r.status().is_success())
@@ -332,7 +332,7 @@ pub async fn check_furnace_health(env: &impl EnvProvider) -> bool {
         .and_then(|p| p.parse().ok())
         .unwrap_or(3000);
 
-    let url = format!("http://127.0.0.1:{}/health", port);
+    let url = format!("http://127.0.0.1:{port}/health");
     reqwest::get(&url)
         .await
         .is_ok_and(|r| r.status().is_success())
@@ -353,7 +353,10 @@ pub async fn get_furnace_version(env: &impl EnvProvider, port: u16) -> Option<St
 fn get_mock_furnace_version(env: &impl EnvProvider) -> Option<String> {
     let version = env.var("FORGE_MOCK_FURNACE_VERSION").ok()?;
     if version.contains(',') {
-        let mut parts: Vec<String> = version.split(',').map(|s| s.to_string()).collect();
+        let mut parts: Vec<String> = version
+            .split(',')
+            .map(std::string::ToString::to_string)
+            .collect();
         if !parts.is_empty() {
             let first = parts.remove(0);
             let remaining = parts.join(",");
@@ -380,7 +383,7 @@ fn get_dev_furnace_version(env: &impl EnvProvider) -> Option<String> {
 }
 
 async fn fetch_remote_furnace_version(port: u16) -> Option<String> {
-    let url = format!("http://127.0.0.1:{}/metadata", port);
+    let url = format!("http://127.0.0.1:{port}/metadata");
     let client = reqwest::Client::new();
     let res = client.get(url).send().await.ok()?;
 
@@ -388,7 +391,7 @@ async fn fetch_remote_furnace_version(port: u16) -> Option<String> {
         let json: serde_json::Value = res.json().await.ok()?;
         return json["result"]["serverInfo"]["version"]
             .as_str()
-            .map(|s| s.to_string());
+            .map(std::string::ToString::to_string);
     }
 
     None

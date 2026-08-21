@@ -344,11 +344,11 @@ mod when_handling_deprecated_tasks {
         let result = run_with_writer_inner(&executor, path, &mut buffer, reader, shutdown_rx).await;
 
         if let Err(e) = &result {
-            println!("DEBUG ERROR: {:?}", e);
+            println!("DEBUG ERROR: {e:?}");
         }
         assert!(result.is_ok());
         let output = String::from_utf8_lossy(&buffer);
-        println!("DEBUG OUTPUT: '{}'", output);
+        println!("DEBUG OUTPUT: '{output}'");
         assert!(output.contains("Cleaning up DEPRECATED task"));
 
         // Verify cleanup
@@ -590,7 +590,7 @@ mod when_warnings_exist_for_deprecated_tasks {
         let result = run_with_writer_inner(&executor, path, &mut buffer, reader, shutdown_rx).await;
 
         let output = String::from_utf8_lossy(&buffer);
-        println!("DEBUG OUTPUT:\n{}", output);
+        println!("DEBUG OUTPUT:\n{output}");
 
         assert!(result.is_ok());
         assert!(output.contains("Warning: Archival sweep failed"));
@@ -681,14 +681,8 @@ mod when_errors_occur_in_workflow {
         let reader = std::io::Cursor::new(b"y\n");
         let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
         let executor = MockExecutor::new(true);
-        let _ = run_with_writer_inner(
-            &executor,
-            path.to_path_buf(),
-            &mut buffer,
-            reader,
-            shutdown_rx,
-        )
-        .await;
+        let _ =
+            run_with_writer_inner(&executor, path.clone(), &mut buffer, reader, shutdown_rx).await;
 
         let output = String::from_utf8(buffer).unwrap();
         assert!(output.contains("Logical impossibility detected"));

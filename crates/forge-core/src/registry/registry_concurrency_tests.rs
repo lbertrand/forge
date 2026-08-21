@@ -52,7 +52,7 @@ fn test_registry_stress_concurrency() {
             for j in 0..iterations {
                 let tx = AtomicTransaction::new(&p);
                 tx.execute(|m: &mut Manifest| {
-                    m.version = format!("{}-{}", i, j);
+                    m.version = format!("{i}-{j}");
                     Ok(())
                 })
                 .unwrap();

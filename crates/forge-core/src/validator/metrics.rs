@@ -13,7 +13,7 @@ pub struct CoverageValidator;
 impl CoverageValidator {
     pub fn parse_lcov(path: &Path) -> Result<CoverageReport> {
         if !path.exists() {
-            return Err(anyhow!("Coverage report not found: {:?}", path));
+            return Err(anyhow!("Coverage report not found: {path:?}"));
         }
         let content = std::fs::read_to_string(path)?;
         let mut total_lines = 0;
@@ -54,7 +54,7 @@ pub struct MutationValidator;
 impl MutationValidator {
     pub fn parse_summary(path: &Path) -> Result<MutationReport> {
         if !path.exists() {
-            return Err(anyhow!("Mutation report not found: {:?}", path));
+            return Err(anyhow!("Mutation report not found: {path:?}"));
         }
         let content = std::fs::read_to_string(path)?;
         let data: serde_json::Value = serde_json::from_str(&content)?;

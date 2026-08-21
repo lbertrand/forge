@@ -13,14 +13,13 @@ mod when_reading_task_with_existing_pulse {
         let specification_id = "S0001";
         let blueprint_id = "B001";
         let task_id = "T01";
-        let global_id = format!("{}-{}-{}", specification_id, blueprint_id, task_id);
+        let global_id = format!("{specification_id}-{blueprint_id}-{task_id}");
 
         let registry_task_dir = root_path.join(format!(
-            "forge/registry/specifications/{}/blueprints/{}/tasks",
-            specification_id, blueprint_id
+            "forge/registry/specifications/{specification_id}/blueprints/{blueprint_id}/tasks"
         ));
         fs::create_dir_all(&registry_task_dir).unwrap();
-        let task_path = registry_task_dir.join(format!("{}.md", task_id));
+        let task_path = registry_task_dir.join(format!("{task_id}.md"));
 
         let task = forge_core::registry::Task {
             id: task_id.to_string(),

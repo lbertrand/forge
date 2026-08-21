@@ -17,16 +17,16 @@ mod when_running_review_task_lifecycles {
         let spec_id = "S0001";
         let bp_id = "B001";
         let task_id = "T01";
-        let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+        let global_id = format!("{spec_id}-{bp_id}-{task_id}");
 
-        let spec_dir = path.join(format!("forge/registry/specifications/{}", spec_id));
-        let b_dir = spec_dir.join(format!("blueprints/{}/tasks", bp_id));
+        let spec_dir = path.join(format!("forge/registry/specifications/{spec_id}"));
+        let b_dir = spec_dir.join(format!("blueprints/{bp_id}/tasks"));
         std::fs::create_dir_all(&b_dir).unwrap();
 
         let spec_path = spec_dir.join("specification.md");
         std::fs::write(&spec_path, "# S1").unwrap();
 
-        let task_path = b_dir.join(format!("{}.md", task_id));
+        let task_path = b_dir.join(format!("{task_id}.md"));
         let task = Task {
             id: task_id.to_string(),
             blueprint: bp_id.to_string(),
@@ -47,16 +47,15 @@ mod when_running_review_task_lifecycles {
         pulse.context = Some(context);
         pulse.write(&path, &global_id).unwrap();
 
-        let ws_path = path.join(format!("forge/_runtime/workspaces/{}", global_id));
+        let ws_path = path.join(format!("forge/_runtime/workspaces/{global_id}"));
         let ws_task_dir = ws_path.join(format!(
-            "forge/registry/specifications/{}/blueprints/{}/tasks",
-            spec_id, bp_id
+            "forge/registry/specifications/{spec_id}/blueprints/{bp_id}/tasks"
         ));
         std::fs::create_dir_all(&ws_task_dir).unwrap();
         let mut ws_task = task.clone();
         ws_task.status = TaskStatus::Completed;
         std::fs::write(
-            ws_task_dir.join(format!("{}.md", task_id)),
+            ws_task_dir.join(format!("{task_id}.md")),
             serde_json::to_string(&ws_task).unwrap(),
         )
         .unwrap();
@@ -213,14 +212,14 @@ mod when_running_review_task_lifecycles {
         bp_id: &str,
         task_id: &str,
     ) -> (Task, std::path::PathBuf, std::path::PathBuf, String) {
-        let spec_dir = path.join(format!("forge/registry/specifications/{}", spec_id));
-        let b_dir = spec_dir.join(format!("blueprints/{}/tasks", bp_id));
+        let spec_dir = path.join(format!("forge/registry/specifications/{spec_id}"));
+        let b_dir = spec_dir.join(format!("blueprints/{bp_id}/tasks"));
         std::fs::create_dir_all(&b_dir).unwrap();
 
         let spec_path = spec_dir.join("specification.md");
         std::fs::write(&spec_path, "# S1").unwrap();
 
-        let task_path = b_dir.join(format!("{}.md", task_id));
+        let task_path = b_dir.join(format!("{task_id}.md"));
         let task = Task {
             id: task_id.to_string(),
             blueprint: bp_id.to_string(),
@@ -230,7 +229,7 @@ mod when_running_review_task_lifecycles {
         };
         write_task(&task_path, &task, None).unwrap();
 
-        let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+        let global_id = format!("{spec_id}-{bp_id}-{task_id}");
 
         let pulse = TaskPulse {
             context: Some(registry::PulseContext {
@@ -263,14 +262,14 @@ mod when_running_in_interactive_mode {
         bp_id: &str,
         task_id: &str,
     ) -> (Task, std::path::PathBuf, std::path::PathBuf, String) {
-        let spec_dir = path.join(format!("forge/registry/specifications/{}", spec_id));
-        let b_dir = spec_dir.join(format!("blueprints/{}/tasks", bp_id));
+        let spec_dir = path.join(format!("forge/registry/specifications/{spec_id}"));
+        let b_dir = spec_dir.join(format!("blueprints/{bp_id}/tasks"));
         std::fs::create_dir_all(&b_dir).unwrap();
 
         let spec_path = spec_dir.join("specification.md");
         std::fs::write(&spec_path, "# S1").unwrap();
 
-        let task_path = b_dir.join(format!("{}.md", task_id));
+        let task_path = b_dir.join(format!("{task_id}.md"));
         let task = Task {
             id: task_id.to_string(),
             blueprint: bp_id.to_string(),
@@ -280,7 +279,7 @@ mod when_running_in_interactive_mode {
         };
         write_task(&task_path, &task, None).unwrap();
 
-        let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+        let global_id = format!("{spec_id}-{bp_id}-{task_id}");
 
         let pulse = TaskPulse {
             context: Some(PulseContext {
@@ -403,7 +402,7 @@ mod when_running_in_interactive_mode {
         let spec_id = "S0015";
         let bp_id = "B001";
         let task_id = "T10";
-        let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+        let global_id = format!("{spec_id}-{bp_id}-{task_id}");
 
         let (task, task_path, _, _) = setup_test_task(&path, spec_id, bp_id, task_id);
 
@@ -477,7 +476,7 @@ mod when_running_in_interactive_mode {
         let spec_id = "S0015";
         let bp_id = "B001";
         let task_id = "T10";
-        let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+        let global_id = format!("{spec_id}-{bp_id}-{task_id}");
 
         let (task, task_path, _, _) = setup_test_task(&path, spec_id, bp_id, task_id);
 
@@ -565,7 +564,7 @@ mod when_running_in_interactive_mode {
         let spec_id = "S0015";
         let bp_id = "B001";
         let task_id = "T10";
-        let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+        let global_id = format!("{spec_id}-{bp_id}-{task_id}");
 
         let (task, task_path, _, _) = setup_test_task(&path, spec_id, bp_id, task_id);
 
@@ -616,7 +615,7 @@ mod when_running_in_interactive_mode {
         let spec_id = "S0015";
         let bp_id = "B001";
         let task_id = "T10";
-        let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+        let global_id = format!("{spec_id}-{bp_id}-{task_id}");
 
         let (task, task_path, _, _) = setup_test_task(&path, spec_id, bp_id, task_id);
 
@@ -657,14 +656,14 @@ mod when_handling_review_task_errors {
         bp_id: &str,
         task_id: &str,
     ) -> (Task, std::path::PathBuf, std::path::PathBuf, String) {
-        let spec_dir = path.join(format!("forge/registry/specifications/{}", spec_id));
-        let b_dir = spec_dir.join(format!("blueprints/{}/tasks", bp_id));
+        let spec_dir = path.join(format!("forge/registry/specifications/{spec_id}"));
+        let b_dir = spec_dir.join(format!("blueprints/{bp_id}/tasks"));
         std::fs::create_dir_all(&b_dir).unwrap();
 
         let spec_path = spec_dir.join("specification.md");
         std::fs::write(&spec_path, "# S1").unwrap();
 
-        let task_path = b_dir.join(format!("{}.md", task_id));
+        let task_path = b_dir.join(format!("{task_id}.md"));
         let task = Task {
             id: task_id.to_string(),
             blueprint: bp_id.to_string(),
@@ -674,7 +673,7 @@ mod when_handling_review_task_errors {
         };
         write_task(&task_path, &task, None).unwrap();
 
-        let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+        let global_id = format!("{spec_id}-{bp_id}-{task_id}");
 
         let pulse = TaskPulse {
             context: Some(PulseContext {

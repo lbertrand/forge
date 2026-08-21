@@ -19,16 +19,16 @@ mod when_running_ready_task_lifecycles {
         let spec_id = "S0001";
         let bp_id = "B001";
         let task_id = "T01";
-        let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+        let global_id = format!("{spec_id}-{bp_id}-{task_id}");
 
-        let spec_dir = path.join(format!("forge/registry/specifications/{}", spec_id));
-        let b_dir = spec_dir.join(format!("blueprints/{}/tasks", bp_id));
+        let spec_dir = path.join(format!("forge/registry/specifications/{spec_id}"));
+        let b_dir = spec_dir.join(format!("blueprints/{bp_id}/tasks"));
         std::fs::create_dir_all(&b_dir).unwrap();
 
         let spec_path = spec_dir.join("specification.md");
         std::fs::write(&spec_path, "# S1").unwrap();
 
-        let task_path = b_dir.join(format!("{}.md", task_id));
+        let task_path = b_dir.join(format!("{task_id}.md"));
         let task = Task {
             id: task_id.to_string(),
             blueprint: bp_id.to_string(),
@@ -48,16 +48,15 @@ mod when_running_ready_task_lifecycles {
         pulse.context = Some(context);
         pulse.write(&path, &global_id).unwrap();
 
-        let ws_path = path.join(format!("forge/_runtime/workspaces/{}", global_id));
+        let ws_path = path.join(format!("forge/_runtime/workspaces/{global_id}"));
         let ws_task_dir = ws_path.join(format!(
-            "forge/registry/specifications/{}/blueprints/{}/tasks",
-            spec_id, bp_id
+            "forge/registry/specifications/{spec_id}/blueprints/{bp_id}/tasks"
         ));
         std::fs::create_dir_all(&ws_task_dir).unwrap();
         let mut ws_task = task.clone();
         ws_task.status = TaskStatus::Completed;
         std::fs::write(
-            ws_task_dir.join(format!("{}.md", task_id)),
+            ws_task_dir.join(format!("{task_id}.md")),
             ws_task.to_markdown(),
         )
         .unwrap();
@@ -134,13 +133,13 @@ mod when_running_ready_task_lifecycles {
         let spec_id = "S0001";
         let bp_id = "B001";
         let task_id = "T01";
-        let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+        let global_id = format!("{spec_id}-{bp_id}-{task_id}");
 
-        let spec_dir = path.join(format!("forge/registry/specifications/{}", spec_id));
-        let b_dir = spec_dir.join(format!("blueprints/{}/tasks", bp_id));
+        let spec_dir = path.join(format!("forge/registry/specifications/{spec_id}"));
+        let b_dir = spec_dir.join(format!("blueprints/{bp_id}/tasks"));
         std::fs::create_dir_all(&b_dir).unwrap();
 
-        let task_path = b_dir.join(format!("{}.md", task_id));
+        let task_path = b_dir.join(format!("{task_id}.md"));
         let task = Task {
             id: task_id.to_string(),
             blueprint: bp_id.to_string(),
@@ -162,7 +161,7 @@ mod when_running_ready_task_lifecycles {
         pulse.write(&path, &global_id).unwrap();
 
         // Injected mock flag file
-        let ws_path = path.join(format!("forge/_runtime/workspaces/{}", global_id));
+        let ws_path = path.join(format!("forge/_runtime/workspaces/{global_id}"));
         std::fs::create_dir_all(&ws_path).unwrap();
         std::fs::write(ws_path.join("MOCK_LOGICALLY_IMPOSSIBLE"), "1").unwrap();
 
@@ -208,16 +207,16 @@ mod when_running_ready_task_lifecycles {
         let spec_id = "S0015";
         let bp_id = "B001";
         let task_id = "T01";
-        let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+        let global_id = format!("{spec_id}-{bp_id}-{task_id}");
 
-        let spec_dir = path.join(format!("forge/registry/specifications/{}", spec_id));
-        let b_dir = spec_dir.join(format!("blueprints/{}/tasks", bp_id));
+        let spec_dir = path.join(format!("forge/registry/specifications/{spec_id}"));
+        let b_dir = spec_dir.join(format!("blueprints/{bp_id}/tasks"));
         std::fs::create_dir_all(&b_dir).unwrap();
 
         let spec_path = spec_dir.join("specification.md");
         std::fs::write(&spec_path, "# S15").unwrap();
 
-        let task_path = b_dir.join(format!("{}.md", task_id));
+        let task_path = b_dir.join(format!("{task_id}.md"));
         let task = Task {
             id: task_id.to_string(),
             blueprint: bp_id.to_string(),
@@ -421,16 +420,16 @@ mod when_running_in_interactive_mode {
         let spec_id = "S0015";
         let bp_id = "B001";
         let task_id = "T05";
-        let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+        let global_id = format!("{spec_id}-{bp_id}-{task_id}");
 
-        let spec_dir = path.join(format!("forge/registry/specifications/{}", spec_id));
-        let b_dir = spec_dir.join(format!("blueprints/{}/tasks", bp_id));
+        let spec_dir = path.join(format!("forge/registry/specifications/{spec_id}"));
+        let b_dir = spec_dir.join(format!("blueprints/{bp_id}/tasks"));
         std::fs::create_dir_all(&b_dir).unwrap();
 
         let spec_path = spec_dir.join("specification.md");
         std::fs::write(&spec_path, "# S15").unwrap();
 
-        let task_path = b_dir.join(format!("{}.md", task_id));
+        let task_path = b_dir.join(format!("{task_id}.md"));
         let task = Task {
             id: task_id.to_string(),
             blueprint: bp_id.to_string(),
@@ -527,14 +526,14 @@ mod when_handling_ready_task_errors {
         let bp_id = "B001";
         let task_id = "T01";
 
-        let spec_dir = path.join(format!("forge/registry/specifications/{}", spec_id));
-        let b_dir = spec_dir.join(format!("blueprints/{}/tasks", bp_id));
+        let spec_dir = path.join(format!("forge/registry/specifications/{spec_id}"));
+        let b_dir = spec_dir.join(format!("blueprints/{bp_id}/tasks"));
         fs::create_dir_all(&b_dir).unwrap();
 
         let spec_path = spec_dir.join("specification.md");
         fs::write(&spec_path, "# S1").unwrap();
 
-        let task_path = b_dir.join(format!("{}.md", task_id));
+        let task_path = b_dir.join(format!("{task_id}.md"));
         fs::write(&task_path, "Invalid Task Content").unwrap();
 
         let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
@@ -580,16 +579,16 @@ mod when_handling_ready_task_errors {
         let spec_id = "S0001";
         let bp_id = "B001";
         let task_id = "T01";
-        let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+        let global_id = format!("{spec_id}-{bp_id}-{task_id}");
 
-        let spec_dir = path.join(format!("forge/registry/specifications/{}", spec_id));
-        let b_dir = spec_dir.join(format!("blueprints/{}/tasks", bp_id));
+        let spec_dir = path.join(format!("forge/registry/specifications/{spec_id}"));
+        let b_dir = spec_dir.join(format!("blueprints/{bp_id}/tasks"));
         fs::create_dir_all(&b_dir).unwrap();
 
         let spec_path = spec_dir.join("specification.md");
         fs::write(&spec_path, "# S1").unwrap();
 
-        let task_path = b_dir.join(format!("{}.md", task_id));
+        let task_path = b_dir.join(format!("{task_id}.md"));
         let task = Task {
             id: task_id.to_string(),
             blueprint: bp_id.to_string(),
@@ -599,7 +598,7 @@ mod when_handling_ready_task_errors {
         };
         write_task(&task_path, &task, None).unwrap();
 
-        let runtime_dir = path.join(format!("forge/_runtime/tasks/{}", global_id));
+        let runtime_dir = path.join(format!("forge/_runtime/tasks/{global_id}"));
         fs::create_dir_all(&runtime_dir).unwrap();
         fs::write(runtime_dir.join("pulse.json"), "{ invalid json").unwrap();
 
@@ -638,7 +637,7 @@ mod when_handling_ready_task_errors {
         let spec_id = "UNKNOWN";
         let bp_id = "B001";
         let task_id = "T01";
-        let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+        let global_id = format!("{spec_id}-{bp_id}-{task_id}");
 
         let task_path = path.join("task.md");
         let task = Task {
@@ -728,13 +727,13 @@ mod when_handling_ready_task_errors {
         let spec_id = "S0001";
         let bp_id = "B001";
         let task_id = "T01";
-        let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+        let global_id = format!("{spec_id}-{bp_id}-{task_id}");
 
-        let spec_dir = path.join(format!("forge/registry/specifications/{}", spec_id));
-        let b_dir = spec_dir.join(format!("blueprints/{}/tasks", bp_id));
+        let spec_dir = path.join(format!("forge/registry/specifications/{spec_id}"));
+        let b_dir = spec_dir.join(format!("blueprints/{bp_id}/tasks"));
         std::fs::create_dir_all(&b_dir).unwrap();
 
-        let task_path = b_dir.join(format!("{}.md", task_id));
+        let task_path = b_dir.join(format!("{task_id}.md"));
         let task = Task {
             id: task_id.to_string(),
             blueprint: bp_id.to_string(),
@@ -755,7 +754,7 @@ mod when_handling_ready_task_errors {
         pulse.write(&path, &global_id).unwrap();
 
         // 2. Setup the workspace worktree path
-        let ws_path = path.join(format!("forge/_runtime/workspaces/{}", global_id));
+        let ws_path = path.join(format!("forge/_runtime/workspaces/{global_id}"));
         std::fs::create_dir_all(&ws_path).unwrap();
 
         // Initialize a git repo inside the worktree path so it acts as inside a worktree
@@ -797,8 +796,7 @@ mod when_handling_ready_task_errors {
             .any(|m| m.contains("Resetting phase to IMPLEMENTATION"));
         assert!(
             logged_reset,
-            "Log should contain reset message, got: {:?}",
-            messages
+            "Log should contain reset message, got: {messages:?}"
         );
 
         // Check that the pulse phase is indeed reset to Implementation

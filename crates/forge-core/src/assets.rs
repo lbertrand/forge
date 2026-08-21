@@ -46,7 +46,7 @@ impl EmbeddedAssetProvider {
         if local_dir.is_dir() {
             for entry in walkdir::WalkDir::new(local_dir)
                 .into_iter()
-                .filter_map(|e| e.ok())
+                .filter_map(std::result::Result::ok)
             {
                 if entry.file_type().is_file() {
                     let rel_result = entry.path().strip_prefix(local_dir);
@@ -163,7 +163,7 @@ impl AssetManager {
 
     /// Gets the persona content from the embedded storage.
     pub fn get_persona(name: &str) -> Option<String> {
-        let path = format!("agents/{}.md", name);
+        let path = format!("agents/{name}.md");
         Self::get_content(&path)
     }
 
@@ -174,7 +174,7 @@ impl AssetManager {
 
     /// Gets the schema json content.
     pub fn get_schema(name: &str) -> Option<String> {
-        let path = format!("schemas/{}.json", name);
+        let path = format!("schemas/{name}.json");
         Self::get_content(&path)
     }
 }

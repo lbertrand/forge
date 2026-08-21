@@ -7,6 +7,7 @@ pub struct DependencyResolver;
 impl DependencyResolver {
     /// Identifies tasks that should be promoted from PENDING to READY.
     /// Returns a list of task IDs that satisfy all their dependencies.
+    #[must_use]
     pub fn identify_promotable_tasks(all_tasks: &HashMap<String, ResolverTask>) -> Vec<String> {
         let mut promotable = Vec::new();
 
@@ -62,6 +63,7 @@ impl DependencyResolver {
         None
     }
 
+    #[must_use]
     pub fn sort_tasks_for_execution(
         task_ids: &[String],
         all_tasks: &HashMap<String, ResolverTask>,
@@ -69,6 +71,7 @@ impl DependencyResolver {
         Self::sort_tasks_for_execution_with_schedule(task_ids, all_tasks, &None)
     }
 
+    #[must_use]
     pub fn sort_tasks_for_execution_with_schedule(
         task_ids: &[String],
         all_tasks: &HashMap<String, ResolverTask>,
@@ -133,7 +136,7 @@ impl DependencyResolver {
         processing: &mut HashSet<String>,
     ) -> Result<(), String> {
         if processing.contains(id) {
-            return Err(format!("Cycle detected: {}", id));
+            return Err(format!("Cycle detected: {id}"));
         }
         if visited.contains(id) {
             return Ok(());

@@ -194,8 +194,7 @@ mod when_orchestrating_lifecycle {
             }
             assert!(
                 messages.iter().any(|m| m.contains("APPROVED")),
-                "Expected APPROVED message, got: {:?}",
-                messages
+                "Expected APPROVED message, got: {messages:?}"
             );
         }
 

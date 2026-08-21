@@ -459,8 +459,7 @@ mod suite {
             let err_msg = res.unwrap_err().to_string();
             assert!(
                 err_msg.contains("is not merged"),
-                "Expected is not merged error, got: {}",
-                err_msg
+                "Expected is not merged error, got: {err_msg}"
             );
 
             // 2. Test unsanitary fail (even if merged)
@@ -469,8 +468,7 @@ mod suite {
             let err_msg2 = res2.unwrap_err().to_string();
             assert!(
                 err_msg2.contains("has untracked files"),
-                "Expected untracked files error, got: {}",
-                err_msg2
+                "Expected untracked files error, got: {err_msg2}"
             );
         }
     }

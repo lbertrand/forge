@@ -37,7 +37,7 @@ impl CLIProvider {
             .file_name()
             .and_then(|n| n.to_str())
             .unwrap_or(path);
-        format!("[{}](./{})", name, path)
+        format!("[{name}](./{path})")
     }
 }
 
@@ -147,16 +147,16 @@ impl<'a> SpawnConfig<'a> {
         {
             context_content.push_str("# FORGE OPERATIONAL CONTEXT\n\n## Identifiers\n");
             if let Some(id) = self.task_id {
-                context_content.push_str(&format!("task_id: {}\n", id));
+                context_content.push_str(&format!("task_id: {id}\n"));
             }
             if let Some(id) = self.blueprint_id {
-                context_content.push_str(&format!("blueprint_id: {}\n", id));
+                context_content.push_str(&format!("blueprint_id: {id}\n"));
             }
             if let Some(id) = self.specification_id {
-                context_content.push_str(&format!("specification_id: {}\n", id));
+                context_content.push_str(&format!("specification_id: {id}\n"));
             }
             if let Some(id) = self.global_id {
-                context_content.push_str(&format!("global_id: {}\n", id));
+                context_content.push_str(&format!("global_id: {id}\n"));
             }
         }
 
@@ -173,7 +173,7 @@ impl<'a> SpawnConfig<'a> {
         }
 
         let body = if let Some(extra) = self.extra_instruction {
-            format!("ADDITIONAL INSTRUCTION: {}\n\n{}", extra, context_content)
+            format!("ADDITIONAL INSTRUCTION: {extra}\n\n{context_content}")
         } else {
             context_content
         };

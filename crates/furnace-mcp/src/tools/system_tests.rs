@@ -308,7 +308,7 @@ mod when_reading_audit_logs {
             "agent": "SMITH",
             "type": "TOOL"
         });
-        fs::write(audit_dir.join("audit.log"), format!("{}\n", entry)).unwrap();
+        fs::write(audit_dir.join("audit.log"), format!("{entry}\n")).unwrap();
 
         let res = call_tool("read_audit_log", &json!({}), root, None, None).await;
         assert!(!res["isError"].as_bool().unwrap());
@@ -337,7 +337,7 @@ mod when_reading_audit_logs {
             "agent": "SMITH",
             "type": "TOOL"
         });
-        fs::write(audit_dir.join("audit.log"), format!("{}\n", legacy_entry)).unwrap();
+        fs::write(audit_dir.join("audit.log"), format!("{legacy_entry}\n")).unwrap();
 
         let res = call_tool("read_audit_log", &json!({}), root, None, None).await;
         assert!(!res["isError"].as_bool().unwrap());
@@ -367,7 +367,7 @@ mod when_reading_audit_logs {
         ];
         let log_content = entries_raw
             .iter()
-            .map(|e| e.to_string())
+            .map(std::string::ToString::to_string)
             .collect::<Vec<_>>()
             .join("\n")
             + "\n";
@@ -431,7 +431,7 @@ mod when_reading_findings {
             "verdict": "PASS",
             "details": "Test finding"
         });
-        fs::write(task_dir.join("findings.log"), format!("{}\n", entry)).unwrap();
+        fs::write(task_dir.join("findings.log"), format!("{entry}\n")).unwrap();
 
         let res = call_tool(
             "read_findings",

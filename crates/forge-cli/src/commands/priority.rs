@@ -85,12 +85,11 @@ pub fn apply_prioritization(
     println!();
     println!("{}", style("Updated Production Schedule:").bold().yellow());
     for (i, spec_id) in new_schedule.iter().enumerate() {
-        let empty = "".to_string();
+        let empty = String::new();
         let spec_title = eligible_specs
             .iter()
             .find(|s| &s.id == spec_id)
-            .map(|s| &s.title)
-            .unwrap_or(&empty);
+            .map_or(&empty, |s| &s.title);
         println!(
             "  {}. [{}] {}",
             i + 1,

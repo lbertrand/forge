@@ -16,19 +16,16 @@ pub fn read_specification(
         .any(|s| s.id == specification_id)
     {
         let full_path = project_root.join(format!(
-            "forge/registry/specifications/{}/specification.md",
-            specification_id
+            "forge/registry/specifications/{specification_id}/specification.md"
         ));
         if full_path.exists() {
-            std::fs::read_to_string(&full_path)
-                .map_err(|e| anyhow!("Error reading spec file: {}", e))
+            std::fs::read_to_string(&full_path).map_err(|e| anyhow!("Error reading spec file: {e}"))
         } else {
-            Err(anyhow!("Specification file not found at {:?}", full_path))
+            Err(anyhow!("Specification file not found at {full_path:?}"))
         }
     } else {
         Err(anyhow!(
-            "Specification {} not found in manifest",
-            specification_id
+            "Specification {specification_id} not found in manifest"
         ))
     }
 }
@@ -43,5 +40,5 @@ pub fn write_specification(
         .join(specification_id);
     std::fs::create_dir_all(&spec_dir)?;
     let spec_path = spec_dir.join("specification.md");
-    std::fs::write(spec_path, content).map_err(|e| anyhow!("Error writing spec file: {}", e))
+    std::fs::write(spec_path, content).map_err(|e| anyhow!("Error writing spec file: {e}"))
 }

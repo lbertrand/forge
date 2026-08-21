@@ -21,7 +21,10 @@ impl PurityValidator {
                 continue;
             }
 
-            for entry in WalkDir::new(pure_dir).into_iter().filter_map(|e| e.ok()) {
+            for entry in WalkDir::new(pure_dir)
+                .into_iter()
+                .filter_map(std::result::Result::ok)
+            {
                 if entry.file_type().is_file() {
                     let path = entry.path();
                     let ext = path

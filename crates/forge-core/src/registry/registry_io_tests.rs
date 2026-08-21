@@ -20,11 +20,11 @@ fn project_root() -> PathBuf {
 }
 
 fn load_schema(name: &str) -> serde_json::Value {
-    let path = project_root().join(format!("forge/assets/schemas/{}.json", name));
+    let path = project_root().join(format!("forge/assets/schemas/{name}.json"));
     let content = std::fs::read_to_string(&path)
-        .unwrap_or_else(|_| panic!("Failed to read schema file: {:?}", path));
+        .unwrap_or_else(|_| panic!("Failed to read schema file: {path:?}"));
     serde_json::from_str(&content)
-        .unwrap_or_else(|_| panic!("Failed to parse JSON in schema: {:?}", path))
+        .unwrap_or_else(|_| panic!("Failed to parse JSON in schema: {path:?}"))
 }
 
 #[test]
@@ -214,7 +214,7 @@ fn test_manifest_schema_compiles_and_validates_default() {
             serde_json::to_string_pretty(&instance_json).unwrap()
         );
         let error = validator.validate(&instance_json).unwrap_err();
-        println!("Validation error: {}", error);
+        println!("Validation error: {error}");
         panic!("Validation failed");
     }
 }
@@ -233,7 +233,7 @@ fn test_pulse_schema_compiles_and_validates_default() {
             serde_json::to_string_pretty(&instance_json).unwrap()
         );
         let error = validator.validate(&instance_json).unwrap_err();
-        println!("Validation error: {}", error);
+        println!("Validation error: {error}");
         panic!("Validation failed");
     }
 }
@@ -258,7 +258,7 @@ fn test_crisis_schema_compiles_and_validates_default() {
             serde_json::to_string_pretty(&instance_json).unwrap()
         );
         let error = validator.validate(&instance_json).unwrap_err();
-        println!("Validation error: {}", error);
+        println!("Validation error: {error}");
         panic!("Validation failed");
     }
 }
@@ -291,7 +291,7 @@ fn test_actual_registry_manifest_validates() {
     let validator = crate::validator::SchemaValidator::new(&schema_dir);
 
     if let Err(e) = validator.validate_lax("manifest", &instance_json) {
-        println!("Validation error for actual manifest: {}", e);
+        println!("Validation error for actual manifest: {e}");
         panic!("Actual registry manifest is invalid against the schema (even in lax mode)");
     }
 }
@@ -323,7 +323,7 @@ fn test_all_pulses_validate() {
             }
         }
     }
-    println!("Validated {} pulses", pulses_found);
+    println!("Validated {pulses_found} pulses");
 }
 
 #[test]
@@ -736,7 +736,7 @@ mod when_committing_the_manifest {
             .unwrap();
         sandbox
             .write_file(
-                format!("forge/archives/{}/pulse.json", global_id),
+                format!("forge/archives/{global_id}/pulse.json"),
                 r#"{"schema_version":1}"#,
             )
             .unwrap();
@@ -757,13 +757,11 @@ mod when_committing_the_manifest {
         let files = files_in_head(&root);
         assert!(
             files.contains("forge/registry/manifest.json"),
-            "manifest missing from commit: {}",
-            files
+            "manifest missing from commit: {files}"
         );
         assert!(
-            files.contains(&format!("forge/archives/{}/pulse.json", global_id)),
-            "archived pulse missing from commit: {}",
-            files
+            files.contains(&format!("forge/archives/{global_id}/pulse.json")),
+            "archived pulse missing from commit: {files}"
         );
     }
 

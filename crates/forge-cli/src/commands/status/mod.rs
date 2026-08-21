@@ -64,7 +64,7 @@ pub fn run_with_writer_and_provider<W: std::io::Write>(
                 let status_styled = if q.is_exhausted {
                     style("0% (EXHAUSTED)".to_string()).red().bold()
                 } else if let Some(pct) = q.percentage_remaining {
-                    style(format!("{}% remaining", pct)).green()
+                    style(format!("{pct}% remaining")).green()
                 } else {
                     style("Active".to_string()).dim()
                 };
@@ -72,7 +72,7 @@ pub fn run_with_writer_and_provider<W: std::io::Write>(
                 let reset_str = q
                     .reset_time
                     .as_ref()
-                    .map(|t| format!(" (resets: {})", t))
+                    .map(|t| format!(" (resets: {t})"))
                     .unwrap_or_default();
 
                 writeln!(
@@ -97,7 +97,7 @@ pub fn run_with_writer_and_provider<W: std::io::Write>(
                 {
                     format!(" {}", style("[Adversarial: Active]").green().dim())
                 } else {
-                    "".to_string()
+                    String::new()
                 };
             writeln!(
                 writer,
@@ -181,7 +181,7 @@ pub fn run_with_writer_and_provider<W: std::io::Write>(
             let progress_str = if total_tasks > 0 && total_completed > 0 {
                 format!(" {}", ui::render_progress_bar(total_completed, total_tasks))
             } else {
-                "".to_string()
+                String::new()
             };
 
             writeln!(
@@ -224,7 +224,7 @@ pub fn run_with_writer_and_provider<W: std::io::Write>(
             let progress_str = if total_tasks > 0 && total_completed > 0 {
                 format!(" {}", ui::render_progress_bar(total_completed, total_tasks))
             } else {
-                "".to_string()
+                String::new()
             };
 
             writeln!(

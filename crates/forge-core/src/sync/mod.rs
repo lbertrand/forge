@@ -40,13 +40,13 @@ impl fmt::Display for SyncReport {
         }
 
         for inc in &self.inconsistencies {
-            writeln!(f, "  ⚠ {}", inc)?;
+            writeln!(f, "  ⚠ {inc}")?;
         }
 
         if !self.ears_warnings.is_empty() {
             writeln!(f, "\nEARS Syntax Compliance Report:")?;
             for warning in &self.ears_warnings {
-                writeln!(f, "  - {}", warning)?;
+                writeln!(f, "  - {warning}")?;
             }
         }
 

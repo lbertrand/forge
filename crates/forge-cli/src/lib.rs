@@ -68,7 +68,7 @@ mod tests {
     #[test]
     fn test_orchestration_subcommands_exist() {
         let cmd = crate::cli::Cli::command();
-        let subcommands: Vec<_> = cmd.get_subcommands().map(|c| c.get_name()).collect();
+        let subcommands: Vec<_> = cmd.get_subcommands().map(clap::Command::get_name).collect();
         assert!(subcommands.contains(&"vision"));
         assert!(subcommands.contains(&"plan"));
         assert!(subcommands.contains(&"work"));

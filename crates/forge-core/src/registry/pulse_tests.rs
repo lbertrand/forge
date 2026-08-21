@@ -67,8 +67,7 @@ mod tests {
             let error_message = res.unwrap_err().to_string();
             assert!(
                 error_message.contains("ACCESS_DENIED"),
-                "Expected ACCESS_DENIED error, got: {}",
-                error_message
+                "Expected ACCESS_DENIED error, got: {error_message}"
             );
         }
 
@@ -112,7 +111,7 @@ mod tests {
                 "details": "Legacy finding"
             });
             let log_path = task_dir.join("findings.log");
-            std::fs::write(&log_path, format!("{}\n", legacy_entry)).unwrap();
+            std::fs::write(&log_path, format!("{legacy_entry}\n")).unwrap();
 
             let findings = TaskPulse::read_findings(root, gid).unwrap();
             assert_eq!(findings.len(), 1);

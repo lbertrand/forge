@@ -22,8 +22,7 @@ mod tests {
             let spec_id = "S0001";
             let bp_id = "B001";
             let bp_dir = project_root.join(format!(
-                "forge/registry/specifications/{}/blueprints/{}",
-                spec_id, bp_id
+                "forge/registry/specifications/{spec_id}/blueprints/{bp_id}"
             ));
             std::fs::create_dir_all(bp_dir.join("tasks"))?;
             let blueprint_path = bp_dir.join("blueprint.md");
@@ -90,8 +89,7 @@ mod tests {
             let spec_id = "S0001";
             let bp_id = "B001";
             let bp_dir = project_root.join(format!(
-                "forge/registry/specifications/{}/blueprints/{}",
-                spec_id, bp_id
+                "forge/registry/specifications/{spec_id}/blueprints/{bp_id}"
             ));
             std::fs::create_dir_all(bp_dir.join("tasks"))?;
             let blueprint_path = bp_dir.join("blueprint.md");
@@ -463,17 +461,13 @@ mod tests {
                 ears_requirements: vec!["Ubiquitous: The system shall work.".to_string()],
                 ..Default::default()
             };
-            fs::write(
-                tasks_dir.join(format!("{}.md", task_id)),
-                task.to_markdown(),
-            )
-            .unwrap();
+            fs::write(tasks_dir.join(format!("{task_id}.md")), task.to_markdown()).unwrap();
 
             let sync_tool = SyncTool::new(&root);
             let report = sync_tool.sync()?;
             if !report.is_empty() {
-                println!("Report: {:?}", report);
-                println!("Report string: {}", report);
+                println!("Report: {report:?}");
+                println!("Report string: {report}");
             }
             assert!(report.is_empty());
 

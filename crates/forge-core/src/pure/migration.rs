@@ -5,11 +5,13 @@ use serde_json::Value;
 pub const CURRENT_SCHEMA_VERSION: u32 = 1;
 
 /// Returns the default schema version for serde.
+#[must_use]
 pub fn default_schema_version() -> u32 {
     CURRENT_SCHEMA_VERSION
 }
 
 /// Returns the default MigrationEngine with all registered migrations.
+#[must_use]
 pub fn get_migration_engine() -> MigrationEngine {
     let mut engine = MigrationEngine::new(CURRENT_SCHEMA_VERSION);
 
@@ -54,6 +56,7 @@ pub struct MigrationEngine {
 
 impl MigrationEngine {
     /// Creates a new MigrationEngine for the given target version.
+    #[must_use]
     pub fn new(target_version: u32) -> Self {
         Self {
             migrations: Vec::new(),
@@ -96,9 +99,7 @@ impl MigrationEngine {
                     let next_version = m.to_version();
                     if next_version <= current_version {
                         return Err(anyhow::anyhow!(
-                            "Circular or regressive migration detected: {} -> {}",
-                            current_version,
-                            next_version
+                            "Circular or regressive migration detected: {current_version} -> {next_version}"
                         ));
                     }
                     current_version = next_version;
@@ -110,8 +111,7 @@ impl MigrationEngine {
                 }
                 None => {
                     return Err(anyhow::anyhow!(
-                        "No migration found for version {}",
-                        current_version
+                        "No migration found for version {current_version}"
                     ));
                 }
             }
@@ -123,9 +123,8 @@ impl MigrationEngine {
     /// Returns the schema_version of the given JSON object, defaulting to 0.
     pub fn get_version(&self, data: &Value) -> u32 {
         data.get("schema_version")
-            .and_then(|v| v.as_u64())
-            .map(|v| v as u32)
-            .unwrap_or(0)
+            .and_then(serde_json::Value::as_u64)
+            .map_or(0, |v| v as u32)
     }
 }
 

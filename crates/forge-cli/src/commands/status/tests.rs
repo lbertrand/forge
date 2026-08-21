@@ -515,10 +515,10 @@ mod when_running_status_command {
 
         // Create a task file with invalid EARS to trigger warnings
         let t2_path = s2_dir.join("blueprints/B1/tasks/T2.md");
-        let invalid_task = r#"# T2: T2
+        let invalid_task = r"# T2: T2
 ## 1. EARS REQUIREMENTS
 - The system SHALL fail because this is not EARS compliant.
-"#;
+";
         std::fs::write(t2_path, invalid_task).unwrap();
 
         let mut writer = Vec::new();

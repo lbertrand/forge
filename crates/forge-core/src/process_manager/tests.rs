@@ -16,7 +16,7 @@ mod when_killing_a_process_group_recursively {
 
         std::fs::write(
             &script_path,
-            format!("#!/bin/sh\n(sleep 10 > {:?}) & \nsleep 10\n", child_log),
+            format!("#!/bin/sh\n(sleep 10 > {child_log:?}) & \nsleep 10\n"),
         )?;
 
         use std::os::unix::fs::PermissionsExt;
@@ -48,7 +48,7 @@ mod when_killing_a_process_group_recursively {
 
         let child_pid: i32 = child_pid_str
             .parse()
-            .map_err(|e| anyhow::anyhow!("Failed to parse PID '{}': {}", child_pid_str, e))?;
+            .map_err(|e| anyhow::anyhow!("Failed to parse PID '{child_pid_str}': {e}"))?;
 
         // Verify parent and child are running
         assert!(child.try_wait()?.is_none());
@@ -67,7 +67,7 @@ mod when_killing_a_process_group_recursively {
         // kill(pid, 0) returns -1 and sets errno to ESRCH if process doesn't exist
         thread::sleep(Duration::from_millis(200)); // Give it a moment to die
         let res = unsafe { libc::kill(child_pid, 0) };
-        assert_ne!(res, 0, "Child process {} should be dead", child_pid);
+        assert_ne!(res, 0, "Child process {child_pid} should be dead");
 
         Ok(())
     }

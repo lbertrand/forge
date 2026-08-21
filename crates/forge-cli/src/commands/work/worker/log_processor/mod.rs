@@ -80,9 +80,9 @@ fn write_to_log_file(f: &mut std::fs::File, line: &str) {
             char_count - 2000,
             suffix
         );
-        let _ = writeln!(f, "{}", truncated);
+        let _ = writeln!(f, "{truncated}");
     } else {
-        let _ = writeln!(f, "{}", line);
+        let _ = writeln!(f, "{line}");
     }
     let _ = f.flush();
 }
@@ -94,7 +94,7 @@ fn clean_line(trimmed: &str) -> &str {
         || trimmed.starts_with('E')
         || trimmed.starts_with('F'))
         && trimmed.len() > 5
-        && trimmed.as_bytes()[1..5].iter().all(|b| b.is_ascii_digit())
+        && trimmed.as_bytes()[1..5].iter().all(u8::is_ascii_digit)
         && trimmed.as_bytes()[5] == b' '
         && let Some(idx) = trimmed.find(']')
     {

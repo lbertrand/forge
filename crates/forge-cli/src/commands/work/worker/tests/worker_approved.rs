@@ -11,11 +11,11 @@ fn setup_test_env(
     task_id: &str,
     status: TaskStatus,
 ) -> std::path::PathBuf {
-    let spec_dir = path.join(format!("forge/registry/specifications/{}", spec_id));
-    let b_dir = spec_dir.join(format!("blueprints/{}/tasks", bp_id));
+    let spec_dir = path.join(format!("forge/registry/specifications/{spec_id}"));
+    let b_dir = spec_dir.join(format!("blueprints/{bp_id}/tasks"));
     std::fs::create_dir_all(&b_dir).unwrap();
 
-    let task_path = b_dir.join(format!("{}.md", task_id));
+    let task_path = b_dir.join(format!("{task_id}.md"));
     let task = Task {
         id: task_id.to_string(),
         blueprint: bp_id.to_string(),
@@ -138,15 +138,13 @@ mod when_processing_approved_tasks {
             messages
                 .iter()
                 .any(|m| m.contains("Integration pulse START")),
-            "Missing START message in {:?}",
-            messages
+            "Missing START message in {messages:?}"
         );
         assert!(
             messages
                 .iter()
                 .any(|m| m.contains("Integration pulse FINISHED")),
-            "Missing FINISHED message in {:?}",
-            messages
+            "Missing FINISHED message in {messages:?}"
         );
     }
 
@@ -202,7 +200,7 @@ mod when_processing_approved_tasks {
         let spec_id = "S0001";
         let bp_id = "B001";
         let task_id = "T01";
-        let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+        let global_id = format!("{spec_id}-{bp_id}-{task_id}");
         let task_path = setup_test_env(&path, spec_id, bp_id, task_id, TaskStatus::Approved);
 
         let task = Task {
@@ -214,7 +212,7 @@ mod when_processing_approved_tasks {
         };
 
         // Setup pulse and findings dir for handle_task_error
-        let runtime_dir = path.join(format!("forge/_runtime/tasks/{}", global_id));
+        let runtime_dir = path.join(format!("forge/_runtime/tasks/{global_id}"));
         std::fs::create_dir_all(&runtime_dir).unwrap();
         std::fs::write(
             runtime_dir.join("pulse.json"),

@@ -108,8 +108,7 @@ mod tests {
                     .any(|f| f.details.contains("Migrated manifest.json from V0 to V1"));
                 assert!(
                     migration_finding_exists,
-                    "Migration finding should be present in findings: {:?}",
-                    findings
+                    "Migration finding should be present in findings: {findings:?}"
                 );
             }
 

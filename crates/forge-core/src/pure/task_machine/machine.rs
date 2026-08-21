@@ -5,6 +5,7 @@ pub struct TaskMachine;
 
 impl TaskMachine {
     /// Validates if a transition from `from` to `to` by `role` is legal.
+    #[must_use]
     pub fn is_transition_legal(from: TaskStatus, to: TaskStatus, role: Option<AgentRole>) -> bool {
         if from == to {
             return true;
@@ -97,6 +98,7 @@ pub struct PulseMachine;
 
 impl PulseMachine {
     /// Validates if a transition between pulse phases by `role` is legal.
+    #[must_use]
     pub fn is_phase_transition_legal(
         from: PulsePhase,
         to: PulsePhase,
@@ -177,9 +179,12 @@ impl PulseMachine {
             }
 
             // Foreman recovery transitions (Allow aborting pending phases if issues are found)
-            (PulsePhase::InspectionPending, PulsePhase::ReworkRequired)
-            | (PulsePhase::AuditPending, PulsePhase::ReworkRequired)
-            | (PulsePhase::ReviewPending, PulsePhase::ReworkRequired) => {
+            (
+                PulsePhase::InspectionPending
+                | PulsePhase::AuditPending
+                | PulsePhase::ReviewPending,
+                PulsePhase::ReworkRequired,
+            ) => {
                 matches!(role, Some(AgentRole::Foreman))
             }
 

@@ -45,8 +45,7 @@ mod when_processing_log_lines {
             );
             assert!(
                 !suppressing_error,
-                "Noise line triggered suppression: {}",
-                line
+                "Noise line triggered suppression: {line}"
             );
         }
 

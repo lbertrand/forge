@@ -108,8 +108,7 @@ pub fn read_crisis(project_root: &Path, gid: &str) -> Result<Crisis> {
                 finding_class: None,
                 verdict: None,
                 details: format!(
-                    "Migrated crisis.json from V{} to V{}",
-                    initial_version, final_version
+                    "Migrated crisis.json from V{initial_version} to V{final_version}"
                 ),
                 data: None,
                 extra: std::collections::BTreeMap::new(),

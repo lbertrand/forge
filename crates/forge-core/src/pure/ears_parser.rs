@@ -10,8 +10,7 @@ pub fn validate_ears_syntax(text: &str) -> Result<()> {
 
     if !cleaned.contains("shall") {
         return Err(anyhow!(
-            "Invalid EARS syntax: '{}'. Every requirement SHALL contain the word 'SHALL'.",
-            text
+            "Invalid EARS syntax: '{text}'. Every requirement SHALL contain the word 'SHALL'."
         ));
     }
 
@@ -22,8 +21,7 @@ pub fn validate_ears_syntax(text: &str) -> Result<()> {
             Ok(())
         } else {
             Err(anyhow!(
-                "Invalid EARS syntax: '{}'. Event-driven requirements SHALL contain 'WHEN'.",
-                text
+                "Invalid EARS syntax: '{text}'. Event-driven requirements SHALL contain 'WHEN'."
             ))
         }
     } else if cleaned.starts_with("state-driven:") {
@@ -31,8 +29,7 @@ pub fn validate_ears_syntax(text: &str) -> Result<()> {
             Ok(())
         } else {
             Err(anyhow!(
-                "Invalid EARS syntax: '{}'. State-driven requirements SHALL contain 'WHILE'.",
-                text
+                "Invalid EARS syntax: '{text}'. State-driven requirements SHALL contain 'WHILE'."
             ))
         }
     } else if cleaned.starts_with("unwanted:") {
@@ -40,8 +37,7 @@ pub fn validate_ears_syntax(text: &str) -> Result<()> {
             Ok(())
         } else {
             Err(anyhow!(
-                "Invalid EARS syntax: '{}'. Unwanted requirements SHALL contain 'IF'.",
-                text
+                "Invalid EARS syntax: '{text}'. Unwanted requirements SHALL contain 'IF'."
             ))
         }
     } else if cleaned.starts_with("optional:") {
@@ -49,14 +45,12 @@ pub fn validate_ears_syntax(text: &str) -> Result<()> {
             Ok(())
         } else {
             Err(anyhow!(
-                "Invalid EARS syntax: '{}'. Optional requirements SHALL contain 'WHERE' or 'WHEN'.",
-                text
+                "Invalid EARS syntax: '{text}'. Optional requirements SHALL contain 'WHERE' or 'WHEN'."
             ))
         }
     } else {
         Err(anyhow!(
-            "Invalid EARS syntax: '{}'. Requirements must start with 'Ubiquitous:', 'Event-driven:', 'State-driven:', 'Unwanted:', or 'Optional:'.",
-            text
+            "Invalid EARS syntax: '{text}'. Requirements must start with 'Ubiquitous:', 'Event-driven:', 'State-driven:', 'Unwanted:', or 'Optional:'."
         ))
     }
 }

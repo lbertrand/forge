@@ -107,8 +107,7 @@ impl GitManager {
     pub fn is_inside_work_tree(&self) -> bool {
         self.runner
             .run_git_cmd(&self.repo_path, &["rev-parse", "--is-inside-work-tree"])
-            .map(|o| o.status.success())
-            .unwrap_or(false)
+            .is_ok_and(|o| o.status.success())
     }
 
     /// Stages the given pathspecs and commits them.
@@ -156,7 +155,7 @@ impl GitManager {
             if stderr.contains("nothing to commit") {
                 return Ok(false);
             }
-            return Err(anyhow!("Failed to commit {}: {}", subject, stderr));
+            return Err(anyhow!("Failed to commit {subject}: {stderr}"));
         }
         Ok(true)
     }

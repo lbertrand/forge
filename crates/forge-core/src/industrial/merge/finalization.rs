@@ -29,7 +29,7 @@ impl MergeFinalizationService {
     }
 
     fn delete_task_branch(&self, global_id: &str) -> Result<()> {
-        let branch_name = format!("task/{}", global_id);
+        let branch_name = format!("task/{global_id}");
         let output = Command::new("git")
             .arg("-C")
             .arg(&self.root_dir)
@@ -39,10 +39,7 @@ impl MergeFinalizationService {
         if !output.status.success() {
             let stderr = String::from_utf8_lossy(&output.stderr);
             if !stderr.contains("not found") {
-                eprintln!(
-                    "Warning: Failed to delete branch {}: {}",
-                    branch_name, stderr
-                );
+                eprintln!("Warning: Failed to delete branch {branch_name}: {stderr}");
             }
         }
         Ok(())
@@ -57,7 +54,7 @@ impl MergeFinalizationService {
         if workspace_path.exists() {
             let ws_manager = WorkspaceManager::new(&self.root_dir);
             if let Err(e) = ws_manager.prune_worktree_safe(&workspace_path, main_branch) {
-                eprintln!("Warning: Failed to prune worktree for {}: {}", global_id, e);
+                eprintln!("Warning: Failed to prune worktree for {global_id}: {e}");
             }
         }
         Ok(())
@@ -69,7 +66,7 @@ impl MergeFinalizationService {
                 self.commit_archive(&archive_base, global_id)?;
             }
             Ok(None) => {}
-            Err(e) => eprintln!("Warning: Archival sweep failed for {}: {}", global_id, e),
+            Err(e) => eprintln!("Warning: Archival sweep failed for {global_id}: {e}"),
         }
         Ok(())
     }
@@ -77,7 +74,7 @@ impl MergeFinalizationService {
     fn commit_archive(&self, archive_base: &std::path::Path, global_id: &str) -> Result<()> {
         if let Some(repo_root) = WorkspaceManager::find_git_root_from(archive_base) {
             let ws = WorkspaceManager::new(&repo_root);
-            let commit_msg = format!("chore({}): archive task logs and pulse state", global_id);
+            let commit_msg = format!("chore({global_id}): archive task logs and pulse state");
             let _ = ws.commit_file(archive_base, &commit_msg);
         }
         Ok(())

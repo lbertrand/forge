@@ -311,8 +311,7 @@ pub async fn handle_task_error(
         .iter()
         .rev()
         .find(|f| f.entry_type == registry::pulse::FindingType::Verdict)
-        .map(|f| f.agent == agent_name && f.verdict.as_deref() == Some("PASS"))
-        .unwrap_or(false);
+        .is_some_and(|f| f.agent == agent_name && f.verdict.as_deref() == Some("PASS"));
 
     if ghost_pass {
         return handle_ghost_pass(&mut pulse, &paths, agent_name, &error, tx);

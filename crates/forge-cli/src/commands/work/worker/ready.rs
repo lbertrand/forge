@@ -117,8 +117,7 @@ pub async fn process_ready_task_inner<R: std::io::Read>(
             let current_phase = pulse
                 .context
                 .as_ref()
-                .map(|c| c.phase)
-                .unwrap_or(forge_core::registry::PulsePhase::Idle);
+                .map_or(forge_core::registry::PulsePhase::Idle, |c| c.phase);
 
             if pre_flight_err.contains("untracked or uncommitted files")
                 && current_phase != forge_core::registry::PulsePhase::Implementation
@@ -165,8 +164,7 @@ pub async fn process_ready_task_inner<R: std::io::Read>(
         let role = pulse
             .context
             .as_ref()
-            .map(|c| c.phase.active_role())
-            .unwrap_or(AgentRole::Foreman);
+            .map_or(AgentRole::Foreman, |c| c.phase.active_role());
 
         if !prompted {
             if !prompt_user_to_spawn(&paths, &current_task, &role, &mut line_reader, &tx)? {
@@ -319,7 +317,7 @@ async fn try_process_ready_task<E: AgentExecutor>(ctx: TaskProcessingContext<'_,
             Some(ctx.global_id),
             None,
         ) {
-            Ok(_) => {}
+            Ok(()) => {}
             #[cfg(not(tarpaulin_include))]
             Err(e) => return Err(e),
             #[cfg(tarpaulin_include)]
@@ -340,11 +338,10 @@ async fn try_process_ready_task<E: AgentExecutor>(ctx: TaskProcessingContext<'_,
     {
         if updated_task.status == TaskStatus::InProgress {
             anyhow::bail!("Pulse incomplete: Task remained IN_PROGRESS after execution.");
-        } else {
-            anyhow::bail!(
-                "Pulse finished but baton was not passed (Task remains READY). This often indicates an agent crash or network failure immediately after work completion. Check agent logs for a 'PASS' verdict; the Governor will attempt Ghost Pass recovery if found."
-            );
         }
+        anyhow::bail!(
+            "Pulse finished but baton was not passed (Task remains READY). This often indicates an agent crash or network failure immediately after work completion. Check agent logs for a 'PASS' verdict; the Governor will attempt Ghost Pass recovery if found."
+        );
     }
 
     // Re-read pulse before final check to ensure we don't overwrite status changes

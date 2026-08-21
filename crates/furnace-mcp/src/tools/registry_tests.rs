@@ -184,7 +184,7 @@ mod when_using_registry_tools {
             None,
         )
         .await;
-        assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
+        assert!(!res["isError"].as_bool().unwrap(), "Error: {res:?}");
         assert_eq!(
             res["content"][0]["text"].as_str().unwrap(),
             "# Spec Content"
@@ -269,7 +269,7 @@ mod when_using_registry_tools {
         )
         .await;
 
-        assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
+        assert!(!res["isError"].as_bool().unwrap(), "Error: {res:?}");
         assert!(
             res["content"][0]["text"]
                 .as_str()
@@ -364,8 +364,7 @@ mod when_using_registry_tools {
 
         assert!(
             res["isError"].as_bool().unwrap(),
-            "Should be error, got: {:?}",
-            res
+            "Should be error, got: {res:?}"
         );
         assert!(
             res["content"][0]["text"]
@@ -443,7 +442,7 @@ mod when_using_registry_tools {
         )
         .await;
 
-        assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
+        assert!(!res["isError"].as_bool().unwrap(), "Error: {res:?}");
         assert!(
             res["content"][0]["text"]
                 .as_str()
@@ -517,7 +516,7 @@ mod when_using_registry_tools {
             None,
         )
         .await;
-        assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
+        assert!(!res["isError"].as_bool().unwrap(), "Error: {res:?}");
 
         // 2. Patch production_schedule (permitted)
         let res = call_tool(
@@ -551,7 +550,7 @@ mod when_using_registry_tools {
         let res = call_tool(
             "patch_manifest",
             &json!({"patch": [{"op": "add", "path": "/specifications/-", "value": {"id": "S1", "title": "New Spec"}}]}), root, None, None).await;
-        assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
+        assert!(!res["isError"].as_bool().unwrap(), "Error: {res:?}");
     }
 
     #[tokio::test]
@@ -1042,7 +1041,7 @@ mod when_using_registry_tools {
             None,
         )
         .await;
-        assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
+        assert!(!res["isError"].as_bool().unwrap(), "Error: {res:?}");
     }
 
     #[tokio::test]
@@ -1073,9 +1072,7 @@ mod when_using_registry_tools {
             let res = call_tool(tool, &params, root, None, None).await;
             assert!(
                 res["isError"].as_bool().unwrap(),
-                "Tool {} should have failed with params {}",
-                tool,
-                params
+                "Tool {tool} should have failed with params {params}"
             );
         }
     }
@@ -1132,7 +1129,7 @@ mod when_using_registry_tools {
         .await;
 
         // 4. Verify failure
-        assert!(res["isError"].as_bool().unwrap(), "Error: {:?}", res);
+        assert!(res["isError"].as_bool().unwrap(), "Error: {res:?}");
         let error_msg = res["content"][0]["text"].as_str().unwrap();
         assert!(error_msg.contains("Validation failed for manifest"));
         assert!(error_msg.contains("is less than the minimum of 100"));
@@ -1346,7 +1343,7 @@ mod when_using_registry_tools {
         let spec_id = "S1";
         let bp_id = "B1";
         let task_id = "T1";
-        let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+        let global_id = format!("{spec_id}-{bp_id}-{task_id}");
 
         // 1. Setup task file with status COMPLETED
         let task_dir = root
@@ -1356,8 +1353,8 @@ mod when_using_registry_tools {
             .join(bp_id)
             .join("tasks");
         fs::create_dir_all(&task_dir).unwrap();
-        let task_path = task_dir.join(format!("{}.md", task_id));
-        let task_content = format!("# {}: {}", task_id, task_id);
+        let task_path = task_dir.join(format!("{task_id}.md"));
+        let task_content = format!("# {task_id}: {task_id}");
         fs::write(&task_path, task_content).unwrap();
 
         // 2. Setup pulse file with status COMPLETED
@@ -1430,7 +1427,7 @@ mod when_using_registry_tools {
         let spec_id = "S0012";
         let bp_id = "B001";
         let task_id = "T11";
-        let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+        let global_id = format!("{spec_id}-{bp_id}-{task_id}");
 
         // 1. Setup manifest with READY status
         let manifest_path = root.join("forge/registry/manifest.json");
@@ -1521,7 +1518,7 @@ mod when_using_registry_tools {
         )
         .await;
 
-        assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
+        assert!(!res["isError"].as_bool().unwrap(), "Error: {res:?}");
 
         // Verify status via read_task_definition (Note: status is in pulse/manifest, not definition anymore)
         let read_res = call_tool(
@@ -1567,7 +1564,7 @@ mod when_using_registry_tools {
         )
         .await;
 
-        assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
+        assert!(!res["isError"].as_bool().unwrap(), "Error: {res:?}");
     }
 
     #[tokio::test]
@@ -1637,7 +1634,7 @@ mod when_using_registry_tools {
         )
         .await;
 
-        assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
+        assert!(!res["isError"].as_bool().unwrap(), "Error: {res:?}");
     }
 
     #[tokio::test]
@@ -2148,7 +2145,7 @@ mod when_using_registry_tools {
         )
         .await;
 
-        assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
+        assert!(!res["isError"].as_bool().unwrap(), "Error: {res:?}");
     }
 
     #[tokio::test]
@@ -2195,7 +2192,7 @@ mod when_using_registry_tools {
         )
         .await;
 
-        assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
+        assert!(!res["isError"].as_bool().unwrap(), "Error: {res:?}");
         assert!(
             res["content"][0]["text"]
                 .as_str()
@@ -2237,7 +2234,7 @@ mod when_using_registry_tools {
             Some(gid.to_string()),
         )
         .await;
-        assert!(!res["isError"].as_bool().unwrap(), "Error: {:?}", res);
+        assert!(!res["isError"].as_bool().unwrap(), "Error: {res:?}");
 
         // Verify finding was recorded
         let findings = forge_core::registry::TaskPulse::read_findings(root, gid).unwrap();

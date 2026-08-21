@@ -224,12 +224,10 @@ mod when_generating_sandbox_profiles {
         assert!(profile.contains("(allow file-read* (subpath \"/opt/homebrew\"))"));
         if let Ok(home) = std::env::var("HOME") {
             assert!(profile.contains(&format!(
-                "(allow file-read* file-write* (subpath \"{}/.gemini\"))",
-                home
+                "(allow file-read* file-write* (subpath \"{home}/.gemini\"))"
             )));
             assert!(profile.contains(&format!(
-                "(allow file-read* file-write* (subpath \"{}/.antigravity\"))",
-                home
+                "(allow file-read* file-write* (subpath \"{home}/.antigravity\"))"
             )));
         }
 

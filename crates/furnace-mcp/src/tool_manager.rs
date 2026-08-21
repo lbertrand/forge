@@ -32,8 +32,7 @@ pub async fn call_tool(
         && !role.is_tool_permitted(name)
     {
         return tools::tool_error(format!(
-            "ACCESS_DENIED: Role {} is not permitted to use tool '{}'",
-            role, name
+            "ACCESS_DENIED: Role {role} is not permitted to use tool '{name}'"
         ));
     }
 
@@ -116,14 +115,16 @@ pub async fn call_tool(
                 | "append_finding"
                 | "industrial_merge"
         ) {
-            arguments["global_id"].as_str().map(|s| s.to_string())
+            arguments["global_id"]
+                .as_str()
+                .map(std::string::ToString::to_string)
         } else {
             let target_spec = arguments["specification_id"].as_str();
             let target_bp = arguments["blueprint_id"].as_str();
             let target_task = arguments["task_id"].as_str();
 
             if let (Some(ts), Some(tb), Some(tt)) = (target_spec, target_bp, target_task) {
-                Some(format!("{}-{}-{}", ts, tb, tt))
+                Some(format!("{ts}-{tb}-{tt}"))
             } else {
                 None
             }
@@ -133,8 +134,7 @@ pub async fn call_tool(
             && target != *scope
         {
             return tools::tool_error(format!(
-                "SCOPE_VIOLATION: Agent scoped to {} cannot modify {}.",
-                scope, target
+                "SCOPE_VIOLATION: Agent scoped to {scope} cannot modify {target}."
             ));
         }
     }

@@ -25,18 +25,22 @@ impl From<SpawnConfig<'_>> for OwnedSpawnConfig {
         Self {
             project_root: config.project_root.to_path_buf(),
             workspace_path: config.workspace_path.to_path_buf(),
-            task_id: config.task_id.map(|s| s.to_string()),
-            global_id: config.global_id.map(|s| s.to_string()),
-            specification_id: config.specification_id.map(|s| s.to_string()),
-            blueprint_id: config.blueprint_id.map(|s| s.to_string()),
+            task_id: config.task_id.map(std::string::ToString::to_string),
+            global_id: config.global_id.map(std::string::ToString::to_string),
+            specification_id: config
+                .specification_id
+                .map(std::string::ToString::to_string),
+            blueprint_id: config.blueprint_id.map(std::string::ToString::to_string),
             persona_name: config.persona_name.to_string(),
             is_interactive: config.is_interactive,
-            extra_instruction: config.extra_instruction.map(|s| s.to_string()),
+            extra_instruction: config
+                .extra_instruction
+                .map(std::string::ToString::to_string),
             timeout_minutes: config.timeout_minutes,
             pulse_timeout_seconds: config.pulse_timeout_seconds,
             silence_timeout_seconds: config.silence_timeout_seconds,
-            model: config.model.map(|s| s.to_string()),
-            effort: config.effort.map(|s| s.to_string()),
+            model: config.model.map(std::string::ToString::to_string),
+            effort: config.effort.map(std::string::ToString::to_string),
         }
     }
 }
@@ -138,7 +142,7 @@ impl AgentExecutor for MockExecutor {
                     .join("blueprints")
                     .join(bp_id)
                     .join("tasks")
-                    .join(format!("{}.md", task_id))
+                    .join(format!("{task_id}.md"))
                     .exists()
             } else {
                 true
@@ -160,8 +164,7 @@ impl AgentExecutor for MockExecutor {
                 };
 
                 let pulse_json = format!(
-                    "{{\"schema_version\":1,\"context\":{{\"status\":\"{}\",\"phase\":\"{}\",\"failure_count\":0,\"rework_count\":0}}}}",
-                    status, phase
+                    "{{\"schema_version\":1,\"context\":{{\"status\":\"{status}\",\"phase\":\"{phase}\",\"failure_count\":0,\"rework_count\":0}}}}"
                 );
                 let _ = std::fs::write(&pulse_file, pulse_json);
             }

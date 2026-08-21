@@ -59,36 +59,31 @@ pub fn apply_nested_patch(
         if i == parts.len() - 1 {
             // Last component: must be an object where we can insert/replace
             let obj = current.as_object_mut().ok_or_else(|| {
-                anyhow::anyhow!("field_not_found: parent of {} is not an object", path)
+                anyhow::anyhow!("field_not_found: parent of {path} is not an object")
             })?;
 
             // We allow inserting new fields if they don't exist,
             // because they will be validated against the schema anyway.
             obj.insert(part.to_string(), value);
             return Ok(());
-        } else {
-            // Intermediate component: must be an object, create if missing
-            if current.get(*part).is_none() {
-                current
-                    .as_object_mut()
-                    .ok_or_else(|| {
-                        anyhow::anyhow!(
-                            "field_not_found: intermediate component {} of {} is not an object",
-                            part,
-                            path
-                        )
-                    })?
-                    .insert(part.to_string(), serde_json::json!({}));
-            }
-
-            current = current.get_mut(*part).ok_or_else(|| {
-                anyhow::anyhow!(
-                    "field_not_found: intermediate component {} of {} not found after creation",
-                    part,
-                    path
-                )
-            })?;
         }
+        // Intermediate component: must be an object, create if missing
+        if current.get(*part).is_none() {
+            current
+                .as_object_mut()
+                .ok_or_else(|| {
+                    anyhow::anyhow!(
+                        "field_not_found: intermediate component {part} of {path} is not an object"
+                    )
+                })?
+                .insert(part.to_string(), serde_json::json!({}));
+        }
+
+        current = current.get_mut(*part).ok_or_else(|| {
+            anyhow::anyhow!(
+                "field_not_found: intermediate component {part} of {path} not found after creation"
+            )
+        })?;
     }
     Ok(())
 }

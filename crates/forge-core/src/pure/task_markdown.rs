@@ -26,14 +26,13 @@ impl Task {
                                 match k.as_str() {
                                     "id" => task.id = v.as_str().unwrap_or("").to_string(),
                                     "blueprint" => {
-                                        task.blueprint = v.as_str().unwrap_or("").to_string()
+                                        task.blueprint = v.as_str().unwrap_or("").to_string();
                                     }
                                     "specification" => {
-                                        task.specification = v.as_str().unwrap_or("").to_string()
+                                        task.specification = v.as_str().unwrap_or("").to_string();
                                     }
                                     "schema_version" => {
-                                        task.schema_version =
-                                            v.as_u64().map(|x| x as u32).unwrap_or(0)
+                                        task.schema_version = v.as_u64().map_or(0, |x| x as u32);
                                     }
                                     "depends_on" => {
                                         task.depends_on = v
@@ -41,7 +40,8 @@ impl Task {
                                             .map(|a| {
                                                 a.iter()
                                                     .filter_map(|x| {
-                                                        x.as_str().map(|s| s.to_string())
+                                                        x.as_str()
+                                                            .map(std::string::ToString::to_string)
                                                     })
                                                     .collect()
                                             })
@@ -53,7 +53,8 @@ impl Task {
                                             .map(|a| {
                                                 a.iter()
                                                     .filter_map(|x| {
-                                                        x.as_str().map(|s| s.to_string())
+                                                        x.as_str()
+                                                            .map(std::string::ToString::to_string)
                                                     })
                                                     .collect()
                                             })
@@ -99,6 +100,7 @@ impl Task {
         Ok(task)
     }
 
+    #[must_use]
     pub fn to_markdown(&self) -> String {
         let mut md = format!("# {}: {}\n", self.id, self.title);
 
@@ -144,12 +146,12 @@ impl Task {
 
         md.push_str("\n## 1. EARS REQUIREMENTS\n");
         for req in &self.ears_requirements {
-            md.push_str(&format!("- {}\n", req));
+            md.push_str(&format!("- {req}\n"));
         }
 
         md.push_str("\n## 2. BDD SCENARIOS\n");
         for scenario in &self.bdd_scenarios {
-            md.push_str(&format!("- {}\n", scenario));
+            md.push_str(&format!("- {scenario}\n"));
         }
 
         md

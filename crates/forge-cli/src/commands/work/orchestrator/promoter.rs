@@ -82,10 +82,7 @@ impl Promoter {
         processing: &mut HashSet<String>,
     ) -> Result<()> {
         if processing.contains(id) {
-            return Err(anyhow!(
-                "Circular dependency detected involving task: {}",
-                id
-            ));
+            return Err(anyhow!("Circular dependency detected involving task: {id}"));
         }
         if visited.contains(id) {
             return Ok(());

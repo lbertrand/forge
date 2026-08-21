@@ -5,7 +5,7 @@ use tempfile::tempdir;
 impl Arbitrary for Lease {
     type Parameters = ();
     type Strategy = BoxedStrategy<Self>;
-    fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
+    fn arbitrary_with((): Self::Parameters) -> Self::Strategy {
         (
             "[a-zA-Z0-9_-]*",    // agent
             0..=i64::MAX as u64, // expires_at_secs
@@ -22,7 +22,7 @@ impl Arbitrary for Lease {
 impl Arbitrary for ErrorContext {
     type Parameters = ();
     type Strategy = BoxedStrategy<Self>;
-    fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
+    fn arbitrary_with((): Self::Parameters) -> Self::Strategy {
         (
             "[a-zA-Z0-9 _.,?!#()+-]*", // message
             any::<u32>(),              // retry_count
@@ -43,7 +43,7 @@ impl Arbitrary for ErrorContext {
 impl Arbitrary for PulseContext {
     type Parameters = ();
     type Strategy = BoxedStrategy<Self>;
-    fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
+    fn arbitrary_with((): Self::Parameters) -> Self::Strategy {
         (
             any::<TaskStatus>(),
             any::<PulsePhase>(),
@@ -67,7 +67,7 @@ impl Arbitrary for PulseContext {
 impl Arbitrary for TaskPulse {
     type Parameters = ();
     type Strategy = BoxedStrategy<Self>;
-    fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
+    fn arbitrary_with((): Self::Parameters) -> Self::Strategy {
         (
             prop::option::of(any::<Lease>()),
             prop::option::of(any::<PulseContext>()),
@@ -104,7 +104,7 @@ proptest! {
         let mut pulse = pulse;
         pulse.schema_version = crate::pure::migration::CURRENT_SCHEMA_VERSION;
 
-        let unique_extra_key = format!("extra_{}", extra_key);
+        let unique_extra_key = format!("extra_{extra_key}");
         let val = serde_json::Value::String(extra_value.clone());
 
         let mut pulse_json = serde_json::to_value(&pulse).unwrap();

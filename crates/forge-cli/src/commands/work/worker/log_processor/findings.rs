@@ -21,7 +21,7 @@ pub fn json_finding_filter(context: &mut LogContext, cleaned_line: &str) -> bool
                 t,
                 verdict
             );
-            println!("{}\n", details);
+            println!("{details}\n");
         }
         return true; // Always suppress raw JSON finding from generic console output
     }

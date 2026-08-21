@@ -7,15 +7,13 @@ use tempfile::tempdir;
 fn assert_rule_precedence(profile: &str, first: &str, second: &str) {
     let idx1 = profile
         .find(first)
-        .unwrap_or_else(|| panic!("Could not find first rule: {}", first));
+        .unwrap_or_else(|| panic!("Could not find first rule: {first}"));
     let idx2 = profile
         .find(second)
-        .unwrap_or_else(|| panic!("Could not find second rule: {}", second));
+        .unwrap_or_else(|| panic!("Could not find second rule: {second}"));
     assert!(
         idx1 < idx2,
-        "Rule precedence violation: '{}' MUST come before '{}' for last-match-wins.",
-        first,
-        second
+        "Rule precedence violation: '{first}' MUST come before '{second}' for last-match-wins."
     );
 }
 
@@ -126,14 +124,11 @@ fi
         assert!(res.is_ok());
         assert!(
             !res.unwrap().success(),
-            "The script should have failed its write attempt. Stdout: {}. Stderr: {}",
-            stdout_buf,
-            stderr_buf
+            "The script should have failed its write attempt. Stdout: {stdout_buf}. Stderr: {stderr_buf}"
         );
         assert!(
             stdout_buf.contains("SUCCESS"),
-            "Expected success message in stdout: {}",
-            stdout_buf
+            "Expected success message in stdout: {stdout_buf}"
         );
     }
 }
@@ -195,13 +190,11 @@ fi
         assert!(res.is_ok());
         assert!(
             !res.unwrap().success(),
-            "The script should have failed its network attempt. Stdout: {}",
-            stdout_buf
+            "The script should have failed its network attempt. Stdout: {stdout_buf}"
         );
         assert!(
             stdout_buf.contains("SUCCESS"),
-            "Expected success message in stdout: {}",
-            stdout_buf
+            "Expected success message in stdout: {stdout_buf}"
         );
     }
 }
@@ -264,13 +257,11 @@ fi
         assert!(res.is_ok());
         assert!(
             !res.unwrap().success(),
-            "The script should have failed its write attempt to /tmp. Stdout: {}",
-            stdout_buf
+            "The script should have failed its write attempt to /tmp. Stdout: {stdout_buf}"
         );
         assert!(
             stdout_buf.contains("SUCCESS"),
-            "Expected success message in stdout: {}",
-            stdout_buf
+            "Expected success message in stdout: {stdout_buf}"
         );
     }
 }
@@ -333,9 +324,7 @@ exit 0
     } else {
         assert!(
             res.is_ok() && res.as_ref().unwrap().success(),
-            "Main script failed: {:?}. Stderr: {}",
-            res,
-            stderr_buf
+            "Main script failed: {res:?}. Stderr: {stderr_buf}"
         );
 
         tokio::time::sleep(tokio::time::Duration::from_millis(50)).await;
@@ -409,13 +398,11 @@ fi
 
     assert!(
         res.is_ok() && res.unwrap().success(),
-        "Process failed. Stdout: {}",
-        stdout_buf
+        "Process failed. Stdout: {stdout_buf}"
     );
     assert!(
         stdout_buf.contains("SUCCESS"),
-        "Expected success message: {}",
-        stdout_buf
+        "Expected success message: {stdout_buf}"
     );
 }
 
@@ -487,13 +474,11 @@ fi
         assert!(res.is_ok());
         assert!(
             !res.unwrap().success(),
-            "The script should have failed its write attempt to /usr/bin. Stdout: {}",
-            stdout_buf
+            "The script should have failed its write attempt to /usr/bin. Stdout: {stdout_buf}"
         );
         assert!(
             stdout_buf.contains("SUCCESS"),
-            "Expected success message in stdout: {}",
-            stdout_buf
+            "Expected success message in stdout: {stdout_buf}"
         );
     }
 }
@@ -570,13 +555,11 @@ fi
         assert!(res.is_ok());
         assert!(
             !res.unwrap().success(),
-            "The script should have failed its secret read attempt. Stdout: {}",
-            stdout_buf
+            "The script should have failed its secret read attempt. Stdout: {stdout_buf}"
         );
         assert!(
             stdout_buf.contains("SUCCESS"),
-            "Expected success message in stdout: {}",
-            stdout_buf
+            "Expected success message in stdout: {stdout_buf}"
         );
     }
 }
@@ -648,14 +631,11 @@ fi
     } else {
         assert!(
             res.is_ok() && res.unwrap().success(),
-            "Process failed. Stdout: {}. Stderr: {}",
-            stdout_buf,
-            stderr_buf
+            "Process failed. Stdout: {stdout_buf}. Stderr: {stderr_buf}"
         );
         assert!(
             stdout_buf.contains("SUCCESS"),
-            "Expected success message: {}",
-            stdout_buf
+            "Expected success message: {stdout_buf}"
         );
     }
 }
@@ -721,15 +701,11 @@ fi
         // DNS might fail if no internet, so we don't assert strictly unless we know we have it.
         // But on the CI/Forge environment, it should work.
         if !res.as_ref().unwrap().success() {
-            println!(
-                "WARNING: DNS resolution test failed. Stdout: {}",
-                stdout_buf
-            );
+            println!("WARNING: DNS resolution test failed. Stdout: {stdout_buf}");
         } else {
             assert!(
                 stdout_buf.contains("SUCCESS"),
-                "Expected success message: {}",
-                stdout_buf
+                "Expected success message: {stdout_buf}"
             );
         }
     }
@@ -804,13 +780,11 @@ fi
         assert!(res.is_ok());
         assert!(
             !res.unwrap().success(),
-            "The script should have failed its AWS secret read attempt. Stdout: {}",
-            stdout_buf
+            "The script should have failed its AWS secret read attempt. Stdout: {stdout_buf}"
         );
         assert!(
             stdout_buf.contains("SUCCESS"),
-            "Expected success message in stdout: {}",
-            stdout_buf
+            "Expected success message in stdout: {stdout_buf}"
         );
     }
 }
@@ -873,13 +847,11 @@ fi
         assert!(res.is_ok());
         assert!(
             !res.unwrap().success(),
-            "The script should have failed its write attempt to /System. Stdout: {}",
-            stdout_buf
+            "The script should have failed its write attempt to /System. Stdout: {stdout_buf}"
         );
         assert!(
             stdout_buf.contains("SUCCESS"),
-            "Expected success message in stdout: {}",
-            stdout_buf
+            "Expected success message in stdout: {stdout_buf}"
         );
     }
 }
@@ -947,14 +919,11 @@ fi
     } else {
         assert!(
             res.is_ok() && res.unwrap().success(),
-            "Process failed. Stdout: {}. Stderr: {}",
-            stdout_buf,
-            stderr_buf
+            "Process failed. Stdout: {stdout_buf}. Stderr: {stderr_buf}"
         );
         assert!(
             stdout_buf.contains("SUCCESS"),
-            "Expected success message: {}",
-            stdout_buf
+            "Expected success message: {stdout_buf}"
         );
     }
 }
@@ -1026,13 +995,11 @@ fi
         assert!(res.is_ok());
         assert!(
             !res.unwrap().success(),
-            "The script should have failed its write attempt to registry. Stdout: {}",
-            stdout_buf
+            "The script should have failed its write attempt to registry. Stdout: {stdout_buf}"
         );
         assert!(
             stdout_buf.contains("SUCCESS"),
-            "Expected success message in stdout: {}",
-            stdout_buf
+            "Expected success message in stdout: {stdout_buf}"
         );
     }
 }
@@ -1112,13 +1079,11 @@ fi
         assert!(res.is_ok());
         assert!(
             res.as_ref().unwrap().success(),
-            "The script should have succeeded in writing to workspace. Stdout: {}",
-            stdout_buf
+            "The script should have succeeded in writing to workspace. Stdout: {stdout_buf}"
         );
         assert!(
             stdout_buf.contains("SUCCESS"),
-            "Expected success message in stdout: {}",
-            stdout_buf
+            "Expected success message in stdout: {stdout_buf}"
         );
     }
 }

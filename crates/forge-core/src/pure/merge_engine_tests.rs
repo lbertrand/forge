@@ -260,13 +260,13 @@ mod when_formatting_merge_errors {
             local: Box::new(json!(1)),
             remote: Box::new(json!(2)),
         };
-        let s = format!("{}", err);
+        let s = format!("{err}");
         assert!(s.contains("Conflict at /a"));
         assert!(s.contains("local=1"));
         assert!(s.contains("remote=2"));
 
         let err2 = MergeError::PatchError("failed".to_string());
-        assert_eq!(format!("{}", err2), "Patch error: failed");
+        assert_eq!(format!("{err2}"), "Patch error: failed");
     }
 
     #[test]
@@ -274,7 +274,7 @@ mod when_formatting_merge_errors {
         let err = MergeError::PatchError("fail".to_string());
         let err2 = MergeError::PatchError("fail".to_string());
         assert_eq!(err, err2);
-        let _ = format!("{:?}", err);
+        let _ = format!("{err:?}");
 
         let conflict = MergeError::MergeConflict {
             path: "/a".to_string(),
@@ -287,7 +287,7 @@ mod when_formatting_merge_errors {
             remote: Box::new(json!(2)),
         };
         assert_eq!(conflict, conflict2);
-        let _ = format!("{:?}", conflict);
+        let _ = format!("{conflict:?}");
         assert_ne!(err, conflict);
     }
 

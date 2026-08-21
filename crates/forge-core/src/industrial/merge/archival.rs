@@ -11,7 +11,7 @@ pub fn perform_archival_sweep(
     global_id: &str,
 ) -> Result<Option<PathBuf>> {
     if !global_id.contains('-') || global_id.split('-').count() < 3 {
-        anyhow::bail!("Invalid Global ID for archival: {}", global_id);
+        anyhow::bail!("Invalid Global ID for archival: {global_id}");
     }
     let archive_base = cwd.join("forge/archives").join(global_id);
     let task_runtime_dir = cwd.join("forge/_runtime/tasks").join(global_id);

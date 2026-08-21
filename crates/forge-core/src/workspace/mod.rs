@@ -6,7 +6,6 @@ pub mod sanitization;
 pub mod tests;
 
 use anyhow::{Result, anyhow};
-use once_cell::sync::Lazy;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
@@ -14,7 +13,7 @@ use self::discovery::PathDiscovery;
 use self::git::GitManager;
 use self::sanitization::Sanitizer;
 
-static GIT_LOCK: Lazy<Mutex<()>> = Lazy::new(|| Mutex::new(()));
+static GIT_LOCK: std::sync::LazyLock<Mutex<()>> = std::sync::LazyLock::new(|| Mutex::new(()));
 
 pub struct WorkspaceManager {
     repo_path: PathBuf,
@@ -46,7 +45,7 @@ impl WorkspaceManager {
         }
 
         // Branch name follows protocol Task ID
-        let branch_name = format!("task/{}", task_id);
+        let branch_name = format!("task/{task_id}");
 
         self.add_worktree(&branch_name, &workspace_path)?;
 
@@ -63,7 +62,7 @@ impl WorkspaceManager {
 
         let branch = self.git.get_worktree_branch(&full_path)?;
         if !self.git.is_branch_merged(&branch, main_branch)? {
-            anyhow::bail!("Branch {} is not merged into {}", branch, main_branch);
+            anyhow::bail!("Branch {branch} is not merged into {main_branch}");
         }
 
         if !Sanitizer::is_path_sanitary(&full_path)? {

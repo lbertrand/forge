@@ -137,11 +137,10 @@ mod when_using_real_executor {
         let blueprint_id = "B001";
 
         let registry_task_dir = isolated_project_path.join(format!(
-            "forge/registry/specifications/{}/blueprints/{}/tasks",
-            specification_id, blueprint_id
+            "forge/registry/specifications/{specification_id}/blueprints/{blueprint_id}/tasks"
         ));
         std::fs::create_dir_all(&registry_task_dir).unwrap();
-        let registry_task_path = registry_task_dir.join(format!("{}.md", task_id));
+        let registry_task_path = registry_task_dir.join(format!("{task_id}.md"));
 
         let task = forge_core::registry::Task {
             id: task_id.to_string(),

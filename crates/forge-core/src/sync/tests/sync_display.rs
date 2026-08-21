@@ -200,7 +200,7 @@ mod tests {
             ];
 
             for inc in &variants {
-                let s = format!("{}", inc);
+                let s = format!("{inc}");
                 assert!(!s.is_empty());
             }
         }
@@ -212,7 +212,7 @@ mod tests {
                 ears_warnings: vec!["EARS warning".to_string()],
             };
 
-            let s = format!("{}", report);
+            let s = format!("{report}");
             assert!(s.contains("Initiating Facility Synchronization Audit..."));
             assert!(s.contains("⚠ MISSING_FILE"));
             assert!(s.contains("EARS Syntax Compliance Report:"));
@@ -222,7 +222,7 @@ mod tests {
         #[test]
         fn should_format_empty_report_when_audit_passes() {
             let empty_report = SyncReport::default();
-            let s_empty = format!("{}", empty_report);
+            let s_empty = format!("{empty_report}");
             assert!(s_empty.contains("✔ Registry consistency audit PASSED."));
         }
     }

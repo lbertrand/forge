@@ -70,11 +70,8 @@ pub async fn call_tool(
                 return tool_error("Missing required parameter: path");
             };
             match manager.add_worktree(branch, path) {
-                Ok(_) => tool_result(format!(
-                    "Worktree added for branch {} at path {}",
-                    branch, path
-                )),
-                Err(e) => tool_error(format!("Error adding worktree: {}", e)),
+                Ok(()) => tool_result(format!("Worktree added for branch {branch} at path {path}")),
+                Err(e) => tool_error(format!("Error adding worktree: {e}")),
             }
         }
         "remove_worktree" => {
@@ -82,8 +79,8 @@ pub async fn call_tool(
                 return tool_error("Missing required parameter: path");
             };
             match manager.remove_worktree(path) {
-                Ok(_) => tool_result(format!("Worktree at path {} removed", path)),
-                Err(e) => tool_error(format!("Error removing worktree: {}", e)),
+                Ok(()) => tool_result(format!("Worktree at path {path} removed")),
+                Err(e) => tool_error(format!("Error removing worktree: {e}")),
             }
         }
         "prune_worktree" => {
@@ -94,14 +91,14 @@ pub async fn call_tool(
                 return tool_error("Missing required parameter: mainBranch");
             };
             match manager.prune_worktree_safe(path, main_branch) {
-                Ok(_) => tool_result(format!("Worktree at path {} pruned safely", path)),
-                Err(e) => tool_error(format!("Error pruning worktree: {}", e)),
+                Ok(()) => tool_result(format!("Worktree at path {path} pruned safely")),
+                Err(e) => tool_error(format!("Error pruning worktree: {e}")),
             }
         }
         "sanitize" => match manager.sanitize() {
-            Ok(_) => tool_result("Workspace sanitized"),
-            Err(e) => tool_error(format!("Error sanitizing workspace: {}", e)),
+            Ok(()) => tool_result("Workspace sanitized"),
+            Err(e) => tool_error(format!("Error sanitizing workspace: {e}")),
         },
-        _ => tool_error(format!("Unknown workspace tool: {}", name)),
+        _ => tool_error(format!("Unknown workspace tool: {name}")),
     }
 }

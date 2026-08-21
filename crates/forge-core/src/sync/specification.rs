@@ -8,8 +8,7 @@ impl SyncTool {
         report: &mut ValidationReport,
     ) -> Option<Inconsistency> {
         let full_path = self.project_root.join(format!(
-            "forge/registry/specifications/{}/specification.md",
-            specification_id
+            "forge/registry/specifications/{specification_id}/specification.md"
         ));
         if !full_path.exists() {
             return Some(Inconsistency::MissingSpecification {

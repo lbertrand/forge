@@ -17,14 +17,13 @@ pub fn read_task_definition(
         .join("blueprints")
         .join(bp_id)
         .join("tasks")
-        .join(format!("{}.md", task_id));
+        .join(format!("{task_id}.md"));
 
     if !path.exists() {
-        return Err(anyhow::anyhow!("Task definition not found at {:?}", path));
+        return Err(anyhow::anyhow!("Task definition not found at {path:?}"));
     }
 
-    std::fs::read_to_string(path)
-        .map_err(|e| anyhow::anyhow!("Error reading task definition: {}", e))
+    std::fs::read_to_string(path).map_err(|e| anyhow::anyhow!("Error reading task definition: {e}"))
 }
 
 pub fn write_task_definition(
@@ -42,10 +41,9 @@ pub fn write_task_definition(
         .join("tasks");
 
     std::fs::create_dir_all(&task_dir)?;
-    let path = task_dir.join(format!("{}.md", task_id));
+    let path = task_dir.join(format!("{task_id}.md"));
 
-    std::fs::write(path, content)
-        .map_err(|e| anyhow::anyhow!("Error writing task definition: {}", e))
+    std::fs::write(path, content).map_err(|e| anyhow::anyhow!("Error writing task definition: {e}"))
 }
 
 pub fn read_task(path: &Path) -> Result<Task> {
@@ -64,8 +62,7 @@ pub fn read_task_ext(
         Ok(t) if !t.id.is_empty() || !t.title.is_empty() => t,
         _ => {
             return Err(anyhow::anyhow!(
-                "Invalid task format at {:?}: Missing ID and Title",
-                path
+                "Invalid task format at {path:?}: Missing ID and Title"
             ));
         }
     };
@@ -162,9 +159,9 @@ pub fn write_task(path: &Path, task: &Task, global_id: Option<&str>) -> Result<(
 
     if let Some(parent) = path.parent() {
         for dep_id in &task.depends_on {
-            let dep_path_md = parent.join(format!("{}.md", dep_id));
+            let dep_path_md = parent.join(format!("{dep_id}.md"));
             if !dep_path_md.exists() {
-                return Err(anyhow::anyhow!("DANGLING_REFERENCE: {}", dep_id));
+                return Err(anyhow::anyhow!("DANGLING_REFERENCE: {dep_id}"));
             }
         }
     }

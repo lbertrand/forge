@@ -83,7 +83,7 @@ pub fn display_spec_detail_with_writer<W: std::io::Write>(
                 let phase_suffix = if task.computed_phase != PulsePhase::Idle {
                     format!(" ({})", task.computed_phase)
                 } else {
-                    "".to_string()
+                    String::new()
                 };
 
                 writeln!(

@@ -58,15 +58,14 @@ pub(crate) fn cleanup_deprecated_tasks<W: Write>(
 
                     // Best-effort: remove_worktree already deletes the branch it
                     // found checked out, so this only matters for a detached HEAD.
-                    let branch_name = format!("task/{}", global_id);
+                    let branch_name = format!("task/{global_id}");
                     let _ = ws_manager.delete_branch(&branch_name);
                 }
 
                 if let Some(archive_base) = archived_path {
                     let ws_manager = WorkspaceManager::new(root);
                     let commit_msg = format!(
-                        "chore({}): archive task logs and pulse state (deprecated)",
-                        global_id
+                        "chore({global_id}): archive task logs and pulse state (deprecated)"
                     );
                     let _ = ws_manager.commit_file(&archive_base, &commit_msg);
                 }

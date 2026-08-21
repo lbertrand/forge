@@ -231,8 +231,7 @@ pub async fn process_review_task_inner<R: std::io::Read>(
             && pulse
                 .context
                 .as_ref()
-                .map(|c| c.phase == PulsePhase::Review)
-                .unwrap_or(false)
+                .is_some_and(|c| c.phase == PulsePhase::Review)
         {
             if let Err(e) = registry::transition_task(
                 paths.task_path,

@@ -18,7 +18,7 @@ pub async fn call_tool(
         "read_findings" => handle_read_findings(arguments, project_root),
         "append_finding" => handle_append_finding(arguments, project_root, role),
         "append_audit" => handle_append_audit(arguments, project_root, role),
-        _ => crate::tools::tool_error(format!("Unknown system tool: {}", name)),
+        _ => crate::tools::tool_error(format!("Unknown system tool: {name}")),
     }
 }
 
@@ -26,7 +26,7 @@ fn handle_sync_facility(project_root: &std::path::Path) -> serde_json::Value {
     let sync_tool = forge_core::sync::SyncTool::new(project_root);
     match sync_tool.sync() {
         Ok(report) => crate::tools::tool_result(report.to_string()),
-        Err(e) => crate::tools::tool_error(format!("Synchronization failure: {}", e)),
+        Err(e) => crate::tools::tool_error(format!("Synchronization failure: {e}")),
     }
 }
 
@@ -39,7 +39,7 @@ fn handle_read_pulse(
     };
     match forge_core::registry::TaskPulse::read(project_root, gid) {
         Ok(p) => crate::tools::tool_result(p),
-        Err(e) => crate::tools::tool_error(format!("Failed to read pulse state: {}", e)),
+        Err(e) => crate::tools::tool_error(format!("Failed to read pulse state: {e}")),
     }
 }
 
@@ -54,8 +54,8 @@ fn handle_patch_pulse(
     let patch = arguments["patch"].clone();
 
     match forge_core::registry::TaskPulse::write_patch(project_root, gid, patch, role) {
-        Ok(_) => crate::tools::tool_result("Pulse state patched successfully"),
-        Err(e) => crate::tools::tool_error(format!("Failed to patch pulse state: {}", e)),
+        Ok(()) => crate::tools::tool_result("Pulse state patched successfully"),
+        Err(e) => crate::tools::tool_error(format!("Failed to patch pulse state: {e}")),
     }
 }
 
@@ -71,12 +71,12 @@ fn handle_transition_pulse_phase(
     let from_phase: forge_core::registry::PulsePhase =
         match forge_core::registry::PulsePhase::deserialize(&arguments["from_phase"]) {
             Ok(p) => p,
-            Err(e) => return crate::tools::tool_error(format!("Invalid from_phase: {}", e)),
+            Err(e) => return crate::tools::tool_error(format!("Invalid from_phase: {e}")),
         };
     let to_phase: forge_core::registry::PulsePhase =
         match forge_core::registry::PulsePhase::deserialize(&arguments["to_phase"]) {
             Ok(p) => p,
-            Err(e) => return crate::tools::tool_error(format!("Invalid to_phase: {}", e)),
+            Err(e) => return crate::tools::tool_error(format!("Invalid to_phase: {e}")),
         };
 
     match forge_core::registry::TaskPulse::transition_phase(
@@ -86,8 +86,8 @@ fn handle_transition_pulse_phase(
         to_phase,
         role,
     ) {
-        Ok(_) => crate::tools::tool_result(format!("Phase transitioned to {}", to_phase)),
-        Err(e) => crate::tools::tool_error(format!("Phase transition failure: {}", e)),
+        Ok(()) => crate::tools::tool_result(format!("Phase transitioned to {to_phase}")),
+        Err(e) => crate::tools::tool_error(format!("Phase transition failure: {e}")),
     }
 }
 
@@ -100,7 +100,7 @@ fn handle_read_crisis(
     };
     match forge_core::registry::read_crisis(project_root, gid) {
         Ok(c) => crate::tools::tool_result(c),
-        Err(e) => crate::tools::tool_error(format!("Failed to read crisis report: {}", e)),
+        Err(e) => crate::tools::tool_error(format!("Failed to read crisis report: {e}")),
     }
 }
 
@@ -114,8 +114,8 @@ fn handle_patch_crisis(
     let patch = arguments["patch"].clone();
 
     match forge_core::registry::patch_crisis(project_root, gid, patch) {
-        Ok(_) => crate::tools::tool_result("Crisis report patched successfully"),
-        Err(e) => crate::tools::tool_error(format!("Failed to patch crisis report: {}", e)),
+        Ok(()) => crate::tools::tool_result("Crisis report patched successfully"),
+        Err(e) => crate::tools::tool_error(format!("Failed to patch crisis report: {e}")),
     }
 }
 
@@ -151,7 +151,7 @@ fn handle_read_audit_log(
     let engine = forge_core::pure::migration::get_migration_engine();
     let content = match std::fs::read_to_string(log_path) {
         Ok(c) => c,
-        Err(e) => return crate::tools::tool_error(format!("Failed to read audit log: {}", e)),
+        Err(e) => return crate::tools::tool_error(format!("Failed to read audit log: {e}")),
     };
 
     let mut entries = Vec::new();
@@ -161,19 +161,16 @@ fn handle_read_audit_log(
         }
         let value: serde_json::Value = match serde_json::from_str(line) {
             Ok(v) => v,
-            Err(e) => return crate::tools::tool_error(format!("JSON parse error: {}", e)),
+            Err(e) => return crate::tools::tool_error(format!("JSON parse error: {e}")),
         };
         let migrated = match engine.migrate(value) {
             Ok(v) => v,
-            Err(e) => return crate::tools::tool_error(format!("Migration failure: {}", e)),
+            Err(e) => return crate::tools::tool_error(format!("Migration failure: {e}")),
         };
         let entry: forge_core::pure::audit::AuditEntry = match serde_json::from_value(migrated) {
             Ok(e) => e,
             Err(e) => {
-                return crate::tools::tool_error(format!(
-                    "AuditEntry deserialization error: {}",
-                    e
-                ));
+                return crate::tools::tool_error(format!("AuditEntry deserialization error: {e}"));
             }
         };
 
@@ -182,8 +179,7 @@ fn handle_read_audit_log(
                 Ok(v) => entries.push(v),
                 Err(e) => {
                     return crate::tools::tool_error(format!(
-                        "AuditEntry serialization error: {}",
-                        e
+                        "AuditEntry serialization error: {e}"
                     ));
                 }
             }
@@ -206,7 +202,7 @@ fn handle_read_findings(
             // RE-64: Wrap in an object to satisfy schema-driven parsers.
             crate::tools::tool_result(serde_json::json!({ "findings": findings }))
         }
-        Err(e) => crate::tools::tool_error(format!("Failed to read findings: {}", e)),
+        Err(e) => crate::tools::tool_error(format!("Failed to read findings: {e}")),
     }
 }
 
@@ -230,7 +226,7 @@ fn handle_append_finding(
         "CHECKPOINT" => forge_core::registry::pulse::FindingType::Checkpoint,
         "LESSON" => forge_core::registry::pulse::FindingType::Lesson,
         "STATE_CHANGE" => forge_core::registry::pulse::FindingType::StateChange,
-        _ => return crate::tools::tool_error(format!("Invalid finding type: {}", type_str)),
+        _ => return crate::tools::tool_error(format!("Invalid finding type: {type_str}")),
     };
 
     if entry_type == forge_core::registry::pulse::FindingType::Verdict
@@ -239,13 +235,10 @@ fn handle_append_finding(
         return crate::tools::tool_error("verdict is required for type VERDICT");
     }
 
-    let agent = arguments["agent"]
-        .as_str()
-        .map(|s| s.to_string())
-        .unwrap_or_else(|| {
-            role.map(|r| r.to_string())
-                .unwrap_or_else(|| "UNKNOWN".to_string())
-        });
+    let agent = arguments["agent"].as_str().map_or_else(
+        || role.map_or_else(|| "UNKNOWN".to_string(), |r| r.to_string()),
+        std::string::ToString::to_string,
+    );
 
     let timestamp_secs = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -268,15 +261,17 @@ fn handle_append_finding(
         agent,
         entry_type,
         finding_class,
-        verdict: arguments["verdict"].as_str().map(|s| s.to_string()),
+        verdict: arguments["verdict"]
+            .as_str()
+            .map(std::string::ToString::to_string),
         details: details.to_string(),
         data: arguments["data"].as_object().map(|o| serde_json::json!(o)),
         extra: std::collections::BTreeMap::new(),
     };
 
     match forge_core::registry::TaskPulse::append_finding(project_root, gid, entry) {
-        Ok(_) => crate::tools::tool_result("Finding appended successfully"),
-        Err(e) => crate::tools::tool_error(format!("Failed to append finding: {}", e)),
+        Ok(()) => crate::tools::tool_result("Finding appended successfully"),
+        Err(e) => crate::tools::tool_error(format!("Failed to append finding: {e}")),
     }
 }
 
@@ -292,19 +287,16 @@ fn handle_append_audit(
         return crate::tools::tool_error("Missing required parameter: details");
     };
 
-    let agent = arguments["agent"]
-        .as_str()
-        .map(|s| s.to_string())
-        .unwrap_or_else(|| {
-            role.map(|r| r.to_string())
-                .unwrap_or_else(|| "UNKNOWN".to_string())
-        });
+    let agent = arguments["agent"].as_str().map_or_else(
+        || role.map_or_else(|| "UNKNOWN".to_string(), |r| r.to_string()),
+        std::string::ToString::to_string,
+    );
 
     let audit_type = arguments["type"].as_str().unwrap_or("AUDIT");
 
     let logger = forge_core::audit::AuditLog::new(project_root);
     match logger.append_custom_audit(gid, &agent, details, audit_type) {
-        Ok(_) => crate::tools::tool_result("Audit entry appended successfully"),
-        Err(e) => crate::tools::tool_error(format!("Failed to append audit entry: {}", e)),
+        Ok(()) => crate::tools::tool_result("Audit entry appended successfully"),
+        Err(e) => crate::tools::tool_error(format!("Failed to append audit entry: {e}")),
     }
 }

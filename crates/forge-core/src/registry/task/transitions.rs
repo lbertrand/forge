@@ -21,7 +21,7 @@ pub fn transition_task(
     }
 
     if !path.exists() {
-        return Err(anyhow::anyhow!("Task file not found at {:?}", path));
+        return Err(anyhow::anyhow!("Task file not found at {path:?}"));
     }
 
     let Some(gid) = global_id else {
@@ -34,17 +34,15 @@ pub fn transition_task(
     {
         let task = read_task(path)?;
         for dep_id in &task.depends_on {
-            let dep_path = path.with_file_name(format!("{}.md", dep_id));
+            let dep_path = path.with_file_name(format!("{dep_id}.md"));
 
             let mut parts = gid.split('-');
             if let (Some(spec_id), Some(bp_id)) = (parts.next(), parts.next()) {
-                let dep_gid = format!("{}-{}-{}", spec_id, bp_id, dep_id);
+                let dep_gid = format!("{spec_id}-{bp_id}-{dep_id}");
                 let dep_status = get_task_status(&dep_path, &dep_gid);
                 if dep_status != TaskStatus::Completed && dep_status != TaskStatus::Deprecated {
                     return Err(anyhow::anyhow!(
-                        "INVALID_TRANSITION: Dependency {} is not COMPLETED (current: {})",
-                        dep_id,
-                        dep_status
+                        "INVALID_TRANSITION: Dependency {dep_id} is not COMPLETED (current: {dep_status})"
                     ));
                 }
             }
@@ -53,8 +51,7 @@ pub fn transition_task(
 
     let Some(forge_root) = WorkspaceManager::find_forge_root_from(path) else {
         return Err(anyhow::anyhow!(
-            "Could not find forge root for path {:?}",
-            path
+            "Could not find forge root for path {path:?}"
         ));
     };
 
@@ -67,8 +64,7 @@ pub fn transition_task(
             use crate::workspace::sanitization::Sanitizer;
             if !Sanitizer::is_path_sanitary(&workspace_path)? {
                 return Err(anyhow::anyhow!(
-                    "HYGIENE_VIOLATION: Cannot transition task {} to PROPOSED. Worktree has uncommitted changes.",
-                    gid
+                    "HYGIENE_VIOLATION: Cannot transition task {gid} to PROPOSED. Worktree has uncommitted changes."
                 ));
             }
         }
@@ -101,9 +97,7 @@ pub fn transition_task(
             ctx.status = Some(current_status);
             p.context = Some(ctx);
             return Err(anyhow::anyhow!(
-                "STATUS_MISMATCH: Current status is {}, but expected {}",
-                current_status,
-                from_status
+                "STATUS_MISMATCH: Current status is {current_status}, but expected {from_status}"
             ));
         }
 
@@ -112,10 +106,7 @@ pub fn transition_task(
             use crate::pure::task_machine::PulseMachine;
             if !PulseMachine::is_phase_transition_legal(original_phase, target_phase, role) {
                 return Err(anyhow::anyhow!(
-                    "INVALID_PHASE_TRANSITION: {} -> {} by {:?}",
-                    original_phase,
-                    target_phase,
-                    role
+                    "INVALID_PHASE_TRANSITION: {original_phase} -> {target_phase} by {role:?}"
                 ));
             }
             ctx.phase = target_phase;
@@ -132,14 +123,12 @@ pub fn transition_task(
                 )
             {
                 return Err(anyhow::anyhow!(
-                    "PHASE_VIOLATION: Transition to REVIEW requires pulse phase REVIEW_PENDING or REVIEW (current: {})",
-                    original_phase
+                    "PHASE_VIOLATION: Transition to REVIEW requires pulse phase REVIEW_PENDING or REVIEW (current: {original_phase})"
                 ));
             }
             if to_status == TaskStatus::Proposed && original_phase != PulsePhase::Review {
                 return Err(anyhow::anyhow!(
-                    "PHASE_VIOLATION: Transition to PROPOSED requires pulse phase REVIEW (current: {})",
-                    original_phase
+                    "PHASE_VIOLATION: Transition to PROPOSED requires pulse phase REVIEW (current: {original_phase})"
                 ));
             }
         }
@@ -213,11 +202,13 @@ pub fn transition_task(
             // Commit manifest status transitions made by authorized roles (RE-64, RE-67)
             if matches!(
                 role,
-                Some(AgentRole::Governor)
-                    | Some(AgentRole::Foreman)
-                    | Some(AgentRole::Chief)
-                    | Some(AgentRole::Planner)
-                    | Some(AgentRole::Integrator)
+                Some(
+                    AgentRole::Governor
+                        | AgentRole::Foreman
+                        | AgentRole::Chief
+                        | AgentRole::Planner
+                        | AgentRole::Integrator
+                )
             ) {
                 let _ = crate::registry::manifest::commit_manifest(&manifest_path, gid, to_status);
             }
@@ -344,7 +335,7 @@ pub fn commit_task_promotion(
     global_id: Option<&str>,
 ) -> Result<()> {
     let id_for_commit = global_id.unwrap_or(task_id);
-    let message = format!("docs({}): promote to {}", id_for_commit, status);
+    let message = format!("docs({id_for_commit}): promote to {status}");
 
     if let Some(repo_root) = WorkspaceManager::find_git_root_from(path) {
         let ws = WorkspaceManager::new(&repo_root);

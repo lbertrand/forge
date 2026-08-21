@@ -58,7 +58,7 @@ pub async fn spawn_agent(
         let char_count = prompt_preview.chars().count();
         if char_count > 100 {
             let prefix: String = prompt_preview.chars().take(100).collect();
-            format!("{}...", prefix)
+            format!("{prefix}...")
         } else {
             prompt_preview.to_string()
         }
@@ -71,9 +71,9 @@ pub async fn spawn_agent(
         if (arg == prompt || arg == "-") && !prompt_replaced {
             prompt_replaced = true;
             if prompt_display.ends_with("...") {
-                display_args.push(format!("\"{}\"", prompt_display));
+                display_args.push(format!("\"{prompt_display}\""));
             } else {
-                display_args.push(format!("\"{} ...\"", prompt_display));
+                display_args.push(format!("\"{prompt_display} ...\""));
             }
         } else {
             display_args.push(arg);
@@ -99,7 +99,7 @@ pub async fn spawn_agent(
     }
 
     if let Some(f) = log_file.as_mut() {
-        let _ = writeln!(f, "--- AGENT PROMPT ---\n{}\n--------------------", prompt);
+        let _ = writeln!(f, "--- AGENT PROMPT ---\n{prompt}\n--------------------");
     }
 
     let mut agent_process = executor.start(config.clone()).await?;
@@ -135,25 +135,22 @@ pub async fn spawn_agent(
                 gid_display
             );
             return Ok(());
-        } else {
-            if let Some(f) = log_file.as_mut() {
-                let _ = writeln!(
-                    f,
-                    "[{}] pulse FAILED (Interactive session exited with status: {})",
-                    timestamp(),
-                    status
-                );
-            }
-            return Err(anyhow::anyhow!(
-                "{} interactive session exited with status: {}",
-                agent_tag,
-                status
-            ));
         }
+        if let Some(f) = log_file.as_mut() {
+            let _ = writeln!(
+                f,
+                "[{}] pulse FAILED (Interactive session exited with status: {})",
+                timestamp(),
+                status
+            );
+        }
+        return Err(anyhow::anyhow!(
+            "{agent_tag} interactive session exited with status: {status}"
+        ));
     }
 
-    let mut stdout_reader = agent_process.stdout.take().map(|s| s.lines());
-    let mut stderr_reader = agent_process.stderr.take().map(|s| s.lines());
+    let mut stdout_reader = agent_process.stdout.take().map(AsyncBufReadExt::lines);
+    let mut stderr_reader = agent_process.stderr.take().map(AsyncBufReadExt::lines);
     let mut exit_status_rx = agent_process.exit_status;
 
     let timeout_seconds = config
@@ -217,7 +214,7 @@ pub async fn spawn_agent(
                     }
                 }
             }
-            _ = tokio::time::sleep(std::cmp::min(
+            () = tokio::time::sleep(std::cmp::min(
                 Duration::from_millis(200),
                 std::cmp::min(silence_duration, timeout_duration),
             )) => {
@@ -273,7 +270,7 @@ pub async fn spawn_agent(
 
             if let Some(ref err) = critical_error {
                 // If we have a clear critical error, treat it as a failure even if exit status is 0 (RE-40)
-                return Err(anyhow::anyhow!("{}: {}", agent_tag, err));
+                return Err(anyhow::anyhow!("{agent_tag}: {err}"));
             }
 
             if status.success() {
@@ -286,7 +283,7 @@ pub async fn spawn_agent(
                 );
                 return Ok(());
             } else {
-                let mut msg = format!("{} subagent exited with status: {}", agent_tag, status);
+                let mut msg = format!("{agent_tag} subagent exited with status: {status}");
 
                 if let Some(path) = log_path_val
                     && let Ok(content) = std::fs::read_to_string(&path)
@@ -302,7 +299,7 @@ pub async fn spawn_agent(
                                 || trimmed.starts_with('E')
                                 || trimmed.starts_with('F'))
                                 && trimmed.len() > 30
-                                && trimmed.as_bytes()[1..5].iter().all(|b| b.is_ascii_digit())
+                                && trimmed.as_bytes()[1..5].iter().all(u8::is_ascii_digit)
                                 && trimmed.as_bytes()[5] == b' '
                                 && let Some(idx) = trimmed.find(']')
                             {
@@ -345,7 +342,7 @@ pub async fn spawn_agent(
                                 || lower.contains("spawned background update process")
                                 || lower.contains("userinfo"))
                         })
-                        .map(|l| l.to_string())
+                        .map(std::string::ToString::to_string)
                         .collect();
 
                     let tail_count = 30;

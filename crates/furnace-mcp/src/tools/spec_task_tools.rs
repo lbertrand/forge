@@ -10,7 +10,7 @@ pub fn handle_read_specification(
     };
     match forge_core::registry::read_specification(project_root, spec_id, scope.as_deref()) {
         Ok(content) => tool_result(content),
-        Err(e) => tool_error(format!("Error reading spec {}: {}", spec_id, e)),
+        Err(e) => tool_error(format!("Error reading spec {spec_id}: {e}")),
     }
 }
 
@@ -25,8 +25,8 @@ pub fn handle_write_specification(
         return tool_error("Missing required parameter: content");
     };
     match forge_core::registry::write_specification(project_root, spec_id, content) {
-        Ok(_) => tool_result(format!("Specification {} updated", spec_id)),
-        Err(e) => tool_error(format!("Error writing spec {}: {}", spec_id, e)),
+        Ok(()) => tool_result(format!("Specification {spec_id} updated")),
+        Err(e) => tool_error(format!("Error writing spec {spec_id}: {e}")),
     }
 }
 
@@ -48,7 +48,7 @@ pub fn handle_read_blueprint(
         .join("blueprint.md");
     match std::fs::read_to_string(&bp_path) {
         Ok(content) => tool_result(content),
-        Err(e) => tool_error(format!("Error reading blueprint {}: {}", bp_id, e)),
+        Err(e) => tool_error(format!("Error reading blueprint {bp_id}: {e}")),
     }
 }
 
@@ -66,8 +66,8 @@ pub fn handle_write_blueprint(
         return tool_error("Missing required parameter: content");
     };
     match forge_core::registry::write_blueprint(project_root, spec_id, bp_id, content) {
-        Ok(_) => tool_result(format!("Blueprint doc {} updated", bp_id)),
-        Err(e) => tool_error(format!("Error writing blueprint doc {}: {}", bp_id, e)),
+        Ok(()) => tool_result(format!("Blueprint doc {bp_id} updated")),
+        Err(e) => tool_error(format!("Error writing blueprint doc {bp_id}: {e}")),
     }
 }
 
@@ -87,7 +87,7 @@ pub fn handle_read_task_definition(
 
     match forge_core::registry::read_task_definition(project_root, spec_id, bp_id, task_id) {
         Ok(content) => tool_result(content),
-        Err(e) => tool_error(format!("Error reading task {}: {}", task_id, e)),
+        Err(e) => tool_error(format!("Error reading task {task_id}: {e}")),
     }
 }
 
@@ -115,10 +115,10 @@ pub fn handle_write_task_definition(
         task_id,
         content,
     ) {
-        Ok(_) => {
-            let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
-            tool_result(format!("Task {} updated", global_id))
+        Ok(()) => {
+            let global_id = format!("{spec_id}-{bp_id}-{task_id}");
+            tool_result(format!("Task {global_id} updated"))
         }
-        Err(e) => tool_error(format!("Error writing task {}: {}", task_id, e)),
+        Err(e) => tool_error(format!("Error writing task {task_id}: {e}")),
     }
 }

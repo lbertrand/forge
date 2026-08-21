@@ -82,8 +82,7 @@ impl SyncTool {
                                                             blueprint_id: blueprint_id.to_string(),
                                                             task_id: file_stem.to_string(),
                                                             error: format!(
-                                                                "Validation failed: {}",
-                                                                e
+                                                                "Validation failed: {e}"
                                                             ),
                                                         },
                                                     );
@@ -159,7 +158,7 @@ impl SyncTool {
                                 inconsistencies.push(Inconsistency::CorruptedBlueprint {
                                     specification_id: specification_id.to_string(),
                                     blueprint_id: blueprint_id.to_string(),
-                                    error: format!("Failed to read directory entry: {}", e),
+                                    error: format!("Failed to read directory entry: {e}"),
                                 });
                             }
                         }
@@ -169,7 +168,7 @@ impl SyncTool {
                     inconsistencies.push(Inconsistency::CorruptedBlueprint {
                         specification_id: specification_id.to_string(),
                         blueprint_id: blueprint_id.to_string(),
-                        error: format!("Failed to read tasks directory: {}", e),
+                        error: format!("Failed to read tasks directory: {e}"),
                     });
                 }
             }

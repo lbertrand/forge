@@ -64,8 +64,7 @@ mod suite {
             for (name, content) in assets::AGENTS {
                 assert!(
                     !content.contains("CORE ENGINEERING PHILOSOPHY"),
-                    "Agent persona {} contains redundant CORE ENGINEERING PHILOSOPHY block",
-                    name
+                    "Agent persona {name} contains redundant CORE ENGINEERING PHILOSOPHY block"
                 );
             }
         }

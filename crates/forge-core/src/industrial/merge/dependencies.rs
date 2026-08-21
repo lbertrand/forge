@@ -15,7 +15,7 @@ impl MergeDependencyService {
     ) -> Result<bool> {
         let (task, _) = all_tasks
             .get(global_id)
-            .ok_or_else(|| anyhow!("Task {} not found in registry", global_id))?;
+            .ok_or_else(|| anyhow!("Task {global_id} not found in registry"))?;
 
         let prefix = self.get_id_prefix(global_id);
 
@@ -24,10 +24,7 @@ impl MergeDependencyService {
 
             let (dep_task, _) = all_tasks.get(&resolved_dep_id).ok_or_else(|| {
                 anyhow!(
-                    "Task {} depends on missing task {} (Expected: {})",
-                    global_id,
-                    dep_id,
-                    resolved_dep_id
+                    "Task {global_id} depends on missing task {dep_id} (Expected: {resolved_dep_id})"
                 )
             })?;
 
@@ -50,7 +47,7 @@ impl MergeDependencyService {
     ) -> Result<()> {
         let (task, _) = all_tasks
             .get(global_id)
-            .ok_or_else(|| anyhow!("Task {} not found in registry", global_id))?;
+            .ok_or_else(|| anyhow!("Task {global_id} not found in registry"))?;
 
         let prefix = self.get_id_prefix(global_id);
 
@@ -59,10 +56,7 @@ impl MergeDependencyService {
 
             let (dep_task, _) = all_tasks.get(&resolved_dep_id).ok_or_else(|| {
                 anyhow!(
-                    "Task {} depends on missing task {} (Expected: {})",
-                    global_id,
-                    dep_id,
-                    resolved_dep_id
+                    "Task {global_id} depends on missing task {dep_id} (Expected: {resolved_dep_id})"
                 )
             })?;
 
@@ -90,7 +84,7 @@ impl MergeDependencyService {
         if dep_id.chars().filter(|&c| c == '-').count() >= 2 {
             dep_id.to_string()
         } else {
-            format!("{}{}", prefix, dep_id)
+            format!("{prefix}{dep_id}")
         }
     }
 

@@ -20,8 +20,7 @@ impl TraceabilityProvider {
             (parts.next(), parts.next(), parts.next())
         else {
             return Err(anyhow!(
-                "Invalid Global Task ID format (expected Sxxxx-Byyy-Tzz): {}",
-                global_id
+                "Invalid Global Task ID format (expected Sxxxx-Byyy-Tzz): {global_id}"
             ));
         };
 
@@ -33,15 +32,13 @@ impl TraceabilityProvider {
             .join(blueprint_id)
             .join("tasks");
 
-        let task_path_md = task_dir.join(format!("{}.md", task_id));
+        let task_path_md = task_dir.join(format!("{task_id}.md"));
 
         if task_path_md.exists() {
             read_task(&task_path_md)
         } else {
             Err(anyhow!(
-                "Task definition not found for Global ID: {} at {:?}",
-                global_id,
-                task_dir
+                "Task definition not found for Global ID: {global_id} at {task_dir:?}"
             ))
         }
     }
@@ -87,7 +84,7 @@ mod tests {
         let spec_id = "S0001";
         let bp_id = "B001";
         let task_id = "T01";
-        let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+        let global_id = format!("{spec_id}-{bp_id}-{task_id}");
 
         let task_dir = project_root
             .join("forge/registry/specifications")
@@ -104,7 +101,7 @@ mod tests {
             ears_requirements: vec!["Requirement1".to_string()],
             ..Default::default()
         };
-        write_task(&task_dir.join(format!("{}.md", task_id)), &task, None).unwrap();
+        write_task(&task_dir.join(format!("{task_id}.md")), &task, None).unwrap();
 
         let provider = TraceabilityProvider::new(project_root);
         let reqs = provider.get_requirements(&global_id).unwrap();
@@ -119,7 +116,7 @@ mod tests {
         let spec_id = "S0001";
         let bp_id = "B001";
         let task_id = "T01";
-        let global_id = format!("{}-{}-{}", spec_id, bp_id, task_id);
+        let global_id = format!("{spec_id}-{bp_id}-{task_id}");
 
         let task_dir = project_root
             .join("forge/registry/specifications")
@@ -136,11 +133,11 @@ mod tests {
             ears_requirements: vec!["Requirement1".to_string()],
             ..Default::default()
         };
-        write_task(&task_dir.join(format!("{}.md", task_id)), &task, None).unwrap();
+        write_task(&task_dir.join(format!("{task_id}.md")), &task, None).unwrap();
 
         let provider = TraceabilityProvider::new(project_root);
         let reqs = provider
-            .trace_commit(&format!("feat({}): add thing", global_id))
+            .trace_commit(&format!("feat({global_id}): add thing"))
             .unwrap();
         assert_eq!(reqs[0], "Requirement1");
     }

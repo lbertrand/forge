@@ -158,12 +158,10 @@ pub async fn run_with_writer_ext<
             .await?
         {
             let current_task = all_tasks.get(global_id.as_ref().unwrap_or(&String::new()));
-            let is_proposed = current_task
-                .map(|t| t.task.status == registry::TaskStatus::Proposed)
-                .unwrap_or(false);
-            let is_approved = current_task
-                .map(|t| t.task.status == registry::TaskStatus::Approved)
-                .unwrap_or(false);
+            let is_proposed =
+                current_task.is_some_and(|t| t.task.status == registry::TaskStatus::Proposed);
+            let is_approved =
+                current_task.is_some_and(|t| t.task.status == registry::TaskStatus::Approved);
 
             if is_proposed || is_approved || result != WorkerResult::Success {
                 // RE-36: Proposed tasks and Approved (Integration) tasks are lifecycle boundaries.
@@ -203,7 +201,7 @@ fn check_registry_consistency<W: Write>(root: &std::path::Path, writer: &mut W) 
             timestamp()
         );
         for inc in &sync_report.inconsistencies {
-            let _ = writeln!(writer, "  ⚠ {}", inc);
+            let _ = writeln!(writer, "  ⚠ {inc}");
         }
         return Err(anyhow!("Registry inconsistency audit failed."));
     }
@@ -215,7 +213,7 @@ fn check_registry_consistency<W: Write>(root: &std::path::Path, writer: &mut W) 
             timestamp()
         );
         for warning in &sync_report.ears_warnings {
-            let _ = writeln!(writer, "  ⚠ {}", warning);
+            let _ = writeln!(writer, "  ⚠ {warning}");
         }
     }
     Ok(())
@@ -240,7 +238,7 @@ fn build_task_context_map(
 
             for task_entry in &bp_entry.tasks {
                 let task_id = &task_entry.id;
-                let path = tasks_dir.join(format!("{}.md", task_id));
+                let path = tasks_dir.join(format!("{task_id}.md"));
 
                 if path.is_file()
                     && let Ok(task) = registry::read_task(&path)

@@ -1,13 +1,12 @@
 use anyhow::{Result, anyhow};
 use jsonschema::Validator;
-use once_cell::sync::Lazy;
 use serde_json::Value;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-static VALIDATOR_CACHE: Lazy<Mutex<HashMap<String, &'static Validator>>> =
-    Lazy::new(|| Mutex::new(HashMap::new()));
+static VALIDATOR_CACHE: std::sync::LazyLock<Mutex<HashMap<String, &'static Validator>>> =
+    std::sync::LazyLock::new(|| Mutex::new(HashMap::new()));
 
 pub struct SchemaValidator {
     schema_dir: PathBuf,
@@ -49,9 +48,7 @@ impl SchemaValidator {
     }
 
     pub fn has_schema(&self, entity_type: &str) -> bool {
-        self.schema_dir
-            .join(format!("{}.json", entity_type))
-            .exists()
+        self.schema_dir.join(format!("{entity_type}.json")).exists()
     }
 
     fn get_validator(&self, entity_type: &str) -> Result<&'static Validator> {
@@ -62,12 +59,12 @@ impl SchemaValidator {
             return Ok(*validator);
         }
 
-        let schema_path = self.schema_dir.join(format!("{}.json", entity_type));
+        let schema_path = self.schema_dir.join(format!("{entity_type}.json"));
         let schema_str = if schema_path.exists() {
             std::fs::read_to_string(&schema_path)?
         } else {
             crate::assets::AssetManager::get_schema(entity_type)
-                .ok_or_else(|| anyhow!("Schema file not found: {:?}", schema_path))?
+                .ok_or_else(|| anyhow!("Schema file not found: {schema_path:?}"))?
         };
         let schema_json: Value = serde_json::from_str(&schema_str)?;
 
@@ -75,7 +72,7 @@ impl SchemaValidator {
         // This is acceptable because there are only a handful of schemas (Task, Manifest, Pulse, Crisis).
         let leaked_schema: &'static Value = Box::leak(Box::new(schema_json));
         let validator = Validator::new(leaked_schema)
-            .map_err(|e| anyhow!("Failed to compile schema for {}: {}", entity_type, e))?;
+            .map_err(|e| anyhow!("Failed to compile schema for {entity_type}: {e}"))?;
 
         let leaked_validator: &'static Validator = Box::leak(Box::new(validator));
         cache.insert(cache_key, leaked_validator);
@@ -88,9 +85,9 @@ impl SchemaValidator {
 
         let mut errors = validator.iter_errors(data).peekable();
         if errors.peek().is_some() {
-            let mut message = format!("Validation failed for {}:", entity_type);
+            let mut message = format!("Validation failed for {entity_type}:");
             for error in errors {
-                message.push_str(&format!("\n- {}", error));
+                message.push_str(&format!("\n- {error}"));
             }
             return Err(anyhow!(message));
         }
@@ -112,9 +109,9 @@ impl SchemaValidator {
             .peekable();
 
         if errors.peek().is_some() {
-            let mut message = format!("Lax validation failed for {}:", entity_type);
+            let mut message = format!("Lax validation failed for {entity_type}:");
             for error in errors {
-                message.push_str(&format!("\n- {}", error));
+                message.push_str(&format!("\n- {error}"));
             }
             return Err(anyhow!(message));
         }
@@ -158,7 +155,7 @@ mod tests {
             let result = validator.validate("task", &invalid_task);
             assert!(result.is_err());
             let err = result.unwrap_err().to_string();
-            eprintln!("Actual error: {}", err);
+            eprintln!("Actual error: {err}");
             assert!(err.contains("\"title\" is a required property"));
         }
 
@@ -187,7 +184,7 @@ mod tests {
             let result = validator.validate("test", &invalid_data);
             assert!(result.is_err());
             let err = result.unwrap_err().to_string();
-            eprintln!("Multiple errors: {}", err);
+            eprintln!("Multiple errors: {err}");
             // We want both errors to be present
             assert!(err.contains("\"not an integer\" is not of type \"integer\""));
             assert!(err.contains("\"bad\" is shorter than 5 characters"));

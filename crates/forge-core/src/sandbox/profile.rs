@@ -33,13 +33,11 @@ impl SandboxProfile {
 
         profile.push_str(";; --- Broad Baseline Permissions ---\n");
         profile.push_str(&format!(
-            "(allow file-read* file-write* file-lock (subpath \"{}\"))\n",
-            workspace_str
+            "(allow file-read* file-write* file-lock (subpath \"{workspace_str}\"))\n"
         ));
         // Project-wide access is READ-ONLY by default, except for the workspace above.
         profile.push_str(&format!(
-            "(allow file-read* file-lock (subpath \"{}\"))\n",
-            project_str
+            "(allow file-read* file-lock (subpath \"{project_str}\"))\n"
         ));
         profile.push('\n');
 
@@ -58,15 +56,14 @@ impl SandboxProfile {
                 || persona_lower == "governor";
 
             if !is_privileged {
-                profile.push_str(&format!("(deny file-write* (subpath \"{}\"))\n", home));
+                profile.push_str(&format!("(deny file-write* (subpath \"{home}\"))\n"));
             }
 
             // Re-allow writing to ANY hidden dot-directory in HOME (e.g. ~/.zig-cache, ~/.cache, ~/.cargo, ~/.npm, etc.)
             // LAST MATCH WINS: This appears AFTER the broad HOME deny, automatically allowing tools for any present or future language.
             let home_escaped = escape_regex(&home);
             profile.push_str(&format!(
-                "(allow file-read* file-write* file-lock (regex #\"^{}/\\.\"))\n",
-                home_escaped
+                "(allow file-read* file-write* file-lock (regex #\"^{home_escaped}/\\.\"))\n"
             ));
 
             // Re-assert secrets deny AFTER the generic dot-directory regex so credentials are strictly blocked
@@ -88,8 +85,7 @@ impl SandboxProfile {
                 let p = home_path.join(dir);
                 if let Some(s) = p.to_str() {
                     profile.push_str(&format!(
-                        "(deny file-read* file-write* (subpath \"{}\"))\n",
-                        s
+                        "(deny file-read* file-write* (subpath \"{s}\"))\n"
                     ));
                 }
             }
@@ -112,7 +108,7 @@ impl SandboxProfile {
             "/private/var/tmp",
         ];
         for path in sys_paths {
-            profile.push_str(&format!("(deny file-write* (subpath \"{}\"))\n", path));
+            profile.push_str(&format!("(deny file-write* (subpath \"{path}\"))\n"));
         }
         profile.push('\n');
 
@@ -133,7 +129,7 @@ impl SandboxProfile {
             for dir in sensitive {
                 let p = home_path.join(dir);
                 if let Some(s) = p.to_str() {
-                    profile.push_str(&format!("(deny file-write* (subpath \"{}\"))\n", s));
+                    profile.push_str(&format!("(deny file-write* (subpath \"{s}\"))\n"));
                 }
             }
         }
@@ -152,16 +148,13 @@ impl SandboxProfile {
         if !is_privileged {
             // Unprivileged agents cannot write to registry or archives
             profile.push_str(&format!(
-                "(deny file-write* (subpath \"{}/forge/registry\"))\n",
-                project_str
+                "(deny file-write* (subpath \"{project_str}/forge/registry\"))\n"
             ));
             profile.push_str(&format!(
-                "(deny file-write* (subpath \"{}/forge/_runtime\"))\n",
-                project_str
+                "(deny file-write* (subpath \"{project_str}/forge/_runtime\"))\n"
             ));
             profile.push_str(&format!(
-                "(deny file-write* (subpath \"{}/forge/archives\"))\n",
-                project_str
+                "(deny file-write* (subpath \"{project_str}/forge/archives\"))\n"
             ));
             profile.push('\n');
 
@@ -169,17 +162,14 @@ impl SandboxProfile {
             profile.push_str(";; 6. Specific Task Permissions\n");
             if let Some(gid) = global_id {
                 profile.push_str(&format!(
-                    "(allow file-write* (subpath \"{}/forge/_runtime/workspaces/{}\"))\n",
-                    project_str, gid
+                    "(allow file-write* (subpath \"{project_str}/forge/_runtime/workspaces/{gid}\"))\n"
                 ));
                 profile.push_str(&format!(
-                    "(allow file-write* (subpath \"{}/forge/_runtime/tasks/{}\"))\n",
-                    project_str, gid
+                    "(allow file-write* (subpath \"{project_str}/forge/_runtime/tasks/{gid}\"))\n"
                 ));
                 // Allow writing to the main git database and administrative area for this specific task
                 profile.push_str(&format!(
-                    "(allow file-write* file-lock (subpath \"{}/.git\"))\n",
-                    project_str
+                    "(allow file-write* file-lock (subpath \"{project_str}/.git\"))\n"
                 ));
             }
         }
@@ -209,12 +199,10 @@ impl SandboxProfile {
         profile.push_str("(allow file-read* (subpath \"/opt/homebrew\"))\n");
         if let Ok(home) = std::env::var("HOME") {
             profile.push_str(&format!(
-                "(allow file-read* file-write* (subpath \"{}/.gemini\"))\n",
-                home
+                "(allow file-read* file-write* (subpath \"{home}/.gemini\"))\n"
             ));
             profile.push_str(&format!(
-                "(allow file-read* file-write* (subpath \"{}/.antigravity\"))\n",
-                home
+                "(allow file-read* file-write* (subpath \"{home}/.antigravity\"))\n"
             ));
         }
 
