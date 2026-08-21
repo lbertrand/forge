@@ -879,3 +879,90 @@ fn test_transition_task_status_phase_violation_only() {
     assert_eq!(updated.status, Some(TaskStatus::InProgress));
     assert_eq!(updated.phase, PulsePhase::AuditPending);
 }
+
+mod when_reporting_why_a_transition_was_refused {
+    use super::*;
+    use crate::registry::TransitionError;
+
+    /// The state machine's refusal is matchable by variant, and its message is
+    /// unchanged from when it was a bare `anyhow!("INVALID_TRANSITION")`.
+    #[test]
+    fn should_expose_a_disallowed_transition_as_a_typed_error() {
+        let sandbox = Sandbox::new();
+        let global_id = "S0001-B001-T1";
+        let task_path = setup_sandbox_test_env(&sandbox, global_id);
+
+        let pulse = TaskPulse {
+            context: Some(PulseContext {
+                status: Some(TaskStatus::Ready),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        pulse.write(&sandbox.path(), global_id).unwrap();
+
+        let err = transition_task(
+            &task_path,
+            TaskStatus::Ready,
+            TaskStatus::Completed,
+            Some(AgentRole::Foreman),
+            Some(global_id),
+            None,
+        )
+        .expect_err("Ready -> Completed is not a legal pair");
+
+        assert!(matches!(
+            err.downcast_ref::<TransitionError>(),
+            Some(TransitionError::NotAllowed)
+        ));
+        assert_eq!(err.to_string(), "INVALID_TRANSITION");
+    }
+
+    /// RE-56: a dirty worktree is reported as its own variant, which is what
+    /// worker::review downcasts on to escalate the task to STUCK.
+    #[test]
+    fn should_expose_a_dirty_worktree_as_a_hygiene_violation() {
+        let sandbox = Sandbox::new();
+        let global_id = "S0001-B001-T1";
+        let task_path = setup_sandbox_test_env(&sandbox, global_id);
+
+        let pulse = TaskPulse {
+            context: Some(PulseContext {
+                status: Some(TaskStatus::Review),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        pulse.write(&sandbox.path(), global_id).unwrap();
+
+        // A worktree for this task that is a git repo and has an uncommitted file.
+        let workspace = sandbox
+            .join(format!("forge/_runtime/workspaces/{global_id}"))
+            .unwrap();
+        fs::create_dir_all(&workspace).unwrap();
+        std::process::Command::new("git")
+            .arg("-C")
+            .arg(&workspace)
+            .arg("init")
+            .output()
+            .unwrap();
+        fs::write(workspace.join("dirty.txt"), "uncommitted").unwrap();
+
+        let err = transition_task(
+            &task_path,
+            TaskStatus::Review,
+            TaskStatus::Proposed,
+            Some(AgentRole::Chief),
+            Some(global_id),
+            None,
+        )
+        .expect_err("proposing from a dirty worktree must be refused");
+
+        match err.downcast_ref::<TransitionError>() {
+            Some(TransitionError::HygieneViolation { global_id: gid }) => {
+                assert_eq!(gid, global_id);
+            }
+            other => panic!("expected a HygieneViolation, got {other:?}"),
+        }
+    }
+}

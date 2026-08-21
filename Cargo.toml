@@ -11,6 +11,14 @@ edition = "2024"
 version = "1.0.0"
 authors = ["The Forge Agency"]
 license = "MIT"
+# Derived, not guessed: let-chains under edition 2024 need 1.88, the resolved
+# dependency graph also floors at 1.88, and std's File::lock_shared/unlock (used
+# in registry::utils and transaction) push it to 1.89. clippy::incompatible_msrv
+# checks this against every std call, so raising it here is checked, not assumed.
+rust-version = "1.89"
+# These crates exist to build the `forge` and `furnace` binaries; none is meant
+# for crates.io.
+publish = false
 
 [workspace.lints.rust]
 unexpected_cfgs = "warn"
@@ -75,6 +83,7 @@ console = "0.16"
 
 # Core
 anyhow = "1.0"
+thiserror = "2.0"
 fs2 = "0.4"
 git2 = { version = "0.21", features = ["vendored-libgit2"] }
 libc = "0.2"

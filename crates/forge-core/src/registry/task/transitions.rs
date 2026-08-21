@@ -1,5 +1,6 @@
 use crate::pure::task_machine::{AgentRole, PulsePhase, TaskStatus};
 use crate::registry::pulse::TaskPulse;
+use crate::registry::task::errors::TransitionError;
 use crate::registry::task::io::read_task;
 use crate::transaction::AtomicTransaction;
 use crate::workspace::WorkspaceManager;
@@ -17,15 +18,18 @@ pub fn transition_task(
     use crate::pure::task_machine::TaskMachine;
 
     if !TaskMachine::is_transition_legal(from_status, to_status, role) {
-        return Err(anyhow::anyhow!("INVALID_TRANSITION"));
+        return Err(TransitionError::NotAllowed.into());
     }
 
     if !path.exists() {
-        return Err(anyhow::anyhow!("Task file not found at {path:?}"));
+        return Err(TransitionError::TaskFileMissing {
+            path: path.to_path_buf(),
+        }
+        .into());
     }
 
     let Some(gid) = global_id else {
-        return Err(anyhow::anyhow!("global_id is required for transition_task"));
+        return Err(TransitionError::MissingGlobalId.into());
     };
 
     // Verify dependency constraints for PENDING/PROPOSED -> READY (S0012 2.6)
@@ -41,18 +45,21 @@ pub fn transition_task(
                 let dep_gid = format!("{spec_id}-{bp_id}-{dep_id}");
                 let dep_status = get_task_status(&dep_path, &dep_gid);
                 if dep_status != TaskStatus::Completed && dep_status != TaskStatus::Deprecated {
-                    return Err(anyhow::anyhow!(
-                        "INVALID_TRANSITION: Dependency {dep_id} is not COMPLETED (current: {dep_status})"
-                    ));
+                    return Err(TransitionError::DependencyIncomplete {
+                        dependency: dep_id.clone(),
+                        status: dep_status,
+                    }
+                    .into());
                 }
             }
         }
     }
 
     let Some(forge_root) = WorkspaceManager::find_forge_root_from(path) else {
-        return Err(anyhow::anyhow!(
-            "Could not find forge root for path {path:?}"
-        ));
+        return Err(TransitionError::ForgeRootNotFound {
+            path: path.to_path_buf(),
+        }
+        .into());
     };
 
     // RE-56: Hygiene Gate. Prevent transition to PROPOSED if there are uncommitted changes.
@@ -63,9 +70,10 @@ pub fn transition_task(
         if workspace_path.exists() && workspace_path.join(".git").exists() {
             use crate::workspace::sanitization::Sanitizer;
             if !Sanitizer::is_path_sanitary(&workspace_path)? {
-                return Err(anyhow::anyhow!(
-                    "HYGIENE_VIOLATION: Cannot transition task {gid} to PROPOSED. Worktree has uncommitted changes."
-                ));
+                return Err(TransitionError::HygieneViolation {
+                    global_id: gid.to_string(),
+                }
+                .into());
             }
         }
     }

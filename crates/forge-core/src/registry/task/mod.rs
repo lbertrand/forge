@@ -1,7 +1,9 @@
+pub mod errors;
 pub mod io;
 pub mod transitions;
 pub mod types;
 
+pub use self::errors::TransitionError;
 pub use self::io::{
     read_task, read_task_definition, read_task_ext, write_task, write_task_definition,
 };

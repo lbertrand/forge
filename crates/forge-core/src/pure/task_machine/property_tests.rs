@@ -153,11 +153,13 @@ proptest! {
 
     #[test]
     fn test_task_machine_transitions_no_panic(from in any::<TaskStatus>(), to in any::<TaskStatus>(), role in any::<Option<AgentRole>>()) {
-        TaskMachine::is_transition_legal(from, to, role);
+        // Only asserting that no input combination panics.
+        let _ = TaskMachine::is_transition_legal(from, to, role);
     }
 
     #[test]
     fn test_pulse_machine_transitions_no_panic(from in any::<PulsePhase>(), to in any::<PulsePhase>(), role in any::<Option<AgentRole>>()) {
-        PulseMachine::is_phase_transition_legal(from, to, role);
+        // Only asserting that no input combination panics.
+        let _ = PulseMachine::is_phase_transition_legal(from, to, role);
     }
 }

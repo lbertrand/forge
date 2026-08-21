@@ -241,7 +241,10 @@ pub async fn process_review_task_inner<R: std::io::Read>(
                 Some(&global_id),
                 None,
             ) {
-                if e.to_string().contains("HYGIENE_VIOLATION") {
+                if matches!(
+                    e.downcast_ref::<registry::TransitionError>(),
+                    Some(registry::TransitionError::HygieneViolation { .. })
+                ) {
                     let _ = tx.send(format!(
                         "[{}] [GOVERNOR] [{}] ⚠ PROTOCOL VIOLATION: Chief attempted to propose task with uncommitted changes. Transitioning to STUCK.",
                         timestamp(),
