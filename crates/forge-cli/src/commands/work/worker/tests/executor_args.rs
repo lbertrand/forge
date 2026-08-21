@@ -101,8 +101,6 @@ mod when_resolving_the_model_from_quota {
 
         fn execute_classification_prompt(&self, _bin_path: &str, _prompt: &str) -> Option<String> {
             Some(
-                // `adversarial_pairing_active` is required: PersonaMatrix rejects the
-                // whole response without it.
                 r#"{"assignments":{"smith":{"model":"stub-model-a","effort":"medium"}},"adversarial_pairing_active":false}"#
                     .to_string(),
             )

@@ -4,12 +4,21 @@ use std::collections::HashMap;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PersonaModelConfig {
     pub model: String,
+    /// Reported by `forge status` only. Defaulted because these matrices are
+    /// produced by an LLM: without it, one persona missing an effort value throws
+    /// away an otherwise usable matrix.
+    #[serde(default)]
     pub effort: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub struct PersonaMatrix {
+    /// Persona name -> model. Deliberately *not* defaulted: a matrix with no
+    /// assignments is useless, and callers already discard empty ones.
     pub assignments: HashMap<String, PersonaModelConfig>,
+    /// Reported by `forge status` only. Defaulted for the same reason as
+    /// `PersonaModelConfig::effort`; absent metadata reads as "not active".
+    #[serde(default)]
     pub adversarial_pairing_active: bool,
 }
 
@@ -489,6 +498,44 @@ Please let me know if you need changes."#;
         }
         fn execute_classification_prompt(&self, _bin_path: &str, _prompt: &str) -> Option<String> {
             self.ai_response.clone()
+        }
+    }
+
+    mod when_the_model_omits_optional_fields {
+        use super::*;
+
+        /// These matrices come back from an LLM, so a response that leaves out
+        /// metadata must still be usable. Before the fields were defaulted, a
+        /// missing `adversarial_pairing_active` made serde reject the whole
+        /// response and resolution silently fell back to the default matrix.
+        #[test]
+        fn should_accept_a_response_without_adversarial_pairing_active() {
+            let matrix = parse_ai_matrix_json(
+                r#"{"assignments":{"smith":{"model":"m-1","effort":"high"}}}"#,
+            )
+            .expect("a response without the flag must still parse");
+
+            assert_eq!(matrix.get("smith").unwrap().model, "m-1");
+            assert!(!matrix.adversarial_pairing_active);
+        }
+
+        #[test]
+        fn should_accept_a_persona_without_an_effort_value() {
+            let matrix = parse_ai_matrix_json(
+                r#"{"assignments":{"smith":{"model":"m-1"}},"adversarial_pairing_active":true}"#,
+            )
+            .expect("a persona without an effort must still parse");
+
+            let cfg = matrix.get("smith").unwrap();
+            assert_eq!(cfg.model, "m-1");
+            assert_eq!(cfg.effort, "");
+            assert!(matrix.adversarial_pairing_active);
+        }
+
+        /// The one field that stays required: an assignment-less matrix is useless.
+        #[test]
+        fn should_still_reject_a_response_with_no_assignments() {
+            assert!(parse_ai_matrix_json(r#"{"adversarial_pairing_active":true}"#).is_none());
         }
     }
 
