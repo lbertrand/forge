@@ -132,6 +132,74 @@ impl MigrationEngine {
 mod tests {
     use super::*;
 
+    /// Exercises the engine the production code actually builds. Every other
+    /// test here registers its own migrations, so the real registration in
+    /// `get_migration_engine` was never covered -- and it is what
+    /// `Task::from_markdown`, the transaction layer and the registry all use.
+    mod when_using_the_registered_engine {
+        use super::*;
+
+        #[test]
+        fn should_carry_version_zero_data_up_to_the_current_version() {
+            let data = serde_json::json!({ "schema_version": 0, "payload": "keep me" });
+
+            let migrated = get_migration_engine().migrate(data).unwrap();
+
+            assert_eq!(migrated["schema_version"], CURRENT_SCHEMA_VERSION);
+            assert_eq!(
+                migrated["payload"], "keep me",
+                "the v0 -> v1 step is an identity transform, so data must survive"
+            );
+        }
+
+        /// Absent version means 0, which must therefore also be migratable: this
+        /// is the common case for a file written before versioning existed.
+        #[test]
+        fn should_treat_unversioned_data_as_migratable() {
+            let migrated = get_migration_engine()
+                .migrate(serde_json::json!({ "payload": "keep me" }))
+                .unwrap();
+
+            assert_eq!(migrated["schema_version"], CURRENT_SCHEMA_VERSION);
+            assert_eq!(migrated["payload"], "keep me");
+        }
+
+        #[test]
+        fn should_leave_data_already_at_the_current_version_untouched() {
+            let data = serde_json::json!({
+                "schema_version": CURRENT_SCHEMA_VERSION,
+                "payload": "keep me",
+            });
+
+            let migrated = get_migration_engine().migrate(data.clone()).unwrap();
+            assert_eq!(migrated, data);
+        }
+
+        /// A registration gap would surface here: if the chain from 0 to the
+        /// current version is ever broken, this fails instead of silently
+        /// mangling data.
+        #[test]
+        fn should_have_an_unbroken_chain_from_zero_to_current() {
+            for version in 0..CURRENT_SCHEMA_VERSION {
+                let data = serde_json::json!({ "schema_version": version });
+                let migrated = get_migration_engine()
+                    .migrate(data)
+                    .unwrap_or_else(|e| panic!("no migration path from version {version}: {e}"));
+                assert_eq!(migrated["schema_version"], CURRENT_SCHEMA_VERSION);
+            }
+        }
+
+        #[test]
+        fn should_refuse_data_from_a_future_version() {
+            let data = serde_json::json!({ "schema_version": CURRENT_SCHEMA_VERSION + 1 });
+
+            let err = get_migration_engine()
+                .migrate(data)
+                .expect_err("data newer than this build must be refused");
+            assert!(err.to_string().contains("higher than target version"));
+        }
+    }
+
     mod when_reading_the_schema_version {
         use super::*;
 

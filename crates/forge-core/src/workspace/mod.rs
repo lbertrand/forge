@@ -3,6 +3,8 @@ pub mod git;
 pub mod sanitization;
 
 #[cfg(test)]
+mod runner_contract_tests;
+#[cfg(test)]
 pub mod tests;
 
 use anyhow::{Result, anyhow};
@@ -11,7 +13,7 @@ use std::sync::Mutex;
 
 use self::discovery::PathDiscovery;
 use self::git::GitManager;
-use self::sanitization::Sanitizer;
+use self::sanitization::{GitRunner, Sanitizer};
 
 static GIT_LOCK: std::sync::LazyLock<Mutex<()>> = std::sync::LazyLock::new(|| Mutex::new(()));
 
@@ -26,6 +28,25 @@ impl WorkspaceManager {
         Self {
             repo_path: repo_path.clone(),
             git: GitManager::new(repo_path),
+        }
+    }
+
+    /// Same as [`Self::new`] but with the git backend supplied, mirroring
+    /// [`GitManager::with_runner`].
+    ///
+    /// Exists so tests can drive a whole `WorkspaceManager` against an in-memory
+    /// runner. Without it the `GitRunner` seam was reachable only one layer down,
+    /// at `GitManager`, while every caller here constructs `WorkspaceManager`.
+    ///
+    /// Anything relying on a substitute runner should also be covered by the
+    /// `GitRunner` contract tests, which assert that the real and in-memory
+    /// runners agree; a fake that quietly disagrees makes tests pass while
+    /// production breaks.
+    pub fn with_runner<P: AsRef<Path>>(repo_path: P, runner: impl GitRunner + 'static) -> Self {
+        let repo_path = repo_path.as_ref().to_path_buf();
+        Self {
+            repo_path: repo_path.clone(),
+            git: GitManager::with_runner(repo_path, runner),
         }
     }
 

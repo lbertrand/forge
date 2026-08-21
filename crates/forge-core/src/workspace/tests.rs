@@ -377,6 +377,42 @@ mod suite {
     mod when_using_workspace_manager {
         use super::*;
 
+        /// `with_runner` exists so a whole WorkspaceManager can be driven without
+        /// touching git. The in-memory runner's fidelity is pinned separately by
+        /// the GitRunner contract tests.
+        #[tokio::test]
+        async fn should_run_against_an_in_memory_runner() {
+            let mock = crate::workspace::sanitization::MockGitRunner::new();
+            let commits = mock.commit_messages.clone();
+            let worktrees = mock.worktrees.clone();
+
+            // A path that does not exist: nothing here may reach the filesystem.
+            let manager = WorkspaceManager::with_runner("/virtual/repo", mock);
+
+            assert!(manager.is_inside_work_tree());
+
+            let workspace = manager.provision_workspace("S0001-B001-T01").unwrap();
+            assert_eq!(
+                worktrees
+                    .lock()
+                    .unwrap()
+                    .get(&workspace)
+                    .map(String::as_str),
+                Some("task/S0001-B001-T01"),
+                "provision_workspace must create the branch through the runner"
+            );
+
+            manager
+                .commit_file(Path::new("forge/registry/manifest.json"), "chore: update")
+                .unwrap();
+            assert_eq!(commits.lock().unwrap().as_slice(), ["chore: update"]);
+
+            assert!(
+                !workspace.exists(),
+                "nothing should have been written to disk"
+            );
+        }
+
         #[tokio::test]
         async fn should_report_error_on_non_git_repositories() {
             let _guard = SERIAL_TEST.lock().await.unwrap();

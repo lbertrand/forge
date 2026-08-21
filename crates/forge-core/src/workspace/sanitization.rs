@@ -198,7 +198,9 @@ impl GitRunner for MockGitRunner {
             });
         }
 
-        if args.contains(&"add") {
+        // Matched on the subcommand, not anywhere in the args: `worktree add`
+        // contains "add" too and must not be mistaken for staging a file.
+        if args.first() == Some(&"add") {
             let mut staged = self.staged_files.lock().unwrap();
             for arg in args.iter().skip(1) {
                 if !arg.starts_with('-') {
