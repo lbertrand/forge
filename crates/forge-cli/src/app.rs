@@ -4,7 +4,6 @@ use crate::commands::work::worker::{AgentExecutor, SandboxedExecutor};
 use anyhow::Result;
 use std::path::{Path, PathBuf};
 
-use fs2::FileExt;
 use std::fs::File;
 
 struct FurnaceGuard {
@@ -16,7 +15,7 @@ impl Drop for FurnaceGuard {
     fn drop(&mut self) {
         // Attempt to upgrade to exclusive lock.
         // This will only succeed if NO OTHER process (cli instance) holds a shared lock.
-        if self._usage_lock.try_lock_exclusive().is_ok() {
+        if self._usage_lock.try_lock().is_ok() {
             // We are the last ones using the furnace. Stop it.
             // RE-64: Make automatic shutdown quiet.
             let _ = commands::furnace::stop(self.cwd.clone(), true);

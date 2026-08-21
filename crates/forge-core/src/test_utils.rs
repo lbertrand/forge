@@ -1,4 +1,3 @@
-use fs2::FileExt;
 use std::env;
 use std::fs::File;
 use std::path::PathBuf;
@@ -61,7 +60,7 @@ impl SerialLock {
         let lock_path =
             env::temp_dir().join(format!("forge-serial-test-{}.lock", std::process::id()));
         let file = File::create(lock_path)?;
-        file.lock_exclusive()?;
+        file.lock()?;
 
         Ok(SerialLockGuard {
             _mutex_guard: guard,

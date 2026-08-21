@@ -2,7 +2,6 @@ use crate::pure::migration::get_migration_engine;
 use crate::validator::SchemaValidator;
 use crate::workspace::WorkspaceManager;
 use anyhow::Result;
-use fs2::FileExt;
 use serde::{Serialize, de::DeserializeOwned};
 use std::collections::HashMap;
 use std::fs::OpenOptions;
@@ -89,7 +88,7 @@ impl<'a> AtomicTransaction<'a> {
             .truncate(false)
             .open(&actual_path)?;
 
-        file.lock_exclusive()?;
+        file.lock()?;
 
         let mut content = String::new();
         let mut f_read = &file;
@@ -161,7 +160,7 @@ impl<'a> AtomicTransaction<'a> {
             .truncate(false)
             .open(&actual_path)?;
 
-        file.lock_exclusive()?;
+        file.lock()?;
 
         let mut content = String::new();
         let mut f_read = &file;

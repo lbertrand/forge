@@ -119,7 +119,7 @@ mod when_executing_atomic_transactions {
         let handle = thread::spawn(move || {
             // Bypass the thread-level lock by opening the file directly
             let f = OpenOptions::new().read(true).write(true).open(&p1).unwrap();
-            f.lock_exclusive().unwrap();
+            f.lock().unwrap();
 
             b1.wait(); // Signal that we have the file lock
             std::thread::sleep(std::time::Duration::from_millis(100));
