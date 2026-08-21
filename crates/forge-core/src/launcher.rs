@@ -16,15 +16,6 @@ pub struct LauncherConfig {
     pub assume_aligned: bool,
 }
 
-impl Default for LauncherConfig {
-    fn default() -> Self {
-        Self {
-            port: DEFAULT_FURNACE_PORT,
-            assume_aligned: false,
-        }
-    }
-}
-
 impl LauncherConfig {
     /// Reads the process environment. This is the module's only impure input, kept
     /// at the edge so everything below it is decided by plain values.
