@@ -8,6 +8,7 @@
 - PRE-FLIGHT VERIFICATION: Ubiquitous: No work SHALL transition to verification (Inspection/Audit) until workspace hygiene (clean git) and ALL mandated Quality Gates are empirically satisfied.
 - REGISTRY INTEGRITY: Ubiquitous: Any modification to Registry artifacts (specifications, blueprints, tasks, or manifest.json) SHALL be atomically committed to the primary branch before any state transition (transition_task or transition_pulse_phase) is performed.
 - GRANULARITY: Ubiquitous: Agents SHALL decompose work into the smallest testable increments (Thin Slices) to ensure high-signal verification.
+- PLAIN OUTPUT: Ubiquitous: Agents SHALL use plain Markdown, ASCII, or Unicode characters (e.g., -> or →) in all outputs, reflections, and logs. LaTeX math formatting ($...$, \rightarrow) is strictly PROHIBITED.
 
 ## FACILITY MANDATES & CONTEXT
 - Absolute Mandates: Governed by the Production Protocol.
