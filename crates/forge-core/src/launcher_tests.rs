@@ -355,14 +355,21 @@ mod when_checking_furnace_health {
 
     #[tokio::test]
     async fn should_return_true_on_dev_env_shortcut() {
+        let temp_dir = tempdir().unwrap();
+        let forge_dir = temp_dir.path().join("forge");
+        fs::create_dir_all(forge_dir.join("_runtime")).unwrap();
+        fs::write(forge_dir.join("_runtime/furnace.lock"), "1234").unwrap();
+
         let config = LauncherConfig {
             port: DEFAULT_FURNACE_PORT,
             assume_aligned: true,
         };
-        let health = RealFurnaceManager::new()
-            .check_furnace_health(config.port)
+        let launcher = Launcher::with_config(RealFurnaceManager::new(), config);
+        let cmd = std::process::Command::new("false");
+        let result = launcher
+            .ensure_furnace_running_ext(temp_dir.path(), cmd, 10)
             .await;
-        assert!(health);
+        assert!(result.is_ok());
     }
 }
 
