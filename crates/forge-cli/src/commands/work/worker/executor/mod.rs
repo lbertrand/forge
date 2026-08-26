@@ -28,6 +28,13 @@ pub(crate) fn resolve_model(
     }
 
     let runtime_dir = config.project_root.join("forge/_runtime");
+    if let Some(model) =
+        forge_core::pure::model_resolution::PersonaMatrix::read_from_file(&runtime_dir)
+            .and_then(|matrix| matrix.get(config.persona_name).map(|c| c.model.clone()))
+    {
+        return Some(model);
+    }
+
     let matrix = forge_core::pure::model_resolution::resolve_or_reclassify_matrix(
         &runtime_dir,
         bin_path,

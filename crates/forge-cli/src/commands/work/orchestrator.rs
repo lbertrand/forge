@@ -27,6 +27,17 @@ pub async fn run_with_writer<W: Write + Send + 'static>(
     writer: &mut W,
     shutdown_rx: tokio::sync::watch::Receiver<bool>,
 ) -> Result<()> {
+    let root = forge_core::workspace_manager::WorkspaceManager::find_forge_root_from(&cwd)
+        .unwrap_or_else(|| cwd.clone());
+    let runtime_dir = root.join("forge/_runtime");
+    let provider = crate::commands::work::worker::executor::CLIProvider::discover_from_root(&root);
+    let quota_provider = forge_core::pure::model_resolution::CLIModelQuotaProvider;
+    let _ = forge_core::pure::model_resolution::resolve_or_reclassify_matrix(
+        &runtime_dir,
+        provider.bin_path(),
+        &quota_provider,
+    );
+
     run_with_writer_ext(
         &SandboxedExecutor,
         &forge_core::launcher::RealFurnaceLauncher,

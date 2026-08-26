@@ -20,6 +20,65 @@ pub struct PersonaMatrix {
     /// `PersonaModelConfig::effort`; absent metadata reads as "not active".
     #[serde(default)]
     pub adversarial_pairing_active: bool,
+    /// Hash of the available model catalog when this matrix was resolved.
+    /// Defaulted for backwards compatibility with existing cached matrices.
+    #[serde(default)]
+    pub catalog_hash: Option<String>,
+}
+
+pub const MANDATORY_PERSONAS: &[&str] = &[
+    "smith",
+    "inspector",
+    "auditor",
+    "analyst",
+    "planner",
+    "foreman",
+    "chief",
+    "integrator",
+];
+
+/// Checks whether a matrix contains entries for all mandatory Forge personas.
+#[must_use]
+pub fn has_all_mandatory_personas(matrix: &PersonaMatrix) -> bool {
+    MANDATORY_PERSONAS
+        .iter()
+        .all(|p| matrix.assignments.contains_key(*p))
+}
+
+/// Parses available model identifiers from `agy models` output.
+#[must_use]
+pub fn parse_available_model_ids(models_output: &str) -> Vec<String> {
+    models_output
+        .lines()
+        .filter_map(|line| {
+            let trimmed = line.trim();
+            if trimmed.is_empty()
+                || trimmed.starts_with("Fetching")
+                || trimmed.starts_with("Available")
+                || trimmed.starts_with('#')
+            {
+                None
+            } else {
+                trimmed
+                    .split_whitespace()
+                    .next()
+                    .map(|s| s.trim().to_string())
+            }
+        })
+        .collect()
+}
+
+/// Computes a deterministic hash of the available model IDs.
+#[must_use]
+pub fn compute_catalog_hash(model_ids: &[String]) -> String {
+    use std::collections::hash_map::DefaultHasher;
+    use std::hash::{Hash, Hasher};
+
+    let mut sorted = model_ids.to_vec();
+    sorted.sort();
+    let mut hasher = DefaultHasher::new();
+    sorted.hash(&mut hasher);
+    format!("{:016x}", hasher.finish())
 }
 
 impl PersonaMatrix {
@@ -146,6 +205,82 @@ pub fn matrix_has_exhausted_models(matrix: &PersonaMatrix, usage_output: &str) -
         .any(|cfg| is_model_exhausted(&cfg.model, &usage_list))
 }
 
+/// Determines if a PersonaMatrix is stale based on real-time usage quota output.
+/// A matrix is considered stale if:
+/// 1. The matrix does not contain all mandatory Forge personas.
+/// 2. Any currently assigned model belongs to an exhausted quota category.
+/// 3. Adversarial pairing is inactive (`!adversarial_pairing_active`), but multiple distinct
+///    vendor/provider categories now have available quota (recovery / upgrade path).
+#[must_use]
+pub fn is_matrix_stale(matrix: &PersonaMatrix, usage_output: &str) -> bool {
+    if !has_all_mandatory_personas(matrix) {
+        return true;
+    }
+
+    let usage_list = parse_usage_output(usage_output);
+    if usage_list.is_empty() {
+        return false;
+    }
+
+    if matrix
+        .assignments
+        .values()
+        .any(|cfg| is_model_exhausted(&cfg.model, &usage_list))
+    {
+        return true;
+    }
+
+    if !matrix.adversarial_pairing_active {
+        let mut category_available: HashMap<&str, bool> = HashMap::new();
+        for q in &usage_list {
+            let entry = category_available.entry(&q.category).or_insert(true);
+            if q.is_exhausted {
+                *entry = false;
+            }
+        }
+        let available_categories_count =
+            category_available.values().filter(|&&avail| avail).count();
+        if available_categories_count >= 2 {
+            return true;
+        }
+    }
+
+    false
+}
+
+/// Checks if a PersonaMatrix is stale against the available model catalog.
+/// Returns true if:
+/// 1. Any assigned model in the matrix is missing from `available_model_ids` (model deprecated/renamed).
+/// 2. `matrix.catalog_hash` is recorded and does not match the computed hash of `available_model_ids` (new models added or catalog changed).
+#[must_use]
+pub fn is_matrix_stale_against_catalog(
+    matrix: &PersonaMatrix,
+    available_model_ids: &[String],
+) -> bool {
+    if available_model_ids.is_empty() {
+        return false;
+    }
+
+    // Check if an assigned model no longer exists
+    if matrix.assignments.values().any(|cfg| {
+        !available_model_ids
+            .iter()
+            .any(|id| id.eq_ignore_ascii_case(&cfg.model))
+    }) {
+        return true;
+    }
+
+    // Check if catalog hash changed (if a catalog hash was previously recorded)
+    if let Some(ref saved_hash) = matrix.catalog_hash {
+        let current_hash = compute_catalog_hash(available_model_ids);
+        if saved_hash != &current_hash {
+            return true;
+        }
+    }
+
+    false
+}
+
 /// Trait abstraction for retrieving model quota status and running classification prompts.
 pub trait ModelQuotaProvider: Send + Sync {
     fn fetch_usage_output(&self, bin_path: &str) -> Option<String>;
@@ -264,20 +399,33 @@ pub fn resolve_or_reclassify_matrix_with_usage(
 ) -> PersonaMatrix {
     let cached_matrix = PersonaMatrix::read_from_file(runtime_dir);
 
-    if let Some(m) = cached_matrix.as_ref() {
-        let is_stale = usage_output.is_some_and(|usage| matrix_has_exhausted_models(m, usage));
-        if !is_stale {
-            return m.clone();
-        }
-    }
-
     if let Some(models_output) = quota_provider.fetch_models_output(provider_bin) {
+        let available_ids = parse_available_model_ids(&models_output);
+        let catalog_hash = compute_catalog_hash(&available_ids);
+
+        // If we had a cached matrix, check if it's still fresh against the catalog and usage
+        if let Some(m) = cached_matrix.as_ref() {
+            let is_stale = !has_all_mandatory_personas(m)
+                || is_matrix_stale_against_catalog(m, &available_ids)
+                || usage_output.is_some_and(|usage| is_matrix_stale(m, usage));
+            if !is_stale {
+                return m.clone();
+            }
+        }
+
         let prompt = build_classification_prompt(&models_output, usage_output);
         let response_json = quota_provider.execute_classification_prompt(provider_bin, &prompt);
         let new_matrix = response_json.as_deref().and_then(parse_ai_matrix_json);
-        if let Some(matrix) = new_matrix.filter(|m| !m.assignments.is_empty()) {
+        if let Some(mut matrix) = new_matrix.filter(|m| !m.assignments.is_empty()) {
+            matrix.catalog_hash = Some(catalog_hash);
             let _ = matrix.write_to_file(runtime_dir);
             return matrix;
+        }
+    } else if let Some(m) = cached_matrix.as_ref() {
+        let is_stale = !has_all_mandatory_personas(m)
+            || usage_output.is_some_and(|usage| is_matrix_stale(m, usage));
+        if !is_stale {
+            return m.clone();
         }
     }
 
@@ -585,5 +733,172 @@ Please let me know if you need changes."#;
             Some("Gemini Models\tWeekly Limit Remaining\t80%\t2026-08-26T21:04:52Z"),
         );
         assert_eq!(matrix.get("smith").unwrap().model, "gemini-3.7-flash");
+    }
+
+    fn create_test_matrix(adversarial: bool) -> PersonaMatrix {
+        let mut matrix = PersonaMatrix {
+            adversarial_pairing_active: adversarial,
+            ..Default::default()
+        };
+        for p in MANDATORY_PERSONAS {
+            let model = if *p == "inspector" || *p == "auditor" || *p == "chief" {
+                if adversarial {
+                    "claude-sonnet-4-6"
+                } else {
+                    "gemini-3.7-flash"
+                }
+            } else {
+                "gemini-3.7-flash"
+            };
+            matrix.assignments.insert(
+                p.to_string(),
+                PersonaModelConfig {
+                    model: model.to_string(),
+                    effort: "medium".to_string(),
+                },
+            );
+        }
+        matrix
+    }
+
+    #[test]
+    fn should_parse_available_model_ids_and_compute_hash() {
+        let output = "Fetching available models...\ngemini-3.7-flash-high\tGemini Flash\nclaude-sonnet-4-6\tClaude Sonnet\n";
+        let ids = parse_available_model_ids(output);
+        assert_eq!(ids, vec!["gemini-3.7-flash-high", "claude-sonnet-4-6"]);
+
+        let hash1 = compute_catalog_hash(&ids);
+        let hash2 = compute_catalog_hash(&[
+            "claude-sonnet-4-6".to_string(),
+            "gemini-3.7-flash-high".to_string(),
+        ]);
+        assert_eq!(hash1, hash2, "hash should be order-independent");
+    }
+
+    #[test]
+    fn should_detect_stale_matrix_when_mandatory_personas_missing() {
+        let mut incomplete_matrix = PersonaMatrix::default();
+        incomplete_matrix.assignments.insert(
+            "smith".to_string(),
+            PersonaModelConfig {
+                model: "gemini-3.7-flash".to_string(),
+                effort: "medium".to_string(),
+            },
+        );
+        assert!(!has_all_mandatory_personas(&incomplete_matrix));
+        assert!(is_matrix_stale(
+            &incomplete_matrix,
+            "Gemini Models\tWeekly Limit Remaining\t80%\t2026-08-26T21:04:52Z"
+        ));
+    }
+
+    #[test]
+    fn should_detect_stale_matrix_when_assigned_model_disappears_or_catalog_changes() {
+        let matrix = create_test_matrix(true);
+        let catalog_current = vec![
+            "gemini-3.7-flash".to_string(),
+            "claude-sonnet-4-6".to_string(),
+        ];
+        assert!(!is_matrix_stale_against_catalog(&matrix, &catalog_current));
+
+        // Model disappeared (e.g. claude removed)
+        let catalog_deprecated = vec!["gemini-3.7-flash".to_string()];
+        assert!(is_matrix_stale_against_catalog(
+            &matrix,
+            &catalog_deprecated
+        ));
+
+        // Catalog hash changed
+        let mut matrix_with_hash = matrix.clone();
+        matrix_with_hash.catalog_hash = Some(compute_catalog_hash(&catalog_current));
+        assert!(!is_matrix_stale_against_catalog(
+            &matrix_with_hash,
+            &catalog_current
+        ));
+
+        let catalog_extended = vec![
+            "gemini-3.7-flash".to_string(),
+            "claude-sonnet-4-6".to_string(),
+            "gpt-5".to_string(),
+        ];
+        assert!(is_matrix_stale_against_catalog(
+            &matrix_with_hash,
+            &catalog_extended
+        ));
+    }
+
+    #[test]
+    fn should_evaluate_is_matrix_stale_correctly() {
+        let active_matrix = create_test_matrix(true);
+        let usage_both_available = "Gemini Models\tWeekly Limit Remaining\t50%\t2026-08-26T21:04:52Z\nClaude and GPT models\tWeekly Limit Remaining\t50%\t2026-08-26T21:04:52Z";
+        assert!(!is_matrix_stale(&active_matrix, usage_both_available));
+
+        let usage_claude_exhausted = "Gemini Models\tWeekly Limit Remaining\t50%\t2026-08-26T21:04:52Z\nClaude and GPT models\tWeekly Limit Remaining\t0%\t2026-08-26T21:04:52Z";
+        assert!(is_matrix_stale(&active_matrix, usage_claude_exhausted));
+
+        let inactive_matrix = create_test_matrix(false);
+
+        // When multiple categories are available, inactive matrix is stale (recovery)
+        assert!(is_matrix_stale(&inactive_matrix, usage_both_available));
+
+        // When only Gemini is available, inactive matrix is NOT stale (cannot do better)
+        assert!(!is_matrix_stale(&inactive_matrix, usage_claude_exhausted));
+    }
+
+    #[test]
+    fn should_reclassify_matrix_when_adversarial_recovery_is_possible() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let initial_matrix = create_test_matrix(false);
+        initial_matrix.write_to_file(temp_dir.path()).unwrap();
+
+        let mock = MockProvider {
+            usage: Some("Gemini Models\tWeekly Limit Remaining\t50%\t2026-08-26T21:04:52Z\nClaude and GPT models\tWeekly Limit Remaining\t50%\t2026-08-26T21:04:52Z".to_string()),
+            models: Some("gemini-3.7-flash   Gemini Flash\nclaude-sonnet-4-6   Claude Sonnet".to_string()),
+            ai_response: Some(r#"{"assignments":{"smith":{"model":"gemini-3.7-flash","effort":"medium"},"inspector":{"model":"claude-sonnet-4-6","effort":"high"},"auditor":{"model":"claude-sonnet-4-6","effort":"high"},"chief":{"model":"claude-sonnet-4-6","effort":"high"},"analyst":{"model":"gemini-3.7-flash","effort":"high"},"planner":{"model":"gemini-3.7-flash","effort":"high"},"foreman":{"model":"gemini-3.7-flash","effort":"medium"},"integrator":{"model":"gemini-3.7-flash","effort":"medium"}},"adversarial_pairing_active":true}"#.to_string()),
+        };
+
+        let updated = resolve_or_reclassify_matrix(temp_dir.path(), "agy", &mock);
+        assert!(updated.adversarial_pairing_active);
+        assert_eq!(updated.get("inspector").unwrap().model, "claude-sonnet-4-6");
+        assert!(updated.catalog_hash.is_some());
+    }
+
+    #[test]
+    fn should_reclassify_matrix_when_assigned_model_missing_from_catalog() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let initial_matrix = create_test_matrix(true);
+        // initial_matrix has claude-sonnet-4-6 for inspector
+        initial_matrix.write_to_file(temp_dir.path()).unwrap();
+
+        // The mock catalog only has gemini models (claude was removed)
+        let mock = MockProvider {
+            usage: Some("Gemini Models\tWeekly Limit Remaining\t80%\t2026-08-26T21:04:52Z".to_string()),
+            models: Some("gemini-3.7-flash   Gemini Flash".to_string()),
+            ai_response: Some(r#"{"assignments":{"smith":{"model":"gemini-3.7-flash","effort":"medium"},"inspector":{"model":"gemini-3.7-flash","effort":"high"},"auditor":{"model":"gemini-3.7-flash","effort":"high"},"chief":{"model":"gemini-3.7-flash","effort":"high"},"analyst":{"model":"gemini-3.7-flash","effort":"high"},"planner":{"model":"gemini-3.7-flash","effort":"high"},"foreman":{"model":"gemini-3.7-flash","effort":"medium"},"integrator":{"model":"gemini-3.7-flash","effort":"medium"}},"adversarial_pairing_active":false}"#.to_string()),
+        };
+
+        let updated = resolve_or_reclassify_matrix(temp_dir.path(), "agy", &mock);
+        assert_eq!(updated.get("inspector").unwrap().model, "gemini-3.7-flash");
+        assert!(!updated.adversarial_pairing_active);
+    }
+
+    #[test]
+    fn should_reclassify_matrix_when_catalog_hash_drift_detected() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let mut initial_matrix = create_test_matrix(false);
+        // Set an old catalog hash (e.g. from when only gemini-3.7-flash was available)
+        initial_matrix.catalog_hash = Some(compute_catalog_hash(&["gemini-3.7-flash".to_string()]));
+        initial_matrix.write_to_file(temp_dir.path()).unwrap();
+
+        // New models catalog appeared with claude-opus-4-6
+        let mock = MockProvider {
+            usage: Some("Gemini Models\tWeekly Limit Remaining\t80%\t2026-08-26T21:04:52Z\nClaude and GPT models\tWeekly Limit Remaining\t80%\t2026-08-26T21:04:52Z".to_string()),
+            models: Some("gemini-3.7-flash   Gemini Flash\nclaude-opus-4-6   Claude Opus".to_string()),
+            ai_response: Some(r#"{"assignments":{"smith":{"model":"gemini-3.7-flash","effort":"medium"},"inspector":{"model":"claude-opus-4-6","effort":"high"},"auditor":{"model":"claude-opus-4-6","effort":"high"},"chief":{"model":"claude-opus-4-6","effort":"high"},"analyst":{"model":"gemini-3.7-flash","effort":"high"},"planner":{"model":"gemini-3.7-flash","effort":"high"},"foreman":{"model":"gemini-3.7-flash","effort":"medium"},"integrator":{"model":"gemini-3.7-flash","effort":"medium"}},"adversarial_pairing_active":true}"#.to_string()),
+        };
+
+        let updated = resolve_or_reclassify_matrix(temp_dir.path(), "agy", &mock);
+        assert_eq!(updated.get("inspector").unwrap().model, "claude-opus-4-6");
+        assert!(updated.adversarial_pairing_active);
     }
 }
