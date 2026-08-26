@@ -19,10 +19,14 @@ The Anvil composes the selected library's own tool-calling/MCP-client support wi
 ### 2.3 I/O Boundary & Trait Abstractions (RE-28, RE-26)
 - Tool Execution: Trait: `ToolDispatcher` | Real impl: `FurnaceToolDispatcher` | Test double: `MockToolDispatcher`
 
-### 2.4 Hyrum's Law Awareness
+### 2.4 Integration, Mounting & Routing Architecture (RE-81, RE-82)
+- Tool Dispatcher Mounting: Mount point: MCP Client Bridge (`crates/forge-core/src/anvil/dispatcher.rs`) | Route/Command: `dispatch()` invocation | Event/Trigger: Tool call JSON-RPC request to Furnace
+- Turn Loop Mounting: Mount point: Anvil Engine (`crates/forge-core/src/anvil/engine.rs`) | Route/Command: `AnvilEngine::run()` | Event/Trigger: Persona pulse reasoning loop
+
+### 2.5 Hyrum's Law Awareness
 - Furnace's tool list (`list_tools`) is read at Anvil startup; if Furnace's tool schema changes shape at runtime (e.g. mid-session facility update), a stale cached schema in the Anvil could silently mismatch actual tool behavior.
 
-### 2.5 External Dependencies (RE-35)
+### 2.6 External Dependencies (RE-35)
 - No new external dependencies beyond B002's confirmed library — reuses its MCP-client capability.
 
 ## 3. BDD SCENARIOS (RE-20)
@@ -34,15 +38,8 @@ The Anvil composes the selected library's own tool-calling/MCP-client support wi
 
 ### 3.2 Provable Properties (Invariants)
 - P-1 (Single Tool Authority): Every tool call in this blueprint's tests SHALL be traced to an actual Furnace MCP request — no tool is ever executed by Anvil-local code.
-- P-2 (State Consistency): Conversation state after N turns SHALL always be reconstructible as an ordered list of (message, tool-call, tool-result) tuples for audit purposes (consumed later by B004-T03).
+- P-2 (State Consistency): Conversation state after N turns SHALL always be reconstructible as an ordered list of (message, tool-call, tool-result) tuples for audit purposes.
 
 ## 4. SUCCESS CRITERIA
-- A single Furnace tool (e.g. `read_pulse`, chosen for being read-only/side-effect-free) can be called successfully through the full Anvil turn loop, against a real running Furnace instance, in an integration test.
+- A single Furnace tool (e.g. `read_pulse`) can be called successfully through the full Anvil turn loop, against a real running Furnace instance, in an integration test.
 - Multi-turn conversations (at least 3 sequential tool calls) complete correctly and terminate.
-
-<!-- 
-PLANNER WARNING: 
-When generating tasks from this blueprint, they MUST be Thin Vertical Slices. 
-Tasks should implement testable functionality from interface out to the core. 
-Avoid horizontal, component-only task boundaries. 
--->

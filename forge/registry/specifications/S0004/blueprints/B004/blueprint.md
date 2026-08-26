@@ -20,10 +20,14 @@ Each concern in this blueprint is a distinct middleware layer wrapping `AnvilEng
 - Stagnation Tracking: Pure logic (in-memory call-signature history); no I/O boundary.
 - Audit Persistence: Trait: reuses existing `AuditLog::record` (crate::registry / pure::audit); Test double: existing in-memory test harness already used elsewhere in the codebase.
 
-### 2.4 Hyrum's Law Awareness
+### 2.4 Integration, Mounting & Routing Architecture (RE-81, RE-82)
+- Protocol Wrapper Mounting: Mount point: Anvil Engine Pipeline (`crates/forge-core/src/anvil/protocol.rs`) | Route/Command: Tool call decorator pipeline | Event/Trigger: Tool dispatch inspection & stagnation check
+- Audit Stream Mounting: Mount point: Audit Log Collector (`crates/forge-core/src/pure/audit.rs`) | Route/Command: `AuditRecorder::record_turn()` | Event/Trigger: Turn completion event
+
+### 2.5 Hyrum's Law Awareness
 - Role/scope gating today implicitly assumes the caller is a separate OS process (agy/gemini) reaching Furnace over the wire; a long-lived in-process native engine changes the process-boundary assumptions Furnace's gate logic may have been informally relying on (e.g. one-role-per-process). This SHALL be explicitly verified, not assumed, in T01.
 
-### 2.5 External Dependencies (RE-35)
+### 2.6 External Dependencies (RE-35)
 - None. This blueprint is pure composition over existing Forge infrastructure (Furnace's gate logic, `pure::audit`).
 
 ## 3. BDD SCENARIOS (RE-20)
@@ -42,10 +46,3 @@ Each concern in this blueprint is a distinct middleware layer wrapping `AnvilEng
 - A simulated unauthorized tool call is rejected identically whether routed through the native engine or the existing executor.
 - A deliberately looping mock model triggers `StagnationError` within the configured turn threshold in a test.
 - 100% of turns in an integration test produce audit entries queryable via the existing `read_audit_log` tool.
-
-<!-- 
-PLANNER WARNING: 
-When generating tasks from this blueprint, they MUST be Thin Vertical Slices. 
-Tasks should implement testable functionality from interface out to the core. 
-Avoid horizontal, component-only task boundaries. 
--->

@@ -17,10 +17,14 @@ Rollout is gated by a feature flag (e.g. `FORGE_ANVIL_ROLES`, a comma-separated 
 ### 2.3 I/O Boundary & Trait Abstractions (RE-28, RE-26)
 - No new boundaries — reuses `AnvilEngine` (B003) and `ProtocolWrapper` (B004) as already-abstracted units; this blueprint is integration/rollout, not new core logic.
 
-### 2.4 Hyrum's Law Awareness
+### 2.4 Integration, Mounting & Routing Architecture (RE-81, RE-82)
+- Feature Flag Gating: Mount point: Worker Executor (`crates/forge-cli/src/commands/work/worker/executor/mod.rs`) | Route/Command: `FORGE_ANVIL_ROLES` parsing | Event/Trigger: Persona spawn decision
+- Native Anvil Dispatch: Mount point: Anvil Engine (`crates/forge-core/src/anvil/engine.rs`) | Route/Command: Task pulse execution | Event/Trigger: Turn loop execution for permitted roles
+
+### 2.5 Hyrum's Law Awareness
 - Existing findings/audit-log consumers (Chief, Foreman) may have implicit assumptions about log formatting or timing baked in from years of exclusively `agy`/`gemini`-driven pulses; the first native-engine rollout (T01, Inspector) is the first real test of whether those assumptions hold.
 
-### 2.5 External Dependencies (RE-35)
+### 2.6 External Dependencies (RE-35)
 - None new.
 
 ## 3. BDD SCENARIOS (RE-20)
@@ -38,10 +42,3 @@ Rollout is gated by a feature flag (e.g. `FORGE_ANVIL_ROLES`, a comma-separated 
 - Inspector, Auditor, and Smith each complete a real task pulse end-to-end on the native engine.
 - The Language Proof (Python/pytest) passes through the fully-wrapped engine, not a bare library call.
 - Each role's adoption is demonstrated to be independently reversible via the feature flag.
-
-<!-- 
-PLANNER WARNING: 
-When generating tasks from this blueprint, they MUST be Thin Vertical Slices. 
-Tasks should implement testable functionality from interface out to the core. 
-Avoid horizontal, component-only task boundaries. 
--->

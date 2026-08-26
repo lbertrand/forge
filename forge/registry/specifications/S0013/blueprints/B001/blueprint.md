@@ -19,10 +19,14 @@ A SQLite database (`forge/_runtime/graph.db`) stores nodes and edges representin
 - DB Store: Trait: `GraphDatabase` | Real impl: `SqliteGraphDatabase` | Test double: `MockGraphDatabase`
 - Parser: Trait: `SourceParser` | Real impl: `TreeSitterParser` | Test double: `MockSourceParser`
 
-### 2.4 Hyrum's Law Awareness
+### 2.4 Integration, Mounting & Routing Architecture (RE-81, RE-82)
+- ForgeGraph Engine Mounting: Mount point: CLI Discovery Engine (`crates/forge-cli/src/commands/graph.rs`) | Route/Command: `forge graph sync`, `forge graph query` | Event/Trigger: Workspace indexing and symbol queries
+- MCP Tool Dispatcher Mounting: Mount point: Furnace Tool Registry (`crates/furnace-mcp/src/tools/graph.rs`) | Route/Command: `graph_query`, `symbol_lookup` | Event/Trigger: Agent symbol navigation tool calls
+
+### 2.5 Hyrum's Law Awareness
 - SQLite db connections are local to each worktree; parallel processes modifying the db must be synchronized to prevent DB lock exceptions.
 
-### 2.5 External Dependencies (RE-35)
+### 2.6 External Dependencies (RE-35)
 - `tree-sitter`: Code structural parsing.
 - `rusqlite`: Local SQLite interaction.
 - `fastembed`: Local CPU-bound vector embeddings generation.
@@ -42,10 +46,3 @@ A SQLite database (`forge/_runtime/graph.db`) stores nodes and edges representin
 ## 4. SUCCESS CRITERIA
 - Sync Speed: `graph_sync` completes in < 5 seconds for a 100k LOC codebase.
 - Search Accuracy: 100% of defined symbols are queryable by direct reference and semantic meaning.
-
-<!-- 
-PLANNER WARNING: 
-When generating tasks from this blueprint, they MUST be Thin Vertical Slices. 
-Tasks should implement testable functionality from interface out to the core. 
-Avoid horizontal, component-only task boundaries. 
--->

@@ -19,10 +19,14 @@ A centralized `Spawner` manages sub-agent spawning, environment injection, TTY i
 - Process Spawning: Trait: `Spawner` | Real impl: `RealSpawner` | Test double: `MockSpawner`
 - LLM Communication: Trait: `ReasoningClient` | Real impl: `AnvilClient` | Test double: `MockReasoningClient`
 
-### 2.4 Hyrum's Law Awareness
+### 2.4 Integration, Mounting & Routing Architecture (RE-81, RE-82)
+- Spawner Subagent Mounting: Mount point: Orchestrator Subagent Spawner (`crates/forge-cli/src/commands/work/orchestrator/spawner.rs`) | Route/Command: Subagent spawning sequence | Event/Trigger: Foreman delegation to Smith subagent
+- Priority Management Tool Mounting: Mount point: Furnace Tool Registry (`crates/furnace-mcp/src/tools/priority.rs`) | Route/Command: `facility_manage_priority` tool call | Event/Trigger: Dynamic priority adjustment request
+
+### 2.5 Hyrum's Law Awareness
 - Process group IDs and TTY inheritance configurations may behave differently depending on the host OS shell environment.
 
-### 2.5 External Dependencies (RE-35)
+### 2.6 External Dependencies (RE-35)
 - Selected reasoning engine library (Rig/Goose/Zerostack): Rust library for type-safe tool calling and protocol enforcement.
 
 ## 3. BDD SCENARIOS (RE-20)
@@ -39,10 +43,3 @@ A centralized `Spawner` manages sub-agent spawning, environment injection, TTY i
 - Swarm Delegation: Structured feedback and delegation loops pass validation.
 - Native Manufacturing: Successful execution of a TDD pulse on a non-Rust project using only the native Anvil Engine.
 - Performance: Turn loop processing adds < 50ms latency per step.
-
-<!-- 
-PLANNER WARNING: 
-When generating tasks from this blueprint, they MUST be Thin Vertical Slices. 
-Tasks should implement testable functionality from interface out to the core. 
-Avoid horizontal, component-only task boundaries. 
--->

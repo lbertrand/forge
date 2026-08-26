@@ -17,10 +17,14 @@ This blueprint retires the single highest-risk unknown first: does the selected 
 ### 2.3 I/O Boundary & Trait Abstractions (RE-28, RE-26)
 - LLM Provider Communication: Trait: `AnvilClient` | Real impl: `RigAnvilClient` | Test double: `MockAnvilClient`
 
-### 2.4 Hyrum's Law Awareness
+### 2.4 Integration, Mounting & Routing Architecture (RE-81, RE-82)
+- Anvil Client Mounting: Mount point: Anvil Engine Core (`crates/forge-core/src/anvil/client.rs`) | Route/Command: `complete()` invocation | Event/Trigger: Turn loop prompt dispatch
+- Mock Fixture Harness: Mount point: Test Harness (`crates/forge-core/src/anvil/mock.rs`) | Route/Command: Hermetic test runner | Event/Trigger: Fixture playback in CI
+
+### 2.5 Hyrum's Law Awareness
 - Fixture files (recorded request/response pairs) are tied to the exact prompt/message shape at recording time; changing message construction upstream invalidates existing fixtures silently unless fixtures are versioned or content-hashed.
 
-### 2.5 External Dependencies (RE-35)
+### 2.6 External Dependencies (RE-35)
 - `rig-core` (pending B002-T01 confirmation): Rust library for LLM provider abstraction and tool-calling, MIT-licensed. Approval conditional on the spike in T01 confirming static-linking compatibility with S0018.
 
 ## 3. BDD SCENARIOS (RE-20)
@@ -36,12 +40,5 @@ This blueprint retires the single highest-risk unknown first: does the selected 
 
 ## 4. SUCCESS CRITERIA
 - A confirmed ADR entry in S0004 Section 7, replacing the preliminary findings.
-- `RigAnvilClient` successfully completes a real round-trip against the selected provider in a manual/ignored integration test (not part of default CI, to avoid live-API cost/flakiness in the standard suite).
+- `RigAnvilClient` successfully completes a real round-trip against the selected provider in a manual/ignored integration test.
 - `MockAnvilClient` passes the same trait-level unit tests as the real client, using recorded fixtures.
-
-<!-- 
-PLANNER WARNING: 
-When generating tasks from this blueprint, they MUST be Thin Vertical Slices. 
-Tasks should implement testable functionality from interface out to the core. 
-Avoid horizontal, component-only task boundaries. 
--->

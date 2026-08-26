@@ -18,10 +18,15 @@ The coordination core consists of the `Choreographer` polling loop, an `AtomicTr
 ### 2.3 I/O Boundary & Trait Abstractions (RE-28, RE-26)
 - Registry I/O: Trait: `RegistryWriter` | Real impl: `patch_manifest` / `AtomicTransaction` | Test double: `MockRegistryWriter`
 
-### 2.4 Hyrum's Law Awareness
+### 2.4 Integration, Mounting & Routing Architecture (RE-81, RE-82)
+- Choreographer Loop Mounting: Mount point: Orchestrator Engine (`crates/forge-cli/src/commands/work/orchestrator.rs`) | Route/Command: `forge work --choreography` | Event/Trigger: Parallel task lease acquisition & execution
+- Escalation Routing: Mount point: Planner Escalation Protocol (`crates/forge-cli/src/commands/work/orchestrator/escalation.rs`) | Route/Command: Escalation event | Event/Trigger: Specification blocker triggers Analyst persona spawn
+- Floor TUI Mounting: Mount point: Terminal Application Shell (`crates/forge-cli/src/commands/floor.rs`) | Route/Command: `forge floor` | Event/Trigger: State stream subscription and live TUI rendering
+
+### 2.5 Hyrum's Law Awareness
 - The lease expiry time is based on system clock; NTP drifts could theoretically affect lease duration.
 
-### 2.5 External Dependencies (RE-35)
+### 2.6 External Dependencies (RE-35)
 - `ratatui`: Used for the `forge floor` TUI.
 
 ## 3. BDD SCENARIOS (RE-20)
@@ -36,5 +41,5 @@ The coordination core consists of the `Choreographer` polling loop, an `AtomicTr
 - P-3 (Isolation): Parallel agents SHALL NOT access each other's worktree namespaces.
 
 ## 4. SUCCESS CRITERIA
-- Parallel Throughput: Support for ≥3 concurrent Foreman instances without Registry corruption.
+- Parallel Throughput: Support for >= 3 concurrent Foreman instances without Registry corruption.
 - Visibility: The `forge floor` TUI accurately reflects global facility state with < 1s latency.
