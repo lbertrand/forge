@@ -119,11 +119,11 @@ Single-agent reasoning setups or ad-hoc orchestration loops (e.g. basic shell sc
 
 ## 5. GLOBAL TECHNICAL ENVIRONMENT
 * Primary Language: Rust (`forge-core`, `forge-cli`, `furnace`).
-* Architecture: Swarm CLI/Service with persistent orchestration loop (`Governor`).
+* Architecture: Swarm CLI/Service with persistent orchestration loop (`Governor`) — structured as vertical spikes (RE-30) and closed user loops (RE-79).
 * State Management: Registry JSON is Primary Source of Truth; transient state decoupled into `_runtime/pulses/`.
 * Project Structure: Standard cargo workspace containing `crates/forge-core`, `crates/forge-cli`, and `crates/furnace`. Agent specs are embedded in the binary or project-local `forge/assets/agents/`. stdio and SSE transport protocols support MCP tool coordination.
 * Code Style: Pure Core (business logic) is completely decoupled from Effectful Shell (I/O, database, network) and cannot import Effectful modules. Source files are kept under 500 lines (SCALPEL standard).
-* Testing Strategy: Hermetic, deterministic testing without host leaks. Implementation code requires a failing test first (Red-Green-Refactor).
+* Testing Strategy: Hermetic, deterministic testing without host leaks, interactive wiring verification (RE-81). Implementation code requires a failing test first (Red-Green-Refactor).
 * Quality Gates: Automated Protocol Enforcer validating test compliance. Line coverage targets are set to 100% for the Pure Core and >=95% for the Effectful Shell. Mutation testing score (e.g., `cargo mutants`) target is 90%+. Formal verification (e.g., Kani) or property-based testing is mandated for critical modules.
 
 ## 6. SUCCESS CRITERIA
