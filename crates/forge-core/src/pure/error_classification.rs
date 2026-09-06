@@ -16,6 +16,22 @@ pub fn contains_status_code(msg: &str, code: &str) -> bool {
         let post_is_alphanumeric = post_char.is_some_and(|b| b.is_ascii_alphanumeric());
 
         if !pre_is_alphanumeric && !post_is_alphanumeric {
+            // Guard against file:line patterns like "manager.go:429]" or "src/lib.rs:503:"
+            if pre_char == Some(b':') && abs_idx > 1 {
+                let text_before = &msg[..abs_idx - 1];
+                let last_token = text_before
+                    .rsplit(|c: char| c.is_whitespace() || c == '[' || c == '(' || c == '<')
+                    .next()
+                    .unwrap_or("");
+                if last_token.contains('.')
+                    || last_token.contains('/')
+                    || post_char == Some(b']')
+                    || post_char == Some(b':')
+                {
+                    start = abs_idx + 1;
+                    continue;
+                }
+            }
             return true;
         }
         start = abs_idx + 1;
@@ -95,8 +111,15 @@ mod tests {
     #[test]
     fn should_detect_status_code_as_standalone_token() {
         assert!(contains_status_code("http 429 too many requests", "429"));
+        assert!(contains_status_code("error status: 429", "429"));
+        assert!(contains_status_code("status:429", "429"));
         assert!(!contains_status_code("error 14290", "429"));
         assert!(!contains_status_code("error 1429", "429"));
+        assert!(!contains_status_code(
+            "conversation_manager.go:429] Starting new conversation",
+            "429"
+        ));
+        assert!(!contains_status_code("src/lib.rs:503:10: error", "503"));
     }
 
     #[test]

@@ -123,14 +123,25 @@ fn handle_transient_error(
     pulse.context = Some(context);
     pulse.write(paths.cwd, paths.global_id)?;
 
-    registry::transition_task(
-        paths.task_path,
-        updated_task.status,
-        fallback_status,
-        Some(registry::AgentRole::Governor),
-        Some(paths.global_id),
-        None,
-    )?;
+    if updated_task.status != fallback_status
+        && let Err(e) = registry::transition_task(
+            paths.task_path,
+            updated_task.status,
+            fallback_status,
+            Some(registry::AgentRole::Governor),
+            Some(paths.global_id),
+            None,
+        )
+    {
+        let _ = tx.send(format!(
+            "[{}] [GOVERNOR] [{}] Warning: Could not rollback status ({} -> {}): {}",
+            timestamp(),
+            paths.global_id,
+            updated_task.status,
+            fallback_status,
+            e
+        ));
+    }
     Ok(WorkerResult::SoftFailure)
 }
 
@@ -250,14 +261,25 @@ fn handle_standard_failure(
 
     pulse.write(paths.cwd, paths.global_id)?;
 
-    registry::transition_task(
-        paths.task_path,
-        updated_task.status,
-        final_status,
-        Some(registry::AgentRole::Governor),
-        Some(paths.global_id),
-        None,
-    )?;
+    if updated_task.status != final_status
+        && let Err(e) = registry::transition_task(
+            paths.task_path,
+            updated_task.status,
+            final_status,
+            Some(registry::AgentRole::Governor),
+            Some(paths.global_id),
+            None,
+        )
+    {
+        let _ = tx.send(format!(
+            "[{}] [GOVERNOR] [{}] Warning: Could not transition status ({} -> {}): {}",
+            timestamp(),
+            paths.global_id,
+            updated_task.status,
+            final_status,
+            e
+        ));
+    }
     Ok(WorkerResult::SoftFailure)
 }
 
@@ -299,6 +321,17 @@ pub async fn handle_task_error(
         }
         return Ok(WorkerResult::Success);
     }
+
+    if updated_task.status == TaskStatus::Proposed && agent_name.eq_ignore_ascii_case("chief") {
+        let _ = tx.send(format!(
+            "[{}] [GOVERNOR] [{}] Task is already PROPOSED. Ignoring Chief trailing error: {}.",
+            timestamp(),
+            paths.global_id,
+            error
+        ));
+        return Ok(WorkerResult::Success);
+    }
+
     let mut pulse = TaskPulse::read(paths.cwd, paths.global_id)?;
 
     // Propagate all findings to pulse evidence for traceability (RE-10)
@@ -311,7 +344,9 @@ pub async fn handle_task_error(
         .iter()
         .rev()
         .find(|f| f.entry_type == registry::pulse::FindingType::Verdict)
-        .is_some_and(|f| f.agent == agent_name && f.verdict.as_deref() == Some("PASS"));
+        .is_some_and(|f| {
+            f.agent.eq_ignore_ascii_case(agent_name) && f.verdict.as_deref() == Some("PASS")
+        });
 
     if ghost_pass {
         return handle_ghost_pass(&mut pulse, &paths, agent_name, &error, tx);

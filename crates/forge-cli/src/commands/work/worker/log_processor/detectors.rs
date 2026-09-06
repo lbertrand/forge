@@ -113,6 +113,7 @@ pub fn success_detector(context: &mut LogContext, cleaned_line: &str) {
         || lower.contains("successfully implemented")
         || lower.contains("successfully transitioned")
         || lower.contains("transitioned the task pulse phase")
+        || (lower.contains("verdict") && lower.contains("pass"))
         || (lower.contains("\"type\"")
             && lower.contains("\"verdict\"")
             && lower.contains("\"pass\""))

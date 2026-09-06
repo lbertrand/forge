@@ -88,17 +88,18 @@ fn write_to_log_file(f: &mut std::fs::File, line: &str) {
 }
 
 fn clean_line(trimmed: &str) -> &str {
+    let s = trimmed
+        .strip_prefix("ERROR: logging before google.Init: ")
+        .unwrap_or(trimmed)
+        .trim();
     // Strip glog-style prefix if present (e.g., E0605 21:10:18.368523 25743 log.go:398])
-    if (trimmed.starts_with('I')
-        || trimmed.starts_with('W')
-        || trimmed.starts_with('E')
-        || trimmed.starts_with('F'))
-        && trimmed.len() > 5
-        && trimmed.as_bytes()[1..5].iter().all(u8::is_ascii_digit)
-        && trimmed.as_bytes()[5] == b' '
-        && let Some(idx) = trimmed.find(']')
+    if (s.starts_with('I') || s.starts_with('W') || s.starts_with('E') || s.starts_with('F'))
+        && s.len() > 5
+        && s.as_bytes()[1..5].iter().all(u8::is_ascii_digit)
+        && s.as_bytes()[5] == b' '
+        && let Some(idx) = s.find(']')
     {
-        return trimmed[idx + 1..].trim();
+        return s[idx + 1..].trim();
     }
     trimmed
 }
