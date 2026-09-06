@@ -284,14 +284,14 @@ pub async fn spawn_agent(
                 return Err(anyhow::anyhow!("Shutdown requested by user"));
             }
 
-            if let Some(ref err) = critical_error {
-                let contract_completed = if let Some(gid) = config.global_id {
-                    check_agent_contract_completed(config.project_root, gid, config.persona_name)
-                } else {
-                    false
-                };
+            let contract_completed = if let Some(gid) = config.global_id {
+                check_agent_contract_completed(config.project_root, gid, config.persona_name)
+            } else {
+                false
+            };
 
-                if contract_completed {
+            if contract_completed {
+                if let Some(ref err) = critical_error {
                     println!(
                         "[{}] [{}] [{}] Subagent completed state contract successfully. Ignoring trailing log warning: {}",
                         timestamp(),
@@ -300,9 +300,19 @@ pub async fn spawn_agent(
                         err
                     );
                 } else {
-                    // If we have a clear critical error and contract was not completed, treat it as a failure even if exit status is 0 (RE-40)
-                    return Err(anyhow::anyhow!("{agent_tag}: {err}"));
+                    println!(
+                        "[{}] [{}] [{}] pulse COMPLETED (Duration: {})",
+                        timestamp(),
+                        agent_tag,
+                        gid_display,
+                        duration_str
+                    );
                 }
+                return Ok(());
+            }
+
+            if let Some(ref err) = critical_error {
+                return Err(anyhow::anyhow!("{agent_tag}: {err}"));
             }
 
             if status.success() {
@@ -320,70 +330,20 @@ pub async fn spawn_agent(
                 if let Some(path) = log_path_val
                     && let Ok(content) = std::fs::read_to_string(&path)
                 {
-                    // Filter noise from tail (RE-66 Freshness Horizon)
-                    let filtered_lines: Vec<String> = content
+                    let lines: Vec<&str> = content
                         .lines()
-                        .map(|l| {
-                            let trimmed = l.trim();
-                            // Strip prefix for tail display as well
-                            if (trimmed.starts_with('I')
-                                || trimmed.starts_with('W')
-                                || trimmed.starts_with('E')
-                                || trimmed.starts_with('F'))
-                                && trimmed.len() > 30
-                                && trimmed.as_bytes()[1..5].iter().all(u8::is_ascii_digit)
-                                && trimmed.as_bytes()[5] == b' '
-                                && let Some(idx) = trimmed.find(']')
-                            {
-                                return trimmed[idx + 1..].trim();
-                            }
-                            trimmed
-                        })
-                        .filter(|trimmed| {
-                            let lower = trimmed.to_lowercase();
-                            let is_critical = lower.contains("resource_exhausted")
-                                || lower.contains("quota reached")
-                                || lower.contains("quota exceeded")
-                                || lower.contains("429")
-                                || lower.contains("individual quota reached");
-
-                            if is_critical {
-                                // Skip retry/attempt lines even in tail
-                                if lower.contains("retrying") || lower.contains("attempt") {
-                                    return false;
-                                }
-                                return true;
-                            }
-
-                            // Infrastructure and transient auth filters
-                            !(lower.contains(".go:")
-                                || lower.contains("server.go:")
-                                || lower.contains("v1internal:")
-                                || lower.contains("jsonrpc")
-                                || lower.contains("error getting token source")
-                                || lower.contains("failed to get load code assist response")
-                                || lower.contains("failed to get oauth token")
-                                || lower.contains("cache(")
-                                || lower.contains("singleflight refresh failed")
-                                || lower.contains("failed to poll")
-                                || lower.contains("initialized server successfully")
-                                || lower.contains("synced active project")
-                                || lower.contains("auth done received")
-                                || lower.contains("listexperiments")
-                                || lower.contains("fetchavailablemodels")
-                                || lower.contains("spawned background update process")
-                                || lower.contains("userinfo"))
-                        })
-                        .map(std::string::ToString::to_string)
+                        .map(str::trim)
+                        .filter(|l| !l.is_empty())
                         .collect();
-
-                    let tail_count = 30;
-                    let tail = if filtered_lines.len() > tail_count {
-                        filtered_lines[filtered_lines.len() - tail_count..].join("\n")
+                    let tail_count = 15;
+                    let tail = if lines.len() > tail_count {
+                        lines[lines.len() - tail_count..].join("\n")
                     } else {
-                        filtered_lines.join("\n")
+                        lines.join("\n")
                     };
-                    msg.push_str(&format!("\nTail from {}:\n{}", path.display(), tail));
+                    if !tail.is_empty() {
+                        msg.push_str(&format!("\nTail from {}:\n{}", path.display(), tail));
+                    }
                 }
 
                 return Err(anyhow::anyhow!(msg));
@@ -407,14 +367,8 @@ fn check_agent_contract_completed(
         {
             return true;
         }
-        let execution_phase = match persona_name.to_lowercase().as_str() {
-            "foreman" => forge_core::registry::PulsePhase::Idle,
-            "smith" => forge_core::registry::PulsePhase::Implementation,
-            "inspector" => forge_core::registry::PulsePhase::Inspection,
-            "auditor" => forge_core::registry::PulsePhase::Audit,
-            "chief" => forge_core::registry::PulsePhase::Review,
-            _ => forge_core::registry::PulsePhase::Idle,
-        };
+        let execution_phase =
+            crate::commands::work::worker::errors::map_agent_to_phase(persona_name);
         if ctx.phase != execution_phase && ctx.phase != forge_core::registry::PulsePhase::Idle {
             return true;
         }

@@ -22,13 +22,7 @@ fn handle_ghost_pass(
     tx: &tokio::sync::mpsc::UnboundedSender<String>,
 ) -> Result<WorkerResult> {
     let mut context = pulse.context.take().unwrap_or_default();
-    let execution_phase = match agent_name.to_lowercase().as_str() {
-        "smith" => forge_core::registry::PulsePhase::Implementation,
-        "inspector" => forge_core::registry::PulsePhase::Inspection,
-        "auditor" => forge_core::registry::PulsePhase::Audit,
-        "chief" => forge_core::registry::PulsePhase::Review,
-        _ => forge_core::registry::PulsePhase::Idle,
-    };
+    let execution_phase = map_agent_to_phase(agent_name);
     let phase_advanced =
         context.phase != execution_phase && context.phase != forge_core::registry::PulsePhase::Idle;
 
@@ -216,7 +210,7 @@ fn determine_final_status(
     }
 }
 
-fn map_agent_to_phase(agent_name: &str) -> forge_core::registry::PulsePhase {
+pub(crate) fn map_agent_to_phase(agent_name: &str) -> forge_core::registry::PulsePhase {
     match agent_name.to_lowercase().as_str() {
         "smith" => forge_core::registry::PulsePhase::Implementation,
         "inspector" => forge_core::registry::PulsePhase::Inspection,
