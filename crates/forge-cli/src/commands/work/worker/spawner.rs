@@ -190,7 +190,15 @@ pub async fn spawn_agent(
                 match line_res {
                     Ok(Some(l)) => {
                         last_activity = Instant::now();
-                        process_log_line(&l, &mut log_file, &agent_tag, gid_display, &mut suppressing_error, &mut critical_error, &mut last_line);
+                        let mut stream_ctx = crate::commands::work::worker::stream_processor::StreamContext {
+                            agent_tag: &agent_tag,
+                            global_id: gid_display,
+                            critical_error: &mut critical_error,
+                            last_line: &mut last_line,
+                        };
+                        if !crate::commands::work::worker::stream_processor::process_stream_line(&l, &mut log_file, &mut stream_ctx) {
+                            process_log_line(&l, &mut None, &agent_tag, gid_display, &mut suppressing_error, &mut critical_error, &mut last_line);
+                        }
                     }
                     _ => {
                         stdout_done = true;
@@ -207,7 +215,15 @@ pub async fn spawn_agent(
                 match line_res {
                     Ok(Some(l)) => {
                         last_activity = Instant::now();
-                        process_log_line(&l, &mut log_file, &agent_tag, gid_display, &mut suppressing_error, &mut critical_error, &mut last_line);
+                        let mut stream_ctx = crate::commands::work::worker::stream_processor::StreamContext {
+                            agent_tag: &agent_tag,
+                            global_id: gid_display,
+                            critical_error: &mut critical_error,
+                            last_line: &mut last_line,
+                        };
+                        if !crate::commands::work::worker::stream_processor::process_stream_line(&l, &mut log_file, &mut stream_ctx) {
+                            process_log_line(&l, &mut None, &agent_tag, gid_display, &mut suppressing_error, &mut critical_error, &mut last_line);
+                        }
                     }
                     _ => {
                         stderr_done = true;
@@ -269,8 +285,24 @@ pub async fn spawn_agent(
             }
 
             if let Some(ref err) = critical_error {
-                // If we have a clear critical error, treat it as a failure even if exit status is 0 (RE-40)
-                return Err(anyhow::anyhow!("{agent_tag}: {err}"));
+                let contract_completed = if let Some(gid) = config.global_id {
+                    check_agent_contract_completed(config.project_root, gid, config.persona_name)
+                } else {
+                    false
+                };
+
+                if contract_completed {
+                    println!(
+                        "[{}] [{}] [{}] Subagent completed state contract successfully. Ignoring trailing log warning: {}",
+                        timestamp(),
+                        agent_tag,
+                        gid_display,
+                        err
+                    );
+                } else {
+                    // If we have a clear critical error and contract was not completed, treat it as a failure even if exit status is 0 (RE-40)
+                    return Err(anyhow::anyhow!("{agent_tag}: {err}"));
+                }
             }
 
             if status.success() {
@@ -358,4 +390,46 @@ pub async fn spawn_agent(
             }
         }
     }
+}
+
+fn check_agent_contract_completed(
+    project_root: &std::path::Path,
+    global_id: &str,
+    persona_name: &str,
+) -> bool {
+    // Check pulse state
+    if let Ok(pulse) = forge_core::registry::TaskPulse::read(project_root, global_id)
+        && let Some(ctx) = pulse.context
+    {
+        if ctx.status == Some(forge_core::registry::TaskStatus::Proposed)
+            || ctx.status == Some(forge_core::registry::TaskStatus::Completed)
+            || ctx.phase == forge_core::registry::PulsePhase::Proposed
+        {
+            return true;
+        }
+        let execution_phase = match persona_name.to_lowercase().as_str() {
+            "foreman" => forge_core::registry::PulsePhase::Idle,
+            "smith" => forge_core::registry::PulsePhase::Implementation,
+            "inspector" => forge_core::registry::PulsePhase::Inspection,
+            "auditor" => forge_core::registry::PulsePhase::Audit,
+            "chief" => forge_core::registry::PulsePhase::Review,
+            _ => forge_core::registry::PulsePhase::Idle,
+        };
+        if ctx.phase != execution_phase && ctx.phase != forge_core::registry::PulsePhase::Idle {
+            return true;
+        }
+    }
+
+    // Check findings log for PASS verdict
+    if let Ok(findings) = forge_core::registry::TaskPulse::read_findings(project_root, global_id)
+        && findings.iter().any(|f| {
+            f.agent.eq_ignore_ascii_case(persona_name)
+                && f.entry_type == forge_core::registry::FindingType::Verdict
+                && f.verdict.as_deref() == Some("PASS")
+        })
+    {
+        return true;
+    }
+
+    false
 }

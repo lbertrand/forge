@@ -24,8 +24,14 @@ mod when_building_executor_arguments {
         let config = create_test_config(project_path);
         let executor_arguments = executor.args_with_provider(&config, &NoopModelQuotaProvider);
 
+        assert!(executor_arguments.contains(&"--output-format".to_string()));
+        assert!(executor_arguments.contains(&"stream-json".to_string()));
         assert!(executor_arguments.contains(&"--log-file".to_string()));
-        assert!(executor_arguments.contains(&"/dev/stderr".to_string()));
+        assert!(
+            executor_arguments
+                .iter()
+                .any(|arg| arg.ends_with("agent_internal.log"))
+        );
         assert!(executor_arguments.contains(&"--add-dir".to_string()));
         assert!(executor_arguments.contains(&config.workspace_path.to_str().unwrap().to_string()));
         assert!(executor_arguments.contains(&"--dangerously-skip-permissions".to_string()));

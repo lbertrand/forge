@@ -38,15 +38,18 @@ fn handle_ghost_pass(
             timestamp(), paths.global_id, agent_name, error
         ));
         context.phase = forge_core::registry::PulsePhase::Idle;
+        pulse.context = Some(context);
+        pulse.write(paths.cwd, paths.global_id)?;
+        Ok(WorkerResult::SoftFailure)
     } else {
         let _ = tx.send(format!(
             "[{}] [GOVERNOR] [{}] GHOST PASS DETECTED: Agent {} recorded PASS and successfully transitioned phase to {} despite trailing error ({}).",
             timestamp(), paths.global_id, agent_name, context.phase, error
         ));
+        pulse.context = Some(context);
+        pulse.write(paths.cwd, paths.global_id)?;
+        Ok(WorkerResult::Success)
     }
-    pulse.context = Some(context);
-    pulse.write(paths.cwd, paths.global_id)?;
-    Ok(WorkerResult::SoftFailure)
 }
 
 fn handle_fatal_quota(
@@ -78,14 +81,23 @@ fn handle_fatal_quota(
     pulse.context = Some(context);
     pulse.write(paths.cwd, paths.global_id)?;
 
-    registry::transition_task(
-        paths.task_path,
-        updated_task.status,
-        fallback_status,
-        Some(registry::AgentRole::Governor),
-        Some(paths.global_id),
-        None,
-    )?;
+    if !phase_advanced
+        && updated_task.status != fallback_status
+        && forge_core::pure::task_machine::TaskMachine::is_transition_legal(
+            updated_task.status,
+            fallback_status,
+            Some(registry::AgentRole::Governor),
+        )
+    {
+        registry::transition_task(
+            paths.task_path,
+            updated_task.status,
+            fallback_status,
+            Some(registry::AgentRole::Governor),
+            Some(paths.global_id),
+            None,
+        )?;
+    }
     Ok(WorkerResult::Shutdown)
 }
 
@@ -123,7 +135,13 @@ fn handle_transient_error(
     pulse.context = Some(context);
     pulse.write(paths.cwd, paths.global_id)?;
 
-    if updated_task.status != fallback_status
+    if !phase_advanced
+        && updated_task.status != fallback_status
+        && forge_core::pure::task_machine::TaskMachine::is_transition_legal(
+            updated_task.status,
+            fallback_status,
+            Some(registry::AgentRole::Governor),
+        )
         && let Err(e) = registry::transition_task(
             paths.task_path,
             updated_task.status,
@@ -262,6 +280,11 @@ fn handle_standard_failure(
     pulse.write(paths.cwd, paths.global_id)?;
 
     if updated_task.status != final_status
+        && forge_core::pure::task_machine::TaskMachine::is_transition_legal(
+            updated_task.status,
+            final_status,
+            Some(registry::AgentRole::Governor),
+        )
         && let Err(e) = registry::transition_task(
             paths.task_path,
             updated_task.status,
@@ -322,9 +345,9 @@ pub async fn handle_task_error(
         return Ok(WorkerResult::Success);
     }
 
-    if updated_task.status == TaskStatus::Proposed && agent_name.eq_ignore_ascii_case("chief") {
+    if updated_task.status == TaskStatus::Proposed {
         let _ = tx.send(format!(
-            "[{}] [GOVERNOR] [{}] Task is already PROPOSED. Ignoring Chief trailing error: {}.",
+            "[{}] [GOVERNOR] [{}] Task is already PROPOSED. Ignoring trailing subagent error: {}.",
             timestamp(),
             paths.global_id,
             error

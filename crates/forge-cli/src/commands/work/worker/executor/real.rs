@@ -72,8 +72,22 @@ impl RealExecutor {
         let mut args = Vec::new();
 
         if !config.is_interactive {
+            args.push("--output-format".to_string());
+            args.push("stream-json".to_string());
+
+            let log_path = if let Some(gid) = config.global_id {
+                config
+                    .project_root
+                    .join("forge/_runtime/tasks")
+                    .join(gid)
+                    .join("agent_internal.log")
+            } else {
+                config
+                    .project_root
+                    .join("forge/_runtime/agent_internal.log")
+            };
             args.push("--log-file".to_string());
-            args.push("/dev/stderr".to_string());
+            args.push(log_path.to_string_lossy().to_string());
         }
 
         args.push("--add-dir".to_string());

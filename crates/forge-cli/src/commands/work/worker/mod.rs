@@ -7,6 +7,7 @@ pub mod ready;
 pub mod ready_helpers;
 pub mod review;
 pub mod spawner;
+pub mod stream_processor;
 
 use std::path::Path;
 
@@ -70,3 +71,4 @@ pub use self::ready::process_ready_task_inner;
 pub use self::review::process_review_task;
 pub use self::review::process_review_task_inner;
 pub use self::spawner::spawn_agent;
+pub use self::stream_processor::process_stream_line;

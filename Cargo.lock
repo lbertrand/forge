@@ -534,6 +534,7 @@ dependencies = [
  "furnace-mcp",
  "git2",
  "libc",
+ "serde",
  "serde_json",
  "tempfile",
  "tokio",
