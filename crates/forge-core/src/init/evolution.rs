@@ -105,38 +105,6 @@ fn update_furnace_mcp_config(path: &Path) -> Result<()> {
         serde_json::json!({})
     };
 
-    let eager_tools = vec![
-        "read_manifest",
-        "read_gates",
-        "read_specification",
-        "write_specification",
-        "read_blueprint",
-        "write_blueprint",
-        "read_task_definition",
-        "write_task_definition",
-        "transition_task",
-        "industrial_merge",
-        "add_worktree",
-        "remove_worktree",
-        "prune_worktree",
-        "sanitize",
-        "verify_ears",
-        "verify_bdd",
-        "verify_coverage",
-        "verify_purity",
-        "verify_modularity",
-        "sync_facility",
-        "read_pulse",
-        "patch_pulse",
-        "transition_pulse_phase",
-        "read_crisis",
-        "patch_crisis",
-        "read_audit_log",
-        "read_findings",
-        "append_finding",
-        "append_audit",
-    ];
-
     let servers = settings
         .as_object_mut()
         .unwrap()
@@ -146,10 +114,7 @@ fn update_furnace_mcp_config(path: &Path) -> Result<()> {
         "furnace".to_string(),
         serde_json::json!({
             "command": "furnace",
-            "args": ["--stdio"],
-            "tools": {
-                "eager": eager_tools
-            }
+            "args": ["--stdio"]
         }),
     );
 
