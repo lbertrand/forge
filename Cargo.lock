@@ -600,6 +600,7 @@ dependencies = [
  "tempfile",
  "tokio",
  "tower",
+ "walkdir",
 ]
 
 [[package]]

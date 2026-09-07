@@ -85,6 +85,38 @@ pub fn list_tools() -> serde_json::Value {
     })
 }
 
+fn resolve_scoped_path(project_root: &Path, scope: Option<&str>, path_str: &str) -> std::path::PathBuf {
+    let rel = path_str.trim_start_matches('/');
+    if let Some(scope_id) = scope {
+        let ws_root = project_root.join("forge/_runtime/workspaces").join(scope_id);
+        if ws_root.exists() {
+            let candidate = ws_root.join(rel);
+            if candidate.exists() {
+                return candidate;
+            }
+            if !path_str.contains('/') {
+                for entry in walkdir::WalkDir::new(&ws_root).into_iter().filter_map(Result::ok) {
+                    if entry.file_type().is_file() && entry.file_name() == std::ffi::OsStr::new(path_str) {
+                        return entry.into_path();
+                    }
+                }
+            }
+        }
+    }
+    let direct = project_root.join(rel);
+    if direct.exists() {
+        return direct;
+    }
+    if !path_str.contains('/') {
+        for entry in walkdir::WalkDir::new(project_root).into_iter().filter_map(Result::ok) {
+            if entry.file_type().is_file() && entry.file_name() == std::ffi::OsStr::new(path_str) {
+                return entry.into_path();
+            }
+        }
+    }
+    direct
+}
+
 pub async fn call_tool(
     name: &str,
     arguments: &serde_json::Value,
@@ -115,7 +147,7 @@ pub async fn call_tool(
             let Some(path_str) = arguments["path"].as_str() else {
                 return tool_error("Missing required parameter: path");
             };
-            let path = project_root.join(path_str);
+            let path = resolve_scoped_path(project_root, scope.as_deref(), path_str);
             match CoverageValidator::parse_lcov(&path) {
                 Ok(report) => tool_result(format!("Coverage verified: {}%", report.percentage)),
                 Err(e) => tool_result(format!("Coverage report error: {e}")),
@@ -125,7 +157,7 @@ pub async fn call_tool(
             let Some(path_str) = arguments["path"].as_str() else {
                 return tool_error("Missing required parameter: path");
             };
-            let path = project_root.join(path_str);
+            let path = resolve_scoped_path(project_root, scope.as_deref(), path_str);
             match MutationValidator::parse_summary(&path) {
                 Ok(report) => {
                     tool_result(format!("Mutation score verified: {}%", report.percentage))
@@ -141,7 +173,7 @@ pub async fn call_tool(
             let Some(path_str) = arguments["path"].as_str() else {
                 return tool_error("Missing required parameter: path");
             };
-            let full_path = project_root.join(path_str);
+            let full_path = resolve_scoped_path(project_root, scope.as_deref(), path_str);
             if !full_path.exists() {
                 return tool_error("File not found");
             }
@@ -191,6 +223,17 @@ pub async fn call_tool(
                 overall_status: "PASS".to_string(),
             };
 
+            let execution_dir = if let Some(scope_id) = scope.as_deref() {
+                let ws = project_root.join("forge/_runtime/workspaces").join(scope_id);
+                if ws.exists() {
+                    ws
+                } else {
+                    project_root.to_path_buf()
+                }
+            } else {
+                project_root.to_path_buf()
+            };
+
             for (gate_name, gate_config) in manifest.config.gates {
                 if gate_config.command == "NOT MANDATED" {
                     continue;
@@ -200,14 +243,14 @@ pub async fn call_tool(
                     Command::new("cmd")
                         .arg("/C")
                         .arg(command_str)
-                        .current_dir(project_root)
+                        .current_dir(&execution_dir)
                         .output()
                         .await
                 } else {
                     Command::new("sh")
                         .arg("-c")
                         .arg(command_str)
-                        .current_dir(project_root)
+                        .current_dir(&execution_dir)
                         .output()
                         .await
                 };

@@ -107,6 +107,42 @@ mod when_verifying_modularity {
         .await;
         assert!(!res["isError"].as_bool().unwrap());
     }
+
+    #[tokio::test]
+    async fn should_resolve_file_in_task_worktree_when_scope_is_provided() {
+        let temp = tempdir().unwrap();
+        let ws_dir = temp.path().join("forge/_runtime/workspaces/TASK-01/crates/sub");
+        std::fs::create_dir_all(&ws_dir).unwrap();
+        std::fs::write(ws_dir.join("component.rs"), "fn comp() {}\n").unwrap();
+
+        let res = call_tool(
+            "verify_modularity",
+            &json!({"path": "crates/sub/component.rs"}),
+            temp.path(),
+            None,
+            Some("TASK-01".to_string()),
+        )
+        .await;
+        assert!(!res["isError"].as_bool().unwrap());
+    }
+
+    #[tokio::test]
+    async fn should_resolve_bare_filename_in_task_worktree() {
+        let temp = tempdir().unwrap();
+        let ws_dir = temp.path().join("forge/_runtime/workspaces/TASK-01/deep/nested");
+        std::fs::create_dir_all(&ws_dir).unwrap();
+        std::fs::write(ws_dir.join("skeleton.rs"), "fn skeleton() {}\n").unwrap();
+
+        let res = call_tool(
+            "verify_modularity",
+            &json!({"path": "skeleton.rs"}),
+            temp.path(),
+            None,
+            Some("TASK-01".to_string()),
+        )
+        .await;
+        assert!(!res["isError"].as_bool().unwrap());
+    }
 }
 
 mod when_verifying_coverage {

@@ -15,8 +15,19 @@ impl PurityValidator {
             None => return Ok(()),
         };
 
+        let effective_root = if let Some(gid) = global_id {
+            let ws = project_root.join("forge/_runtime/workspaces").join(gid);
+            if ws.exists() {
+                ws
+            } else {
+                project_root.to_path_buf()
+            }
+        } else {
+            project_root.to_path_buf()
+        };
+
         for pure_dir_rel in &config.pure_directories {
-            let pure_dir = project_root.join(pure_dir_rel);
+            let pure_dir = effective_root.join(pure_dir_rel);
             if !pure_dir.exists() {
                 continue;
             }
@@ -42,7 +53,7 @@ impl PurityValidator {
                                 anyhow::bail!(
                                     "Purity Violation: Forbidden pattern '{}' found in pure module {:?}",
                                     pattern,
-                                    path.strip_prefix(project_root).unwrap_or(path)
+                                    path.strip_prefix(&effective_root).unwrap_or(path)
                                 );
                             }
                         }
