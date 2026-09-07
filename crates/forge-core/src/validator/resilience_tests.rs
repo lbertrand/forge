@@ -131,7 +131,7 @@ mod when_deriving_pulse_phase_roles {
         );
         assert_eq!(PulsePhase::AuditPending.active_role(), AgentRole::Foreman);
         assert_eq!(PulsePhase::ReviewPending.active_role(), AgentRole::Foreman);
-        assert_eq!(PulsePhase::ReworkRequired.active_role(), AgentRole::Foreman);
+        assert_eq!(PulsePhase::ReworkRequired.active_role(), AgentRole::Smith);
         assert_eq!(PulsePhase::Proposed.active_role(), AgentRole::Chief);
     }
 }
@@ -163,6 +163,16 @@ mod when_evaluating_pulse_machine_transitions {
             Proposed,
             Implementation,
             Some(Governor)
+        ));
+        assert!(PulseMachine::is_phase_transition_legal(
+            ReworkRequired,
+            InspectionPending,
+            Some(Smith)
+        ));
+        assert!(PulseMachine::is_phase_transition_legal(
+            ReworkRequired,
+            Implementation,
+            Some(Smith)
         ));
     }
 }

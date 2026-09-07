@@ -115,22 +115,14 @@ fn handle_agent_stream_event(event: AgentStreamEvent, context: &mut StreamContex
         }
         AgentStreamEvent::Result { result } => {
             flush_text_buffer(context);
-            if let Some(status) = result.status.as_deref() {
-                if status == "ERROR" {
-                    let err_msg = result
-                        .error
-                        .unwrap_or_else(|| "Unknown error in result event".to_string());
-                    *context.critical_error = Some(err_msg.clone());
-                    print_line(context, &format!("❌ Engine Error: {err_msg}"));
-                } else if status == "SUCCESS" {
-                    let dur_str = result
-                        .duration_seconds
-                        .map_or_else(|| "done".to_string(), |s| format!("{}s", s.round() as u64));
-                    print_line(
-                        context,
-                        &format!("pulse COMPLETED (Turn duration: {dur_str})"),
-                    );
-                }
+            if let Some(status) = result.status.as_deref()
+                && status == "ERROR"
+            {
+                let err_msg = result
+                    .error
+                    .unwrap_or_else(|| "Unknown error in result event".to_string());
+                *context.critical_error = Some(err_msg.clone());
+                print_line(context, &format!("❌ Engine Error: {err_msg}"));
             }
         }
     }

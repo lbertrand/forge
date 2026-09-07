@@ -172,7 +172,10 @@ impl PulseMachine {
 
             // Rework loop
             (PulsePhase::ReworkRequired, PulsePhase::Implementation) => {
-                matches!(role, Some(AgentRole::Foreman))
+                matches!(role, Some(AgentRole::Foreman)) || matches!(role, Some(AgentRole::Smith))
+            }
+            (PulsePhase::ReworkRequired, PulsePhase::InspectionPending) => {
+                matches!(role, Some(AgentRole::Smith))
             }
             (PulsePhase::Proposed, PulsePhase::ReworkRequired) => {
                 matches!(role, Some(AgentRole::Governor))

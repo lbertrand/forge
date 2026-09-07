@@ -220,7 +220,7 @@ pub async fn process_ready_task_inner<R: std::io::Read>(
             &TaskPulse::read(paths.cwd, &global_id)?,
         ) {
             let _ = tx.send(format!(
-                "[{}] [GOVERNOR] [{}] Implementation pulse complete.",
+                "[{}] [GOVERNOR] [{}] Task execution complete.",
                 timestamp(),
                 paths.global_id
             ));
@@ -243,16 +243,11 @@ struct TaskProcessingContext<'a, E: AgentExecutor> {
 
 #[cfg(not(tarpaulin_include))]
 async fn try_process_ready_task<E: AgentExecutor>(ctx: TaskProcessingContext<'_, E>) -> Result<()> {
-    let phase = if ctx.task.status == TaskStatus::Review {
-        "Review"
-    } else {
-        "Implementation"
-    };
     let _ = ctx.tx.send(format!(
         "[{}] [GOVERNOR] [{}] {} pulse START",
         timestamp(),
         ctx.paths.global_id,
-        phase
+        ctx.role.to_string().to_uppercase()
     ));
 
     let pulse_timeout = if ctx.role == AgentRole::Inspector || ctx.role == AgentRole::Auditor {
@@ -344,17 +339,16 @@ async fn try_process_ready_task<E: AgentExecutor>(ctx: TaskProcessingContext<'_,
         );
     }
 
-    // Re-read pulse before final check to ensure we don't overwrite status changes
-    // made by transition_task or other tools.
-    let _updated_pulse = registry::TaskPulse::read(ctx.paths.cwd, ctx.global_id)?;
-
-    let _ = ctx.tx.send(format!(
-        "[{}] [GOVERNOR] [{}] {} pulse FINISHED (New Status: {})",
-        timestamp(),
-        ctx.paths.global_id,
-        phase,
-        registry::read_task(ctx.paths.task_path)?.status
-    ));
+    let current_status = registry::read_task(ctx.paths.task_path)?.status;
+    if current_status != ctx.task.status {
+        let _ = ctx.tx.send(format!(
+            "[{}] [GOVERNOR] [{}] Task status changed: {} -> {}",
+            timestamp(),
+            ctx.paths.global_id,
+            ctx.task.status,
+            current_status
+        ));
+    }
 
     Ok(())
 }
