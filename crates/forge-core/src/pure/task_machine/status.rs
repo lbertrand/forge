@@ -228,6 +228,32 @@ impl PulsePhase {
             _ => super::AgentRole::Foreman,
         }
     }
+
+    #[must_use]
+    pub fn is_compatible_with_status(&self, status: TaskStatus) -> bool {
+        match status {
+            TaskStatus::InProgress => matches!(
+                self,
+                PulsePhase::Implementation
+                    | PulsePhase::InspectionPending
+                    | PulsePhase::Inspection
+                    | PulsePhase::AuditPending
+                    | PulsePhase::Audit
+                    | PulsePhase::ReviewPending
+                    | PulsePhase::ReworkRequired
+            ),
+            TaskStatus::Review => matches!(self, PulsePhase::Review | PulsePhase::ReviewPending),
+            TaskStatus::Proposed => matches!(self, PulsePhase::Proposed),
+            TaskStatus::Ready | TaskStatus::Pending => {
+                matches!(self, PulsePhase::Idle | PulsePhase::ReworkRequired)
+            }
+            TaskStatus::Stuck => matches!(self, PulsePhase::Idle | PulsePhase::ReworkRequired),
+            TaskStatus::Approved
+            | TaskStatus::Completed
+            | TaskStatus::Deprecated
+            | TaskStatus::DeadLetter => matches!(self, PulsePhase::Idle),
+        }
+    }
 }
 
 impl std::fmt::Display for PulsePhase {

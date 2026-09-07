@@ -343,6 +343,18 @@ impl TaskPulse {
                     "PHASE_MISMATCH: current is {actual}, expected {from_phase}"
                 ));
             }
+
+            // Phase / Status compatibility check (RE-64: Governor bypasses)
+            if !matches!(role, Some(crate::pure::task_machine::AgentRole::Governor))
+                && let Some(status) = ctx.status
+                && !to_phase.is_compatible_with_status(status)
+            {
+                p.context = Some(ctx);
+                return Err(anyhow::anyhow!(
+                    "STATUS_PHASE_CONFLICT: Phase {to_phase} is not permitted while task is in status {status}"
+                ));
+            }
+
             ctx.phase = to_phase;
             if to_phase == crate::pure::task_machine::PulsePhase::Implementation {
                 ctx.implementation_start_ts = Some(

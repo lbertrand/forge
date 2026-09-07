@@ -122,14 +122,36 @@ pub fn transition_task(
         } else {
             // Atomic default synchronization between macro TaskStatus and micro PulsePhase
             match to_status {
-                TaskStatus::InProgress if original_phase == PulsePhase::Idle => {
+                TaskStatus::InProgress
+                    if original_phase == PulsePhase::Idle
+                        || original_phase == PulsePhase::ReworkRequired =>
+                {
                     ctx.phase = PulsePhase::Implementation;
                 }
-                TaskStatus::Review if original_phase == PulsePhase::ReviewPending => {
+                TaskStatus::Review
+                    if original_phase == PulsePhase::ReviewPending
+                        || original_phase == PulsePhase::Review =>
+                {
                     ctx.phase = PulsePhase::Review;
                 }
                 TaskStatus::Proposed if original_phase == PulsePhase::Review => {
                     ctx.phase = PulsePhase::Proposed;
+                }
+                TaskStatus::Ready if original_phase == PulsePhase::Review => {
+                    ctx.phase = PulsePhase::ReworkRequired;
+                }
+                TaskStatus::Ready
+                    if from_status == TaskStatus::Stuck || from_status == TaskStatus::DeadLetter =>
+                {
+                    ctx.phase = PulsePhase::Idle;
+                }
+                TaskStatus::InProgress
+                    if from_status == TaskStatus::Stuck || from_status == TaskStatus::DeadLetter =>
+                {
+                    ctx.phase = PulsePhase::Implementation;
+                }
+                TaskStatus::Completed | TaskStatus::Deprecated | TaskStatus::DeadLetter => {
+                    ctx.phase = PulsePhase::Idle;
                 }
                 _ => {}
             }
@@ -138,6 +160,17 @@ pub fn transition_task(
         // HARDENING: Phase Integrity (S0015)
         // RE-64: The Governor bypasses these checks for reconciliation and recovery.
         if !matches!(role, Some(AgentRole::Governor)) {
+            if from_status == TaskStatus::Ready
+                && to_status == TaskStatus::InProgress
+                && !matches!(
+                    original_phase,
+                    PulsePhase::Idle | PulsePhase::ReworkRequired
+                )
+            {
+                return Err(anyhow::anyhow!(
+                    "PHASE_VIOLATION: Transition from READY to IN_PROGRESS requires pulse phase IDLE or REWORK_REQUIRED (current: {original_phase})"
+                ));
+            }
             if to_status == TaskStatus::Review
                 && !matches!(
                     original_phase,

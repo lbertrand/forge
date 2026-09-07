@@ -918,6 +918,115 @@ fn test_transition_task_status_phase_violation_only() {
     assert_eq!(updated.phase, PulsePhase::AuditPending);
 }
 
+#[test]
+fn test_transition_task_ready_to_in_progress_phase_violation() {
+    let sandbox = Sandbox::new();
+    let global_id = "S0001-B001-T1";
+    let task_path = setup_sandbox_test_env(&sandbox, global_id);
+
+    // Initial state: READY, but invalid phase (INSPECTION)
+    let ctx = PulseContext {
+        status: Some(TaskStatus::Ready),
+        phase: PulsePhase::Inspection,
+        ..Default::default()
+    };
+    TaskPulse {
+        context: Some(ctx),
+        ..Default::default()
+    }
+    .write(&sandbox.path(), global_id)
+    .unwrap();
+
+    let res = transition_task(
+        &task_path,
+        TaskStatus::Ready,
+        TaskStatus::InProgress,
+        Some(AgentRole::Foreman),
+        Some(global_id),
+        None,
+    );
+
+    assert!(res.is_err());
+    let err_msg = res.unwrap_err().to_string();
+    assert!(
+        err_msg.contains("PHASE_VIOLATION"),
+        "Expected PHASE_VIOLATION, got: {err_msg}"
+    );
+}
+
+#[test]
+fn test_transition_pulse_phase_status_conflict() {
+    let sandbox = Sandbox::new();
+    let global_id = "S0001-B001-T1";
+    let _task_path = setup_sandbox_test_env(&sandbox, global_id);
+
+    // State: READY / IDLE
+    let ctx = PulseContext {
+        status: Some(TaskStatus::Ready),
+        phase: PulsePhase::Idle,
+        ..Default::default()
+    };
+    TaskPulse {
+        context: Some(ctx),
+        ..Default::default()
+    }
+    .write(&sandbox.path(), global_id)
+    .unwrap();
+
+    // Foreman tries to transition IDLE -> IMPLEMENTATION directly without transitioning task status to IN_PROGRESS
+    // IMPLEMENTATION is not permitted while status is READY!
+    let res = TaskPulse::transition_phase(
+        &sandbox.path(),
+        global_id,
+        PulsePhase::Idle,
+        PulsePhase::Implementation,
+        Some(AgentRole::Foreman),
+    );
+
+    assert!(res.is_err());
+    let err_msg = res.unwrap_err().to_string();
+    assert!(
+        err_msg.contains("STATUS_PHASE_CONFLICT"),
+        "Expected STATUS_PHASE_CONFLICT, got: {err_msg}"
+    );
+}
+
+#[test]
+fn test_transition_pulse_phase_governor_bypass() {
+    let sandbox = Sandbox::new();
+    let global_id = "S0001-B001-T1";
+    let _task_path = setup_sandbox_test_env(&sandbox, global_id);
+
+    // State: READY / IDLE
+    let ctx = PulseContext {
+        status: Some(TaskStatus::Ready),
+        phase: PulsePhase::Idle,
+        ..Default::default()
+    };
+    TaskPulse {
+        context: Some(ctx),
+        ..Default::default()
+    }
+    .write(&sandbox.path(), global_id)
+    .unwrap();
+
+    // Governor bypasses STATUS_PHASE_CONFLICT for emergency reconciliation
+    let res = TaskPulse::transition_phase(
+        &sandbox.path(),
+        global_id,
+        PulsePhase::Idle,
+        PulsePhase::Implementation,
+        Some(AgentRole::Governor),
+    );
+
+    assert!(res.is_ok());
+    let updated = TaskPulse::read(&sandbox.path(), global_id)
+        .unwrap()
+        .context
+        .unwrap();
+    assert_eq!(updated.phase, PulsePhase::Implementation);
+}
+
 mod when_reporting_why_a_transition_was_refused {
     use super::*;
     use crate::registry::TransitionError;

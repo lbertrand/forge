@@ -220,8 +220,8 @@ DO NOT run shell commands, cat schema files, or view `.json` files to discover s
 - `read_gates`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"read_gates\", Arguments={})`\n\
 - `patch_pulse`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"patch_pulse\", Arguments={\"global_id\": \"<global_id>\", \"patch\": [{\"op\": \"replace\", \"path\": \"/context/...\", \"value\": ...}]})`\n\
 - `transition_pulse_phase`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"transition_pulse_phase\", Arguments={\"global_id\": \"<global_id>\", \"from_phase\": \"<FROM>\", \"to_phase\": \"<TO>\"})`\n\
-- `transition_task`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"transition_task\", Arguments={\"specification_id\": \"<id>\", \"blueprint_id\": \"<id>\", \"task_id\": \"<id>\", \"from_status\": \"IN_PROGRESS\", \"to_status\": \"REVIEW\"})`\n\
-*(Note: To pass the baton to Chief from `REVIEW_PENDING`, call `transition_task` with `from_status=\"IN_PROGRESS\"` and `to_status=\"REVIEW\"`. This automatically synchronizes the pulse phase to `REVIEW` and activates Chief.)*\n");
+- `transition_task`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"transition_task\", Arguments={\"specification_id\": \"<id>\", \"blueprint_id\": \"<id>\", \"task_id\": \"<id>\", \"from_status\": \"<READY|IN_PROGRESS>\", \"to_status\": \"<IN_PROGRESS|REVIEW>\"})`\n\
+*(Note: Use for initialization (`READY -> IN_PROGRESS`, automatically sets phase to `IMPLEMENTATION`) or review handoff (`IN_PROGRESS -> REVIEW`, automatically sets phase to `REVIEW` and activates Chief).)*\n");
             }
             "integrator" => {
                 context_content.push_str("- `read_pulse`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"read_pulse\", Arguments={\"global_id\": \"<global_id>\"})`\n\
@@ -237,7 +237,8 @@ DO NOT run shell commands, cat schema files, or view `.json` files to discover s
 - `read_findings`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"read_findings\", Arguments={\"global_id\": \"<global_id>\"})`\n\
 - `read_audit_log`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"read_audit_log\", Arguments={\"global_id\": \"<global_id>\"})`\n\
 - `run_quality_gates`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"run_quality_gates\", Arguments={})`\n\
-- `transition_task`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"transition_task\", Arguments={\"specification_id\": \"<id>\", \"blueprint_id\": \"<id>\", \"task_id\": \"<id>\", \"from_status\": \"REVIEW\", \"to_status\": \"PROPOSED\"})`\n");
+- `transition_task`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"transition_task\", Arguments={\"specification_id\": \"<id>\", \"blueprint_id\": \"<id>\", \"task_id\": \"<id>\", \"from_status\": \"REVIEW\", \"to_status\": \"PROPOSED\"})`\n\
+*(Note: To approve review, call `transition_task` with `from_status=\"REVIEW\"` and `to_status=\"PROPOSED\"`. This automatically synchronizes the pulse phase to `PROPOSED`.)*\n");
             }
             _ => {
                 context_content.push_str("- `read_pulse`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"read_pulse\", Arguments={\"global_id\": \"<global_id>\"})`\n\
