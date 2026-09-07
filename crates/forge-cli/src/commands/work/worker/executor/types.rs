@@ -169,8 +169,29 @@ impl<'a> SpawnConfig<'a> {
 - You MUST apply plans and state transitions autonomously.\n\
 - Synchronous Commands: When executing shell commands via `run_command`, specify a sufficiently large `WaitMsBeforeAsync` (e.g., 10000) so short commands execute synchronously and do not spawn unneeded background tasks.\n\
 - Background Task Cleanup (MANDATORY): If you launch any command that runs as a background task, you MUST wait for it to complete or explicitly terminate it with `manage_task(Action='kill', TaskId=...)` BEFORE transitioning the pulse phase or yielding. Leaving active background tasks running keeps your process alive and freezes the facility pipeline.\n\
-- Terminal Action: Your final action MUST be your state transition tool call (`transition_pulse_phase` or `transition_task`). Once you transition the phase, DO NOT call any further tools (no file viewing, no shell commands, no timers). Yield your turn immediately with your final concise textual summary.\n");
+- Terminal Action: Your final action MUST be your state transition tool call (`mcp_furnace_transition_pulse_phase` or `mcp_furnace_transition_task`). Once you transition the phase, DO NOT call any further tools (no file viewing, no shell commands, no timers). Yield your turn immediately with your final concise textual summary.\n");
         }
+
+        context_content.push_str("\n## Furnace Native MCP Tools\n\
+All Furnace tools are eagerly loaded as first-class native tools prefixed with `mcp_furnace_`.\n\
+- ALWAYS call them directly as native functions (e.g. `mcp_furnace_read_pulse({ \"global_id\": \"...\" })`).\n\
+- CRITICAL: DO NOT use `call_mcp_tool` for Furnace tools! Calling `call_mcp_tool(ServerName=\"furnace\", ...)` will FAIL with \"tool is not enabled for server\".\n\
+- Key Tool Signatures:\n\
+  - `mcp_furnace_read_pulse({ \"global_id\": \"<global_id>\" })`\n\
+  - `mcp_furnace_read_findings({ \"global_id\": \"<global_id>\" })`\n\
+  - `mcp_furnace_patch_pulse({ \"global_id\": \"<global_id>\", \"patch\": [ { \"op\": \"replace\", \"path\": \"/context/...\", \"value\": ... } ] })`\n\
+  - `mcp_furnace_transition_pulse_phase({ \"global_id\": \"<global_id>\", \"from_phase\": \"<FROM>\", \"to_phase\": \"<TO>\" })`\n\
+  - `mcp_furnace_append_finding({ \"global_id\": \"<global_id>\", \"type\": \"VERDICT|CHECKPOINT|LESSON|STATE_CHANGE\", \"details\": \"...\", \"verdict\": \"PASS|FAIL|REWORK\" })`\n\
+  - `mcp_furnace_read_audit_log({ \"global_id\": \"<global_id>\" })`\n\
+  - `mcp_furnace_append_audit({ \"global_id\": \"<global_id>\", \"details\": \"...\" })`\n\
+  - `mcp_furnace_read_task_definition({ \"global_id\": \"<global_id>\" })`\n\
+  - `mcp_furnace_read_specification({ \"specification_id\": \"<id>\" })`\n\
+  - `mcp_furnace_read_blueprint({ \"blueprint_id\": \"<id>\" })`\n\
+  - `mcp_furnace_read_manifest({})`\n\
+  - `mcp_furnace_read_gates({})`\n\
+  - `mcp_furnace_transition_task({ \"specification_id\": \"<id>\", \"blueprint_id\": \"<id>\", \"task_id\": \"<id>\", \"from_status\": \"<FROM>\", \"to_status\": \"<TO>\" })`\n\
+  - `mcp_furnace_sync_facility({})`\n\
+  - `mcp_furnace_industrial_merge({ \"global_id\": \"<global_id>\" })`\n");
 
         let body = if let Some(extra) = self.extra_instruction {
             format!("ADDITIONAL INSTRUCTION: {extra}\n\n{context_content}")
@@ -227,6 +248,8 @@ mod tests {
             assert!(prompt.contains("# FORGE PRODUCTION PROTOCOL"));
             assert!(prompt.contains("# FORGE OPERATIONAL CONTEXT"));
             assert!(prompt.contains("task_id: T01"));
+            assert!(prompt.contains("## Furnace Native MCP Tools"));
+            assert!(prompt.contains("mcp_furnace_read_pulse"));
         }
 
         #[test]
