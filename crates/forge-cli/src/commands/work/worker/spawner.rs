@@ -167,6 +167,7 @@ pub async fn spawn_agent(
     let mut suppressing_error = false;
     let mut critical_error: Option<String> = None;
     let mut last_line: Option<String> = None;
+    let mut text_buffer = String::new();
 
     let mut stdout_done = false;
     let mut stderr_done = false;
@@ -195,6 +196,7 @@ pub async fn spawn_agent(
                             global_id: gid_display,
                             critical_error: &mut critical_error,
                             last_line: &mut last_line,
+                            text_buffer: &mut text_buffer,
                         };
                         if !crate::commands::work::worker::stream_processor::process_stream_line(&l, &mut log_file, &mut stream_ctx) {
                             process_log_line(&l, &mut None, &agent_tag, gid_display, &mut suppressing_error, &mut critical_error, &mut last_line);
@@ -220,6 +222,7 @@ pub async fn spawn_agent(
                             global_id: gid_display,
                             critical_error: &mut critical_error,
                             last_line: &mut last_line,
+                            text_buffer: &mut text_buffer,
                         };
                         if !crate::commands::work::worker::stream_processor::process_stream_line(&l, &mut log_file, &mut stream_ctx) {
                             process_log_line(&l, &mut None, &agent_tag, gid_display, &mut suppressing_error, &mut critical_error, &mut last_line);
@@ -276,6 +279,15 @@ pub async fn spawn_agent(
             && stderr_done
             && let Some(status) = child_status
         {
+            let mut stream_ctx = crate::commands::work::worker::stream_processor::StreamContext {
+                agent_tag: &agent_tag,
+                global_id: gid_display,
+                critical_error: &mut critical_error,
+                last_line: &mut last_line,
+                text_buffer: &mut text_buffer,
+            };
+            crate::commands::work::worker::stream_processor::flush_text_buffer(&mut stream_ctx);
+
             let duration = start_instant.elapsed();
             let duration_str = format!("{}m {}s", duration.as_secs() / 60, duration.as_secs() % 60);
 
