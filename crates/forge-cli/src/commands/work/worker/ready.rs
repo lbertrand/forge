@@ -161,6 +161,43 @@ pub async fn process_ready_task_inner<R: std::io::Read>(
             return Ok(WorkerResult::Blocked);
         }
 
+        let current_phase = pulse
+            .context
+            .as_ref()
+            .map_or(registry::PulsePhase::Idle, |c| c.phase);
+
+        // Auto-advance pending phases to active verification phases
+        if current_phase == registry::PulsePhase::InspectionPending {
+            let _ = registry::TaskPulse::transition_phase(
+                paths.cwd,
+                paths.global_id,
+                registry::PulsePhase::InspectionPending,
+                registry::PulsePhase::Inspection,
+                Some(AgentRole::Governor),
+            );
+        } else if current_phase == registry::PulsePhase::AuditPending {
+            let _ = registry::TaskPulse::transition_phase(
+                paths.cwd,
+                paths.global_id,
+                registry::PulsePhase::AuditPending,
+                registry::PulsePhase::Audit,
+                Some(AgentRole::Governor),
+            );
+        }
+
+        let pulse = match TaskPulse::read(paths.cwd, &global_id) {
+            Ok(p) => p,
+            Err(e) => {
+                let _ = tx.send(format!(
+                    "[{}] [GOVERNOR] [{}] Failed to read pulse: {}. Skipping task.",
+                    timestamp(),
+                    paths.global_id,
+                    e
+                ));
+                return Ok(WorkerResult::Success);
+            }
+        };
+
         let role = pulse
             .context
             .as_ref()
@@ -215,6 +252,26 @@ pub async fn process_ready_task_inner<R: std::io::Read>(
             .await;
         }
 
+        // Check if task completed audit (REVIEW_PENDING) and auto-advance to REVIEW for Chief
+        if let Ok(pulse_after) = TaskPulse::read(paths.cwd, &global_id)
+            && let Some(c) = &pulse_after.context
+            && c.phase == registry::PulsePhase::ReviewPending
+        {
+            let _ = tx.send(format!(
+                "[{}] [GOVERNOR] [{}] Audit completed. Transitioning to REVIEW for Chief.",
+                timestamp(),
+                paths.global_id
+            ));
+            let _ = registry::transition_task(
+                paths.task_path,
+                current_task.status,
+                TaskStatus::Review,
+                Some(AgentRole::Governor),
+                Some(paths.global_id),
+                Some(registry::PulsePhase::Review),
+            );
+        }
+
         if !is_task_active(
             &registry::read_task(paths.task_path)?,
             &TaskPulse::read(paths.cwd, &global_id)?,
@@ -249,6 +306,7 @@ async fn try_process_ready_task<E: AgentExecutor>(ctx: TaskProcessingContext<'_,
         ctx.paths.global_id,
         ctx.role.to_string().to_uppercase()
     ));
+    tokio::task::yield_now().await;
 
     let pulse_timeout = if ctx.role == AgentRole::Inspector || ctx.role == AgentRole::Auditor {
         Some(120)

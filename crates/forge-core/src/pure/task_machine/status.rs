@@ -221,8 +221,8 @@ impl PulsePhase {
         match self {
             PulsePhase::Idle => super::AgentRole::Foreman,
             PulsePhase::Implementation => super::AgentRole::Smith,
-            PulsePhase::Inspection => super::AgentRole::Inspector,
-            PulsePhase::Audit => super::AgentRole::Auditor,
+            PulsePhase::InspectionPending | PulsePhase::Inspection => super::AgentRole::Inspector,
+            PulsePhase::AuditPending | PulsePhase::Audit => super::AgentRole::Auditor,
             PulsePhase::Review => super::AgentRole::Chief,
             PulsePhase::Proposed => super::AgentRole::Chief,
             PulsePhase::ReworkRequired => super::AgentRole::Smith,

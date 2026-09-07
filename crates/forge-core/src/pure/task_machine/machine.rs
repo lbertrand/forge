@@ -135,39 +135,62 @@ impl PulseMachine {
             }
 
             // Smith loop
-            (PulsePhase::Implementation, PulsePhase::InspectionPending) => {
+            (
+                PulsePhase::Implementation,
+                PulsePhase::InspectionPending | PulsePhase::Inspection,
+            ) => {
                 matches!(role, Some(AgentRole::Smith))
             }
             (PulsePhase::InspectionPending, PulsePhase::Inspection) => {
-                matches!(role, Some(AgentRole::Foreman))
+                matches!(role, Some(AgentRole::Foreman)) || matches!(role, Some(AgentRole::Inspector))
             }
 
             // Inspector loop
-            (PulsePhase::Inspection, PulsePhase::AuditPending) => {
+            (
+                PulsePhase::Inspection | PulsePhase::InspectionPending,
+                PulsePhase::AuditPending | PulsePhase::Audit,
+            ) => {
                 matches!(role, Some(AgentRole::Inspector))
             }
-            (PulsePhase::Inspection, PulsePhase::ReworkRequired) => {
-                matches!(role, Some(AgentRole::Inspector))
+            (
+                PulsePhase::Inspection | PulsePhase::InspectionPending,
+                PulsePhase::ReworkRequired,
+            ) => {
+                matches!(role, Some(AgentRole::Inspector)) || matches!(role, Some(AgentRole::Foreman))
             }
             (PulsePhase::AuditPending, PulsePhase::Audit) => {
-                matches!(role, Some(AgentRole::Foreman))
+                matches!(role, Some(AgentRole::Foreman)) || matches!(role, Some(AgentRole::Auditor))
             }
 
             // Auditor loop
-            (PulsePhase::Audit, PulsePhase::ReviewPending) => {
+            (
+                PulsePhase::Audit | PulsePhase::AuditPending,
+                PulsePhase::ReviewPending | PulsePhase::Review,
+            ) => {
                 matches!(role, Some(AgentRole::Auditor))
             }
-            (PulsePhase::Audit, PulsePhase::ReworkRequired) => {
-                matches!(role, Some(AgentRole::Auditor))
+            (
+                PulsePhase::Audit | PulsePhase::AuditPending,
+                PulsePhase::ReworkRequired,
+            ) => {
+                matches!(role, Some(AgentRole::Auditor)) || matches!(role, Some(AgentRole::Foreman))
             }
             (PulsePhase::ReviewPending, PulsePhase::Review) => {
-                matches!(role, Some(AgentRole::Foreman))
+                matches!(role, Some(AgentRole::Foreman)) || matches!(role, Some(AgentRole::Chief))
             }
 
             // Chief loop
-            (PulsePhase::Review, PulsePhase::Proposed) => matches!(role, Some(AgentRole::Chief)),
-            (PulsePhase::Review, PulsePhase::ReworkRequired) => {
+            (
+                PulsePhase::Review | PulsePhase::ReviewPending,
+                PulsePhase::Proposed,
+            ) => {
                 matches!(role, Some(AgentRole::Chief))
+            }
+            (
+                PulsePhase::Review | PulsePhase::ReviewPending,
+                PulsePhase::ReworkRequired,
+            ) => {
+                matches!(role, Some(AgentRole::Chief)) || matches!(role, Some(AgentRole::Foreman))
             }
 
             // Rework loop
@@ -179,16 +202,6 @@ impl PulseMachine {
             }
             (PulsePhase::Proposed, PulsePhase::ReworkRequired) => {
                 matches!(role, Some(AgentRole::Governor))
-            }
-
-            // Foreman recovery transitions (Allow aborting pending phases if issues are found)
-            (
-                PulsePhase::InspectionPending
-                | PulsePhase::AuditPending
-                | PulsePhase::ReviewPending,
-                PulsePhase::ReworkRequired,
-            ) => {
-                matches!(role, Some(AgentRole::Foreman))
             }
 
             _ => false,

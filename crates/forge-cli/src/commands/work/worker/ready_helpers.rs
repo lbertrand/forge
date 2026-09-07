@@ -109,15 +109,18 @@ pub(crate) async fn pre_flight_oracle(
         .as_ref()
         .map_or(AgentRole::Foreman, |c| c.phase.active_role());
 
-    // 1. Hygiene Check (Foreman)
+    // 1. Hygiene Check (Foreman, Inspector, Auditor)
     let current_phase = pulse
         .context
         .as_ref()
         .map_or(registry::PulsePhase::Idle, |c| c.phase);
 
-    let needs_hygiene_check = role == AgentRole::Foreman
+    let needs_hygiene_check = (role == AgentRole::Foreman
+        || role == AgentRole::Inspector
+        || role == AgentRole::Auditor)
         && (pulse.context.is_none()
             || (current_phase != registry::PulsePhase::Idle
+                && current_phase != registry::PulsePhase::Implementation
                 && current_phase != registry::PulsePhase::ReworkRequired));
 
     if needs_hygiene_check {

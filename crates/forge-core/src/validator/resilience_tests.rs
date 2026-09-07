@@ -124,12 +124,12 @@ mod when_deriving_pulse_phase_roles {
         assert_eq!(PulsePhase::Review.active_role(), AgentRole::Chief);
         assert_eq!(PulsePhase::Idle.active_role(), AgentRole::Foreman);
 
-        // Pending/Intermediate phases should default to Foreman (the orchestrator)
+        // Pending/Intermediate phases route directly to their active verification/review roles
         assert_eq!(
             PulsePhase::InspectionPending.active_role(),
-            AgentRole::Foreman
+            AgentRole::Inspector
         );
-        assert_eq!(PulsePhase::AuditPending.active_role(), AgentRole::Foreman);
+        assert_eq!(PulsePhase::AuditPending.active_role(), AgentRole::Auditor);
         assert_eq!(PulsePhase::ReviewPending.active_role(), AgentRole::Foreman);
         assert_eq!(PulsePhase::ReworkRequired.active_role(), AgentRole::Smith);
         assert_eq!(PulsePhase::Proposed.active_role(), AgentRole::Chief);

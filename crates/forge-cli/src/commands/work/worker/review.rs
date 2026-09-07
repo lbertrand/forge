@@ -304,6 +304,7 @@ pub(crate) async fn try_process_review_task<E: AgentExecutor>(
         timestamp(),
         ctx.paths.global_id
     ));
+    tokio::task::yield_now().await;
 
     let mut config = SpawnConfig::new(ctx.paths.cwd, ctx.paths.workspace_path, ctx.persona);
     config.task_id = Some(ctx.paths.task_id);

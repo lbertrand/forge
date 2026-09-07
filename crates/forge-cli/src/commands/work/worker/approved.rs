@@ -71,6 +71,7 @@ pub async fn process_approved_task_inner<R: std::io::Read>(
         timestamp(),
         paths.global_id
     ));
+    tokio::task::yield_now().await;
 
     let mut config = SpawnConfig::new(paths.cwd, paths.workspace_path, persona);
     config.task_id = Some(paths.task_id);
