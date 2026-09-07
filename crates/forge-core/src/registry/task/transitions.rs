@@ -122,6 +122,9 @@ pub fn transition_task(
         } else {
             // Atomic default synchronization between macro TaskStatus and micro PulsePhase
             match to_status {
+                TaskStatus::InProgress if original_phase == PulsePhase::Idle => {
+                    ctx.phase = PulsePhase::Implementation;
+                }
                 TaskStatus::Review if original_phase == PulsePhase::ReviewPending => {
                     ctx.phase = PulsePhase::Review;
                 }

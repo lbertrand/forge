@@ -786,6 +786,44 @@ fn test_transition_task_atomic_phase_success() {
 }
 
 #[test]
+fn test_transition_task_auto_sync_idle_to_implementation() {
+    let sandbox = Sandbox::new();
+    let global_id = "S0001-B001-T1";
+    let task_path = setup_sandbox_test_env(&sandbox, global_id);
+
+    // Initial state: READY / IDLE
+    let ctx = PulseContext {
+        status: Some(TaskStatus::Ready),
+        phase: PulsePhase::Idle,
+        ..Default::default()
+    };
+    TaskPulse {
+        context: Some(ctx),
+        ..Default::default()
+    }
+    .write(&sandbox.path(), global_id)
+    .unwrap();
+
+    // When to_phase is None, transition_task should auto-sync IDLE -> IMPLEMENTATION
+    transition_task(
+        &task_path,
+        TaskStatus::Ready,
+        TaskStatus::InProgress,
+        Some(AgentRole::Foreman),
+        Some(global_id),
+        None,
+    )
+    .unwrap();
+
+    let updated = TaskPulse::read(&sandbox.path(), global_id)
+        .unwrap()
+        .context
+        .unwrap();
+    assert_eq!(updated.status, Some(TaskStatus::InProgress));
+    assert_eq!(updated.phase, PulsePhase::Implementation);
+}
+
+#[test]
 fn test_transition_task_atomic_phase_violation() {
     let sandbox = Sandbox::new();
     let global_id = "S0001-B001-T1";
