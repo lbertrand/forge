@@ -264,14 +264,18 @@ pub async fn process_review_task_inner<R: std::io::Read>(
                 return Err(e);
             }
 
-            // Transition pulse phase to PROPOSED as well
-            registry::TaskPulse::transition_phase(
-                paths.cwd,
-                &global_id,
-                PulsePhase::Review,
-                PulsePhase::Proposed,
-                Some(AgentRole::Chief),
-            )?;
+            // Transition pulse phase to PROPOSED as well if still in Review
+            if let Ok(p) = registry::TaskPulse::read(paths.cwd, &global_id)
+                && p.context.as_ref().is_some_and(|c| c.phase == PulsePhase::Review)
+            {
+                registry::TaskPulse::transition_phase(
+                    paths.cwd,
+                    &global_id,
+                    PulsePhase::Review,
+                    PulsePhase::Proposed,
+                    Some(AgentRole::Chief),
+                )?;
+            }
         }
         // Check if baton exists for next agent
         if next_role.is_none() {

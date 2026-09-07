@@ -2,14 +2,6 @@ pub fn list_tools() -> serde_json::Value {
     serde_json::json!({
         "tools": [
             {
-                "name": "sync_facility",
-                "description": "Synchronize entire facility registry",
-                "inputSchema": {
-                    "type": "object",
-                    "properties": {}
-                }
-            },
-            {
                 "name": "read_pulse",
                 "description": "Get the transient operational state for a task (context, checkpoints, memory). Use global_id (e.g., S0001-B001-T01).",
                 "inputSchema": {

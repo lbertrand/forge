@@ -75,8 +75,7 @@ pub async fn call_tool(
         }
 
         // System Tools
-        "sync_facility"
-        | "read_pulse"
+        "read_pulse"
         | "patch_pulse"
         | "transition_pulse_phase"
         | "read_crisis"

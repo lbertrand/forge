@@ -80,7 +80,6 @@ impl AgentRole {
                     | "transition_pulse_phase"
                     | "transition_task"
                     | "patch_manifest"
-                    | "sync_facility"
                     | "add_worktree"
                     | "remove_worktree"
                     | "prune_worktree"
@@ -129,7 +128,6 @@ impl AgentRole {
                     | "transition_pulse_phase"
                     | "transition_task"
                     | "append_finding"
-                    | "sync_facility"
                     | "append_audit"
                     | "add_worktree"
                     | "remove_worktree"
@@ -183,7 +181,6 @@ impl AgentRole {
                     | "write_pulse"
                     | "patch_pulse"
                     | "transition_pulse_phase"
-                    | "sync_facility"
                     | "run_shell_command"
                     | "add_worktree"
                     | "remove_worktree"
@@ -240,7 +237,6 @@ mod tests {
             assert!(role.is_tool_permitted("read_task_definition"));
             assert!(role.is_tool_permitted("transition_task"));
             assert!(role.is_tool_permitted("append_finding"));
-            assert!(role.is_tool_permitted("sync_facility"));
             assert!(role.is_tool_permitted("append_audit"));
             assert!(role.is_tool_permitted("add_worktree"));
             assert!(role.is_tool_permitted("prune_worktree"));
@@ -251,6 +247,7 @@ mod tests {
             assert!(role.is_tool_permitted("read_findings"));
 
             // Denied
+            assert!(!role.is_tool_permitted("sync_facility"));
             assert!(!role.is_tool_permitted("patch_manifest"));
             assert!(!role.is_tool_permitted("write_manifest"));
             assert!(!role.is_tool_permitted("write_task_definition"));
@@ -267,7 +264,6 @@ mod tests {
             assert!(role.is_tool_permitted("patch_manifest"));
             assert!(role.is_tool_permitted("transition_task"));
             assert!(role.is_tool_permitted("read_task_definition"));
-            assert!(role.is_tool_permitted("sync_facility"));
             assert!(role.is_tool_permitted("add_worktree"));
             assert!(role.is_tool_permitted("write_crisis"));
             assert!(role.is_tool_permitted("patch_crisis"));
@@ -388,7 +384,6 @@ mod tests {
             assert!(role.is_tool_permitted("read_blueprint"));
             assert!(role.is_tool_permitted("read_manifest"));
             assert!(role.is_tool_permitted("patch_manifest"));
-            assert!(role.is_tool_permitted("sync_facility"));
             assert!(role.is_tool_permitted("run_quality_gates"));
             assert!(role.is_tool_permitted("industrial_merge"));
 

@@ -110,6 +110,7 @@ pub fn transition_task(
         }
 
         // Atomic Phase Transition (S0015 Enhancement)
+        use crate::pure::task_machine::PulsePhase;
         if let Some(target_phase) = to_phase {
             use crate::pure::task_machine::PulseMachine;
             if !PulseMachine::is_phase_transition_legal(original_phase, target_phase, role) {
@@ -118,11 +119,21 @@ pub fn transition_task(
                 ));
             }
             ctx.phase = target_phase;
+        } else {
+            // Atomic default synchronization between macro TaskStatus and micro PulsePhase
+            match to_status {
+                TaskStatus::Review if original_phase == PulsePhase::ReviewPending => {
+                    ctx.phase = PulsePhase::Review;
+                }
+                TaskStatus::Proposed if original_phase == PulsePhase::Review => {
+                    ctx.phase = PulsePhase::Proposed;
+                }
+                _ => {}
+            }
         }
 
         // HARDENING: Phase Integrity (S0015)
         // RE-64: The Governor bypasses these checks for reconciliation and recovery.
-        use crate::pure::task_machine::PulsePhase;
         if !matches!(role, Some(AgentRole::Governor)) {
             if to_status == TaskStatus::Review
                 && !matches!(

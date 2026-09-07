@@ -292,7 +292,7 @@ mod suite {
             assert!(Foreman.is_tool_permitted("read_task_definition"));
             assert!(Foreman.is_tool_permitted("transition_task"));
             assert!(Foreman.is_tool_permitted("append_finding"));
-            assert!(Foreman.is_tool_permitted("sync_facility"));
+            assert!(!Foreman.is_tool_permitted("sync_facility"));
             assert!(!Foreman.is_tool_permitted("write_task_definition"));
 
             // PLANNER permissions
@@ -312,7 +312,7 @@ mod suite {
             assert!(Governor.is_tool_permitted("read_manifest"));
             assert!(Governor.is_tool_permitted("patch_manifest"));
             assert!(Governor.is_tool_permitted("transition_task"));
-            assert!(Governor.is_tool_permitted("sync_facility"));
+            assert!(!Governor.is_tool_permitted("sync_facility"));
             assert!(!Governor.is_tool_permitted("write_task_definition"));
 
             // INTEGRATOR permissions
@@ -325,7 +325,7 @@ mod suite {
             assert!(Integrator.is_tool_permitted("read_blueprint"));
             assert!(Integrator.is_tool_permitted("read_manifest"));
             assert!(Integrator.is_tool_permitted("patch_manifest"));
-            assert!(Integrator.is_tool_permitted("sync_facility"));
+            assert!(!Integrator.is_tool_permitted("sync_facility"));
             assert!(Integrator.is_tool_permitted("run_shell_command"));
             assert!(Integrator.is_tool_permitted("list_directory"));
             assert!(Integrator.is_tool_permitted("read_file"));

@@ -8,7 +8,6 @@ pub async fn call_tool(
     _scope: Option<String>,
 ) -> serde_json::Value {
     match name {
-        "sync_facility" => handle_sync_facility(project_root),
         "read_pulse" => handle_read_pulse(arguments, project_root),
         "patch_pulse" => handle_patch_pulse(arguments, project_root, role),
         "transition_pulse_phase" => handle_transition_pulse_phase(arguments, project_root, role),
@@ -19,14 +18,6 @@ pub async fn call_tool(
         "append_finding" => handle_append_finding(arguments, project_root, role),
         "append_audit" => handle_append_audit(arguments, project_root, role),
         _ => crate::tools::tool_error(format!("Unknown system tool: {name}")),
-    }
-}
-
-fn handle_sync_facility(project_root: &std::path::Path) -> serde_json::Value {
-    let sync_tool = forge_core::sync::SyncTool::new(project_root);
-    match sync_tool.sync() {
-        Ok(report) => crate::tools::tool_result(report.to_string()),
-        Err(e) => crate::tools::tool_error(format!("Synchronization failure: {e}")),
     }
 }
 

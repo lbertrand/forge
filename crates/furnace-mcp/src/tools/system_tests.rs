@@ -28,10 +28,22 @@ mod when_syncing_facility {
     use super::*;
 
     #[tokio::test]
-    async fn should_successfully_route_sync_calls() {
+    async fn should_fail_when_calling_removed_sync_facility_tool() {
         let temp = tempdir().unwrap();
         let res = call_tool("sync_facility", &json!({}), temp.path(), None, None).await;
-        assert!(!res["isError"].as_bool().unwrap());
+        assert!(res["isError"].as_bool().unwrap());
+        assert!(res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("Unknown system tool: sync_facility"));
+
+        let top_res =
+            crate::tools::call_tool("sync_facility", &json!({}), temp.path(), None, None).await;
+        assert!(top_res["isError"].as_bool().unwrap());
+        assert!(top_res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("Unknown tool: sync_facility"));
     }
 }
 
