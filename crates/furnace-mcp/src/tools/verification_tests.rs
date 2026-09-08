@@ -38,6 +38,198 @@ mod when_verifying_ears_syntax {
                 .contains("EARS syntax error")
         );
     }
+
+    #[tokio::test]
+    async fn should_validate_entire_specification_file_by_id() {
+        let temp = tempdir().unwrap();
+        let spec_dir = temp.path().join("forge/registry/specifications/S0001");
+        std::fs::create_dir_all(&spec_dir).unwrap();
+        let spec_content = r"# S0001: Test Spec
+
+## 2. FUNCTIONAL REQUIREMENTS (EARS)
+### 2.1 Core
+- Ubiquitous: The system SHALL work.
+- Event-driven: WHEN triggered, the system SHALL respond.
+
+```text
++-----------------------+
+| - Fenced box sketch   |
++-----------------------+
+```
+
+## 3. VERIFICATION-FIRST DESIGN
+### 3.1 Edge Case Catalog
+- [Scenario 1]: GIVEN state WHEN event THEN outcome.
+";
+        std::fs::write(spec_dir.join("specification.md"), spec_content).unwrap();
+
+        let res = call_tool(
+            "verify_ears",
+            &json!({"specification_id": "S0001"}),
+            temp.path(),
+            None,
+            None,
+        )
+        .await;
+        assert!(!res["isError"].as_bool().unwrap());
+        assert!(
+            res["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("All EARS requirements valid in S0001")
+        );
+    }
+
+    #[tokio::test]
+    async fn should_report_syntax_errors_in_specification_file() {
+        let temp = tempdir().unwrap();
+        let spec_dir = temp.path().join("forge/registry/specifications/S0002");
+        std::fs::create_dir_all(&spec_dir).unwrap();
+        let spec_content = r"# S0002: Test Spec
+
+## 2. FUNCTIONAL REQUIREMENTS (EARS)
+### 2.1 Core
+- Ubiquitous: The system SHALL work.
+- Invalid requirement without EARS prefix.
+";
+        std::fs::write(spec_dir.join("specification.md"), spec_content).unwrap();
+
+        let res = call_tool(
+            "verify_ears",
+            &json!({"specification_id": "S0002"}),
+            temp.path(),
+            None,
+            None,
+        )
+        .await;
+        assert!(res["isError"].as_bool().unwrap());
+        assert!(
+            res["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("EARS syntax errors in S0002")
+        );
+        assert!(
+            res["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("line 6")
+        );
+    }
+
+    #[tokio::test]
+    async fn should_validate_task_file_by_ids_and_global_id() {
+        let temp = tempdir().unwrap();
+        let task_dir = temp
+            .path()
+            .join("forge/registry/specifications/S0001/blueprints/B001/tasks");
+        std::fs::create_dir_all(&task_dir).unwrap();
+        let task_content = r"# T01: Test Task
+
+## 2. EARS REQUIREMENTS
+- Ubiquitous: The system SHALL process events.
+- Event-driven: WHEN packet arrives, the system SHALL log it.
+
+## 3. BDD SCENARIOS
+- GIVEN initialized system WHEN packet arrives THEN log created.
+";
+        std::fs::write(task_dir.join("T01.md"), task_content).unwrap();
+
+        // Validate via (specification_id, blueprint_id, task_id)
+        let res = call_tool(
+            "verify_ears",
+            &json!({
+                "specification_id": "S0001",
+                "blueprint_id": "B001",
+                "task_id": "T01"
+            }),
+            temp.path(),
+            None,
+            None,
+        )
+        .await;
+        assert!(!res["isError"].as_bool().unwrap());
+        assert!(
+            res["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("All EARS requirements valid in S0001-B001-T01")
+        );
+
+        // Validate via global_id
+        let res2 = call_tool(
+            "verify_ears",
+            &json!({
+                "global_id": "S0001-B001-T01"
+            }),
+            temp.path(),
+            None,
+            None,
+        )
+        .await;
+        assert!(!res2["isError"].as_bool().unwrap());
+        assert!(
+            res2["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("All EARS requirements valid in S0001-B001-T01")
+        );
+    }
+
+    #[tokio::test]
+    async fn should_report_ears_errors_in_task_file() {
+        let temp = tempdir().unwrap();
+        let task_dir = temp
+            .path()
+            .join("forge/registry/specifications/S0001/blueprints/B001/tasks");
+        std::fs::create_dir_all(&task_dir).unwrap();
+        let task_content = r"# T02: Test Task
+
+## 2. EARS REQUIREMENTS
+- Not an EARS requirement.
+";
+        std::fs::write(task_dir.join("T02.md"), task_content).unwrap();
+
+        let res = call_tool(
+            "verify_ears",
+            &json!({
+                "specification_id": "S0001",
+                "blueprint_id": "B001",
+                "task_id": "T02"
+            }),
+            temp.path(),
+            None,
+            None,
+        )
+        .await;
+        assert!(res["isError"].as_bool().unwrap());
+        assert!(
+            res["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("EARS syntax errors in S0001-B001-T02")
+        );
+    }
+
+    #[tokio::test]
+    async fn should_fail_when_task_id_missing_parent_ids() {
+        let temp = tempdir().unwrap();
+        let res = call_tool(
+            "verify_ears",
+            &json!({"task_id": "T01"}),
+            temp.path(),
+            None,
+            None,
+        )
+        .await;
+        assert!(res["isError"].as_bool().unwrap());
+        assert!(
+            res["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("Missing 'specification_id' and 'blueprint_id'")
+        );
+    }
 }
 
 mod when_verifying_bdd_syntax {
@@ -68,6 +260,176 @@ mod when_verifying_bdd_syntax {
         )
         .await;
         assert!(res["isError"].as_bool().unwrap());
+    }
+
+    #[tokio::test]
+    async fn should_validate_entire_specification_file_for_bdd() {
+        let temp = tempdir().unwrap();
+        let spec_dir = temp.path().join("forge/registry/specifications/S0001");
+        std::fs::create_dir_all(&spec_dir).unwrap();
+        let spec_content = r"# S0001: Test Spec
+
+## 3. VERIFICATION-FIRST DESIGN
+### 3.1 Edge Case Catalog
+- [Scenario 1]: GIVEN state WHEN event THEN outcome.
+";
+        std::fs::write(spec_dir.join("specification.md"), spec_content).unwrap();
+
+        let res = call_tool(
+            "verify_bdd",
+            &json!({"specification_id": "S0001"}),
+            temp.path(),
+            None,
+            None,
+        )
+        .await;
+        assert!(!res["isError"].as_bool().unwrap());
+        assert!(
+            res["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("All BDD scenarios valid in S0001")
+        );
+    }
+
+    #[tokio::test]
+    async fn should_report_bdd_errors_in_specification_file() {
+        let temp = tempdir().unwrap();
+        let spec_dir = temp.path().join("forge/registry/specifications/S0002");
+        std::fs::create_dir_all(&spec_dir).unwrap();
+        let spec_content = r"# S0002: Test Spec
+
+## 3. VERIFICATION-FIRST DESIGN
+### 3.1 Edge Case Catalog
+- [Scenario 1]: GIVEN state THEN outcome.
+";
+        std::fs::write(spec_dir.join("specification.md"), spec_content).unwrap();
+
+        let res = call_tool(
+            "verify_bdd",
+            &json!({"specification_id": "S0002"}),
+            temp.path(),
+            None,
+            None,
+        )
+        .await;
+        assert!(res["isError"].as_bool().unwrap());
+        assert!(
+            res["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("BDD scenario errors in S0002")
+        );
+        assert!(
+            res["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("line 5")
+        );
+    }
+
+    #[tokio::test]
+    async fn should_validate_blueprint_file_for_bdd() {
+        let temp = tempdir().unwrap();
+        let bp_dir = temp
+            .path()
+            .join("forge/registry/specifications/S0001/blueprints/B001");
+        std::fs::create_dir_all(&bp_dir).unwrap();
+        let bp_content = r"# B001: Test Blueprint
+
+## 3. BDD SCENARIOS (RE-20)
+### 3.1 Edge Case Catalog
+- [Edge 1]: GIVEN timeout WHEN retry THEN success.
+";
+        std::fs::write(bp_dir.join("blueprint.md"), bp_content).unwrap();
+
+        let res = call_tool(
+            "verify_bdd",
+            &json!({
+                "specification_id": "S0001",
+                "blueprint_id": "B001"
+            }),
+            temp.path(),
+            None,
+            None,
+        )
+        .await;
+        assert!(!res["isError"].as_bool().unwrap());
+        assert!(
+            res["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("All BDD scenarios valid in S0001-B001")
+        );
+    }
+
+    #[tokio::test]
+    async fn should_report_bdd_errors_in_blueprint_file() {
+        let temp = tempdir().unwrap();
+        let bp_dir = temp
+            .path()
+            .join("forge/registry/specifications/S0001/blueprints/B001");
+        std::fs::create_dir_all(&bp_dir).unwrap();
+        let bp_content = r"# B001: Test Blueprint
+
+## 3. BDD SCENARIOS (RE-20)
+### 3.1 Edge Case Catalog
+- [Edge 1]: GIVEN timeout THEN failure.
+";
+        std::fs::write(bp_dir.join("blueprint.md"), bp_content).unwrap();
+
+        let res = call_tool(
+            "verify_bdd",
+            &json!({
+                "global_id": "S0001-B001"
+            }),
+            temp.path(),
+            None,
+            None,
+        )
+        .await;
+        assert!(res["isError"].as_bool().unwrap());
+        assert!(
+            res["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("BDD scenario errors in S0001-B001")
+        );
+    }
+
+    #[tokio::test]
+    async fn should_validate_task_file_for_bdd() {
+        let temp = tempdir().unwrap();
+        let task_dir = temp
+            .path()
+            .join("forge/registry/specifications/S0001/blueprints/B001/tasks");
+        std::fs::create_dir_all(&task_dir).unwrap();
+        let task_content = r"# T01: Test Task
+
+## 3. BDD SCENARIOS
+- GIVEN valid auth WHEN request sent THEN 200 returned.
+";
+        std::fs::write(task_dir.join("T01.md"), task_content).unwrap();
+
+        let res = call_tool(
+            "verify_bdd",
+            &json!({
+                "specification_id": "S0001",
+                "blueprint_id": "B001",
+                "task_id": "T01"
+            }),
+            temp.path(),
+            None,
+            None,
+        )
+        .await;
+        assert!(!res["isError"].as_bool().unwrap());
+        assert!(
+            res["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("All BDD scenarios valid in S0001-B001-T01")
+        );
     }
 }
 

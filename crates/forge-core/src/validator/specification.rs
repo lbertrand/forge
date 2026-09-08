@@ -32,11 +32,16 @@ impl SpecificationValidator {
 
     pub fn verify_bdd_scenario(text: &str) -> Result<()> {
         let cleaned = text.replace("**", "").replace(['*', '_'], "");
-        let cleaned_bdd = cleaned
+        let mut cleaned_bdd = cleaned
             .trim_start_matches(|c: char| {
                 c == '-' || c == '*' || c == ' ' || c.is_numeric() || c == '.'
             })
             .trim();
+        if let Some((_prefix, rest)) = cleaned_bdd.split_once(':')
+            && rest.trim().to_uppercase().starts_with("GIVEN")
+        {
+            cleaned_bdd = rest.trim();
+        }
         if !cleaned_bdd.to_uppercase().starts_with("GIVEN") {
             return Ok(());
         }
@@ -58,9 +63,19 @@ impl SpecificationValidator {
         let mut current_header = String::new();
         let mut current_sub_header = String::new();
 
+        let mut in_code_block = false;
+
         for (idx, line) in content.lines().enumerate() {
             let line_num = idx + 1;
             let trimmed = line.trim();
+
+            if trimmed.starts_with("```") {
+                in_code_block = !in_code_block;
+                continue;
+            }
+            if in_code_block {
+                continue;
+            }
 
             if trimmed.starts_with("## ") {
                 current_header = trimmed.to_string();

@@ -194,8 +194,8 @@ DO NOT run shell commands, cat schema files, or view `.json` files to discover s
 - `read_gates`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"read_gates\", Arguments={})`\n\
 - `patch_pulse`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"patch_pulse\", Arguments={\"global_id\": \"<global_id>\", \"patch\": [{\"op\": \"replace\", \"path\": \"/context/...\", \"value\": ...}]})`\n\
 - `append_finding`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"append_finding\", Arguments={\"global_id\": \"<global_id>\", \"type\": \"VERDICT|CHECKPOINT|LESSON|STATE_CHANGE\", \"details\": \"...\", \"verdict\": \"PASS|FAIL|REWORK\"})`\n\
-- `verify_ears`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"verify_ears\", Arguments={\"text\": \"Ubiquitous: The system SHALL ...\"})` *(Requirement must start with an EARS keyword: Ubiquitous:, Event-driven:, State-driven:, Unwanted:, or Optional:)*\n\
-- `verify_bdd`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"verify_bdd\", Arguments={\"text\": \"<scenario_text>\"})`\n\
+- `verify_ears`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"verify_ears\", Arguments={\"specification_id\": \"<id>\"})` *(or `{\"path\": \"<path>\"}` or `{\"text\": \"Ubiquitous: The system SHALL ...\"}`)*\n\
+- `verify_bdd`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"verify_bdd\", Arguments={\"specification_id\": \"<id>\"})` *(or `{\"path\": \"<path>\"}` or `{\"text\": \"GIVEN ... WHEN ... THEN ...\"}`)*\n\
 - `transition_pulse_phase`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"transition_pulse_phase\", Arguments={\"global_id\": \"<global_id>\", \"from_phase\": \"<FROM>\", \"to_phase\": \"<TO>\"})`\n");
             }
             "auditor" => {
@@ -247,7 +247,11 @@ DO NOT run shell commands, cat schema files, or view `.json` files to discover s
 - `append_audit`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"append_audit\", Arguments={\"global_id\": \"<global_id>\", \"details\": \"...\"})`\n\
 - `read_task_definition`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"read_task_definition\", Arguments={\"specification_id\": \"<id>\", \"blueprint_id\": \"<id>\", \"task_id\": \"<id>\"})`\n\
 - `read_specification`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"read_specification\", Arguments={\"specification_id\": \"<id>\"})`\n\
+- `write_specification`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"write_specification\", Arguments={\"specification_id\": \"<id>\", \"content\": \"...\"})`\n\
 - `read_blueprint`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"read_blueprint\", Arguments={\"specification_id\": \"<id>\", \"blueprint_id\": \"<id>\"})`\n\
+- `write_blueprint`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"write_blueprint\", Arguments={\"specification_id\": \"<id>\", \"blueprint_id\": \"<id>\", \"content\": \"...\"})`\n\
+- `verify_ears`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"verify_ears\", Arguments={\"specification_id\": \"<id>\"})` *(or `{\"specification_id\": \"...\", \"blueprint_id\": \"...\", \"task_id\": \"...\"}` or `{\"global_id\": \"...\"}` or `{\"path\": \"<path>\"}` or `{\"text\": \"...\"}`)*\n\
+- `verify_bdd`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"verify_bdd\", Arguments={\"specification_id\": \"<id>\", \"blueprint_id\": \"<id>\"})` *(or `{\"specification_id\": \"...\", \"blueprint_id\": \"...\", \"task_id\": \"...\"}` or `{\"global_id\": \"...\"}` or `{\"path\": \"<path>\"}` or `{\"text\": \"...\"}`)*\n\
 - `read_manifest`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"read_manifest\", Arguments={})`\n\
 - `read_gates`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"read_gates\", Arguments={})`\n\
 - `transition_task`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"transition_task\", Arguments={\"specification_id\": \"<id>\", \"blueprint_id\": \"<id>\", \"task_id\": \"<id>\", \"from_status\": \"<FROM>\", \"to_status\": \"<TO>\"})`\n\
