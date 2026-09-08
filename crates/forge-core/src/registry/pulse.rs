@@ -261,6 +261,8 @@ impl TaskPulse {
 
         let json_path = pulse_dir.join("pulse.json");
 
+        let patch = crate::pure::json_patch::normalize_patch(&patch);
+
         // RE-12: Strictly block status and phase modifications in pulse patches.
         // Status changes MUST go through transition_task.
         // Phase changes MUST go through transition_phase.

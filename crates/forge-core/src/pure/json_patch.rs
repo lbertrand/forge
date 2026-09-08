@@ -88,6 +88,35 @@ pub fn apply_nested_patch(
     Ok(())
 }
 
+/// Normalizes a JSON patch input to handle LLM formatting quirks:
+/// 1. If the patch itself is a string containing JSON, parse it.
+/// 2. If the patch is an array containing stringified JSON objects (e.g., `["{\"op\": ...}"]`),
+///    parse each string element into a JSON object.
+#[must_use]
+pub fn normalize_patch(patch: &serde_json::Value) -> serde_json::Value {
+    let parsed_root = if let Some(s) = patch.as_str() {
+        serde_json::from_str::<serde_json::Value>(s).unwrap_or_else(|_| patch.clone())
+    } else {
+        patch.clone()
+    };
+
+    if let Some(arr) = parsed_root.as_array() {
+        let normalized: Vec<serde_json::Value> = arr
+            .iter()
+            .map(|item| {
+                if let Some(s) = item.as_str() {
+                    serde_json::from_str::<serde_json::Value>(s).unwrap_or_else(|_| item.clone())
+                } else {
+                    item.clone()
+                }
+            })
+            .collect();
+        serde_json::Value::Array(normalized)
+    } else {
+        parsed_root
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -169,6 +198,41 @@ mod tests {
             let result = apply_nested_patch(&mut data, "context.status", json!("READY"));
             assert!(result.is_err());
             assert!(result.unwrap_err().to_string().contains("field_not_found"));
+        }
+    }
+
+    mod when_normalizing_patch {
+        use super::*;
+
+        #[test]
+        fn should_parse_stringified_json_elements_in_array() {
+            let input = json!([
+                r#"{"op": "replace", "path": "/context/current_step", "value": "TDD_START"}"#,
+                {"op": "add", "path": "/context/notes", "value": "test"}
+            ]);
+            let expected = json!([
+                {"op": "replace", "path": "/context/current_step", "value": "TDD_START"},
+                {"op": "add", "path": "/context/notes", "value": "test"}
+            ]);
+            assert_eq!(normalize_patch(&input), expected);
+        }
+
+        #[test]
+        fn should_parse_stringified_root_patch() {
+            let input = json!(r#"[{"op": "replace", "path": "/context/status", "value": "PASS"}]"#);
+            let expected = json!([
+                {"op": "replace", "path": "/context/status", "value": "PASS"}
+            ]);
+            assert_eq!(normalize_patch(&input), expected);
+        }
+
+        #[test]
+        fn should_preserve_standard_patches() {
+            let standard_arr = json!([{"op": "replace", "path": "/context/status", "value": "PASS"}]);
+            assert_eq!(normalize_patch(&standard_arr), standard_arr);
+
+            let standard_obj = json!({"context.status": "READY"});
+            assert_eq!(normalize_patch(&standard_obj), standard_obj);
         }
     }
 }

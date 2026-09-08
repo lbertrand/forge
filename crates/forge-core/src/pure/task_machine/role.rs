@@ -88,7 +88,6 @@ impl AgentRole {
                     | "append_finding"
                     | "append_audit"
                     | "patch_crisis"
-                    | "run_quality_gates"
                     | "industrial_merge"
             ),
             AgentRole::Smith => matches!(
@@ -106,7 +105,6 @@ impl AgentRole {
                     | "verify_purity"
                     | "verify_modularity"
                     | "verify_module_health"
-                    | "run_quality_gates"
             ),
             AgentRole::Inspector | AgentRole::Auditor => matches!(
                 name,
@@ -122,7 +120,6 @@ impl AgentRole {
                     | "verify_purity"
                     | "verify_modularity"
                     | "verify_module_health"
-                    | "run_quality_gates"
             ),
             AgentRole::Foreman => matches!(
                 name,
@@ -149,7 +146,6 @@ impl AgentRole {
                     | "patch_crisis"
                     | "prune_worktree"
                     | "run_shell_command"
-                    | "run_quality_gates"
             ),
             AgentRole::Planner => matches!(
                 name,
@@ -220,7 +216,6 @@ mod tests {
             assert!(role.is_tool_permitted("list_directory"));
             assert!(role.is_tool_permitted("read_file"));
             assert!(role.is_tool_permitted("verify_ears"));
-            assert!(role.is_tool_permitted("run_quality_gates"));
             assert!(role.is_tool_permitted("read_gates"));
             assert!(role.is_tool_permitted("patch_crisis"));
 
@@ -355,7 +350,6 @@ mod tests {
                 assert!(role.is_tool_permitted("append_audit"));
                 assert!(role.is_tool_permitted("patch_pulse"));
                 assert!(role.is_tool_permitted("read_gates"));
-                assert!(role.is_tool_permitted("run_quality_gates"));
                 assert!(role.is_tool_permitted("patch_crisis"));
                 assert!(role.is_tool_permitted("read_crisis"));
                 assert!(role.is_tool_permitted("read_audit_log"));
@@ -389,7 +383,6 @@ mod tests {
             assert!(role.is_tool_permitted("read_blueprint"));
             assert!(role.is_tool_permitted("read_manifest"));
             assert!(role.is_tool_permitted("patch_manifest"));
-            assert!(role.is_tool_permitted("run_quality_gates"));
             assert!(role.is_tool_permitted("industrial_merge"));
 
             // Permitted shell and filesystem tools

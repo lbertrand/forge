@@ -70,7 +70,7 @@ pub async fn call_tool(
 
         // Validation Tools
         "verify_ears" | "verify_bdd" | "verify_coverage" | "verify_mutation" | "verify_purity"
-        | "verify_modularity" | "run_quality_gates" => {
+        | "verify_modularity" => {
             verification::call_tool(name, arguments, project_root, role, scope).await
         }
 

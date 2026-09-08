@@ -1,23 +1,27 @@
-use crate::rpc::{JsonRpcRequest, process_jsonrpc};
+use crate::rpc::{process_jsonrpc, JsonRpcRequest};
 use crate::state::AppState;
-use tokio::io::AsyncBufReadExt;
+use tokio::io::{AsyncBufReadExt, AsyncWriteExt};
 
 pub async fn run_stdio_with_logging<R>(reader: R, state: AppState)
 where
     R: tokio::io::AsyncBufRead + Unpin + Send + 'static,
 {
-    let (_tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<String>();
-    let project_root = state.project_root.clone();
-    let tool_call_count = state.tool_call_count.clone();
-
-    tokio::spawn(async move {
-        while let Some(msg) = rx.recv().await {
-            eprintln!("{msg}");
+    let (stdout_tx, mut stdout_rx) = tokio::sync::mpsc::unbounded_channel::<String>();
+    let stdout_handle = tokio::spawn(async move {
+        let mut stdout = tokio::io::stdout();
+        while let Some(msg) = stdout_rx.recv().await {
+            let _ = stdout.write_all(msg.as_bytes()).await;
+            let _ = stdout.write_all(b"\n").await;
+            let _ = stdout.flush().await;
         }
     });
 
+    let project_root = state.project_root.clone();
+    let tool_call_count = state.tool_call_count.clone();
+
     let mut lines = reader.lines();
     let mut session_metadata: Option<crate::state::SessionMetadata> = None;
+    let mut tasks = tokio::task::JoinSet::new();
 
     while let Ok(Some(l)) = lines.next_line().await {
         if let Ok(request) = serde_json::from_str::<JsonRpcRequest>(&l) {
@@ -38,17 +42,29 @@ where
                 });
             }
 
-            let response = process_jsonrpc(
-                request,
-                &project_root,
-                &tool_call_count,
-                session_metadata.clone(),
-            )
-            .await;
-            let response_json = serde_json::to_string(&response).unwrap();
-            println!("{response_json}");
+            let project_root = project_root.clone();
+            let tool_call_count = tool_call_count.clone();
+            let session_metadata = session_metadata.clone();
+            let stdout_tx = stdout_tx.clone();
+
+            tasks.spawn(async move {
+                let response = process_jsonrpc(
+                    request,
+                    &project_root,
+                    &tool_call_count,
+                    session_metadata,
+                )
+                .await;
+                if let Ok(response_json) = serde_json::to_string(&response) {
+                    let _ = stdout_tx.send(response_json);
+                }
+            });
         }
     }
+
+    while tasks.join_next().await.is_some() {}
+    drop(stdout_tx);
+    let _ = stdout_handle.await;
 }
 
 #[cfg(test)]

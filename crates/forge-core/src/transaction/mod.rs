@@ -180,6 +180,8 @@ impl<'a> AtomicTransaction<'a> {
             ));
         }
 
+        let patch = crate::pure::json_patch::normalize_patch(&patch);
+
         if let Some(arr) = patch.as_array() {
             // RFC 6902: array of operations (e.g., [{"op": "add", "path": "/...", "value": "..."}])
             for op in arr {

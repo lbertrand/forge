@@ -121,5 +121,26 @@ mod tests {
                 crate::pure::migration::CURRENT_SCHEMA_VERSION
             );
         }
+
+        #[test]
+        fn should_successfully_apply_stringified_patch_operations() {
+            let temp = tempdir().unwrap();
+            let gid = "S0001-B001-T01";
+
+            let pulse = TaskPulse::default();
+            pulse.write(temp.path(), gid).unwrap();
+
+            // LLMs sometimes stringify elements in an array:
+            let patch = serde_json::json!([
+                r#"{"op": "add", "path": "/context/current_step", "value": "TDD_START"}"#
+            ]);
+            TaskPulse::write_patch(temp.path(), gid, patch, None).unwrap();
+
+            let reloaded = TaskPulse::read(temp.path(), gid).unwrap();
+            assert_eq!(
+                reloaded.context.unwrap().extra.get("current_step").unwrap(),
+                &serde_json::json!("TDD_START")
+            );
+        }
     }
 }
