@@ -11,6 +11,9 @@
 - CLOSED USER LOOPS: Ubiquitous: Specifications, blueprints, and tasks SHALL deliver complete closed loops (Trigger -> State -> Logic -> Observable Feedback). Slicing work into isolated data sources, filters, or backend endpoints without an immediate consumer interface is strictly PROHIBITED.
 - FULL LIFECYCLE: Ubiquitous: Configurations, settings, and stateful resources SHALL define their complete operational lifecycle (First-Run/Provisioning ↔ Persistent Access ↔ Status/Health ↔ Reconfiguration ↔ Error Recovery/Reset). Ephemeral-only setup fragments are PROHIBITED.
 - INTERACTIVE PROOF: Ubiquitous: Verification SHALL prove operational and interactive wiring (event dispatching, state propagation, routing/entrypoint registration, and application shell mounting) beyond static markup or headless serialization checks.
+- PARENT MOUNT & CALL-CHAIN: Ubiquitous: Implementation and decomposition SHALL verify that newly authored components, commands, or routes are explicitly wired to their parent container or dispatcher, ensuring an unbroken call-chain trace from the root entrypoint.
+- FOUR-STATE SURFACE COMPLETENESS: Ubiquitous: User-facing capabilities SHALL account for and verify all four foundational surface states: Empty, Loading, Populated, and Error/Recovery.
+- SIMPLICITY & YAGNI: Ubiquitous: Agents SHALL implement the simplest solution that fulfills the specification. Speculative generalization, premature abstractions, and unrequested scaffolding are strictly PROHIBITED.
 - PLAIN OUTPUT: Ubiquitous: Agents SHALL use plain Markdown, ASCII, or Unicode characters (e.g., -> or →) in all outputs, reflections, and logs. LaTeX math formatting ($...$, \rightarrow) is strictly PROHIBITED.
 
 ## FACILITY MANDATES & CONTEXT
