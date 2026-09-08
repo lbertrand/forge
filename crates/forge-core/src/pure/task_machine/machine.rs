@@ -142,7 +142,8 @@ impl PulseMachine {
                 matches!(role, Some(AgentRole::Smith))
             }
             (PulsePhase::InspectionPending, PulsePhase::Inspection) => {
-                matches!(role, Some(AgentRole::Foreman)) || matches!(role, Some(AgentRole::Inspector))
+                matches!(role, Some(AgentRole::Foreman))
+                    || matches!(role, Some(AgentRole::Inspector))
             }
 
             // Inspector loop
@@ -156,7 +157,8 @@ impl PulseMachine {
                 PulsePhase::Inspection | PulsePhase::InspectionPending,
                 PulsePhase::ReworkRequired,
             ) => {
-                matches!(role, Some(AgentRole::Inspector)) || matches!(role, Some(AgentRole::Foreman))
+                matches!(role, Some(AgentRole::Inspector))
+                    || matches!(role, Some(AgentRole::Foreman))
             }
             (PulsePhase::AuditPending, PulsePhase::Audit) => {
                 matches!(role, Some(AgentRole::Foreman)) || matches!(role, Some(AgentRole::Auditor))
@@ -169,10 +171,7 @@ impl PulseMachine {
             ) => {
                 matches!(role, Some(AgentRole::Auditor))
             }
-            (
-                PulsePhase::Audit | PulsePhase::AuditPending,
-                PulsePhase::ReworkRequired,
-            ) => {
+            (PulsePhase::Audit | PulsePhase::AuditPending, PulsePhase::ReworkRequired) => {
                 matches!(role, Some(AgentRole::Auditor)) || matches!(role, Some(AgentRole::Foreman))
             }
             (PulsePhase::ReviewPending, PulsePhase::Review) => {
@@ -180,16 +179,10 @@ impl PulseMachine {
             }
 
             // Chief loop
-            (
-                PulsePhase::Review | PulsePhase::ReviewPending,
-                PulsePhase::Proposed,
-            ) => {
+            (PulsePhase::Review | PulsePhase::ReviewPending, PulsePhase::Proposed) => {
                 matches!(role, Some(AgentRole::Chief))
             }
-            (
-                PulsePhase::Review | PulsePhase::ReviewPending,
-                PulsePhase::ReworkRequired,
-            ) => {
+            (PulsePhase::Review | PulsePhase::ReviewPending, PulsePhase::ReworkRequired) => {
                 matches!(role, Some(AgentRole::Chief)) || matches!(role, Some(AgentRole::Foreman))
             }
 

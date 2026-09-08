@@ -115,13 +115,12 @@ pub(crate) async fn pre_flight_oracle(
         .as_ref()
         .map_or(registry::PulsePhase::Idle, |c| c.phase);
 
-    let needs_hygiene_check = (role == AgentRole::Foreman
-        || role == AgentRole::Inspector
-        || role == AgentRole::Auditor)
-        && (pulse.context.is_none()
-            || (current_phase != registry::PulsePhase::Idle
-                && current_phase != registry::PulsePhase::Implementation
-                && current_phase != registry::PulsePhase::ReworkRequired));
+    let needs_hygiene_check =
+        (role == AgentRole::Foreman || role == AgentRole::Inspector || role == AgentRole::Auditor)
+            && (pulse.context.is_none()
+                || (current_phase != registry::PulsePhase::Idle
+                    && current_phase != registry::PulsePhase::Implementation
+                    && current_phase != registry::PulsePhase::ReworkRequired));
 
     if needs_hygiene_check {
         let ws_manager = WorkspaceManager::new(paths.workspace_path);

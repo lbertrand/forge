@@ -75,18 +75,29 @@ pub fn list_tools() -> serde_json::Value {
     })
 }
 
-fn resolve_scoped_path(project_root: &Path, scope: Option<&str>, path_str: &str) -> std::path::PathBuf {
+fn resolve_scoped_path(
+    project_root: &Path,
+    scope: Option<&str>,
+    path_str: &str,
+) -> std::path::PathBuf {
     let rel = path_str.trim_start_matches('/');
     if let Some(scope_id) = scope {
-        let ws_root = project_root.join("forge/_runtime/workspaces").join(scope_id);
+        let ws_root = project_root
+            .join("forge/_runtime/workspaces")
+            .join(scope_id);
         if ws_root.exists() {
             let candidate = ws_root.join(rel);
             if candidate.exists() {
                 return candidate;
             }
             if !path_str.contains('/') {
-                for entry in walkdir::WalkDir::new(&ws_root).into_iter().filter_map(Result::ok) {
-                    if entry.file_type().is_file() && entry.file_name() == std::ffi::OsStr::new(path_str) {
+                for entry in walkdir::WalkDir::new(&ws_root)
+                    .into_iter()
+                    .filter_map(Result::ok)
+                {
+                    if entry.file_type().is_file()
+                        && entry.file_name() == std::ffi::OsStr::new(path_str)
+                    {
                         return entry.into_path();
                     }
                 }
@@ -98,7 +109,10 @@ fn resolve_scoped_path(project_root: &Path, scope: Option<&str>, path_str: &str)
         return direct;
     }
     if !path_str.contains('/') {
-        for entry in walkdir::WalkDir::new(project_root).into_iter().filter_map(Result::ok) {
+        for entry in walkdir::WalkDir::new(project_root)
+            .into_iter()
+            .filter_map(Result::ok)
+        {
             if entry.file_type().is_file() && entry.file_name() == std::ffi::OsStr::new(path_str) {
                 return entry.into_path();
             }

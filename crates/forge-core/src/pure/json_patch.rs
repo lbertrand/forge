@@ -228,7 +228,8 @@ mod tests {
 
         #[test]
         fn should_preserve_standard_patches() {
-            let standard_arr = json!([{"op": "replace", "path": "/context/status", "value": "PASS"}]);
+            let standard_arr =
+                json!([{"op": "replace", "path": "/context/status", "value": "PASS"}]);
             assert_eq!(normalize_patch(&standard_arr), standard_arr);
 
             let standard_obj = json!({"context.status": "READY"});

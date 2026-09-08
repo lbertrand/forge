@@ -266,7 +266,9 @@ pub async fn process_review_task_inner<R: std::io::Read>(
 
             // Transition pulse phase to PROPOSED as well if still in Review
             if let Ok(p) = registry::TaskPulse::read(paths.cwd, &global_id)
-                && p.context.as_ref().is_some_and(|c| c.phase == PulsePhase::Review)
+                && p.context
+                    .as_ref()
+                    .is_some_and(|c| c.phase == PulsePhase::Review)
             {
                 registry::TaskPulse::transition_phase(
                     paths.cwd,

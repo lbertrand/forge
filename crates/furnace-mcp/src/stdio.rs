@@ -1,4 +1,4 @@
-use crate::rpc::{process_jsonrpc, JsonRpcRequest};
+use crate::rpc::{JsonRpcRequest, process_jsonrpc};
 use crate::state::AppState;
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt};
 
@@ -48,13 +48,9 @@ where
             let stdout_tx = stdout_tx.clone();
 
             tasks.spawn(async move {
-                let response = process_jsonrpc(
-                    request,
-                    &project_root,
-                    &tool_call_count,
-                    session_metadata,
-                )
-                .await;
+                let response =
+                    process_jsonrpc(request, &project_root, &tool_call_count, session_metadata)
+                        .await;
                 if let Ok(response_json) = serde_json::to_string(&response) {
                     let _ = stdout_tx.send(response_json);
                 }
