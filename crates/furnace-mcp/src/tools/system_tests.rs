@@ -84,6 +84,36 @@ mod when_reading_pulses {
                 .contains("Missing required parameter: global_id")
         );
     }
+
+    #[tokio::test]
+    async fn should_fallback_to_scope_when_global_id_is_missing() {
+        let temp = tempdir().unwrap();
+        let root = temp.path();
+        let runtime_dir = root.join("forge/_runtime/tasks/S1-B1-T1");
+        fs::create_dir_all(&runtime_dir).unwrap();
+
+        let initial_pulse = json!({
+            "context": {
+                "status": "IN_PROGRESS",
+                "failure_count": 0
+            }
+        });
+        fs::write(
+            runtime_dir.join("pulse.json"),
+            serde_json::to_string(&initial_pulse).unwrap(),
+        )
+        .unwrap();
+
+        let res = call_tool(
+            "read_pulse",
+            &json!({}),
+            temp.path(),
+            None,
+            Some("S1-B1-T1".to_string()),
+        )
+        .await;
+        assert!(!res["isError"].as_bool().unwrap());
+    }
 }
 
 mod when_patching_pulses {

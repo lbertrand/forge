@@ -194,7 +194,7 @@ DO NOT run shell commands, cat schema files, or view `.json` files to discover s
 - `read_gates`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"read_gates\", Arguments={})`\n\
 - `patch_pulse`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"patch_pulse\", Arguments={\"global_id\": \"<global_id>\", \"patch\": [{\"op\": \"replace\", \"path\": \"/context/...\", \"value\": ...}]})`\n\
 - `append_finding`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"append_finding\", Arguments={\"global_id\": \"<global_id>\", \"type\": \"VERDICT|CHECKPOINT|LESSON|STATE_CHANGE\", \"details\": \"...\", \"verdict\": \"PASS|FAIL|REWORK\"})`\n\
-- `verify_ears`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"verify_ears\", Arguments={\"text\": \"<requirement_text>\"})`\n\
+- `verify_ears`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"verify_ears\", Arguments={\"text\": \"Ubiquitous: The system SHALL ...\"})` *(Requirement must start with an EARS keyword: Ubiquitous:, Event-driven:, State-driven:, Unwanted:, or Optional:)*\n\
 - `verify_bdd`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"verify_bdd\", Arguments={\"text\": \"<scenario_text>\"})`\n\
 - `transition_pulse_phase`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"transition_pulse_phase\", Arguments={\"global_id\": \"<global_id>\", \"from_phase\": \"<FROM>\", \"to_phase\": \"<TO>\"})`\n");
             }

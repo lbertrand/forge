@@ -10,7 +10,7 @@ pub fn list_tools() -> serde_json::Value {
         "tools": [
             {
                 "name": "verify_ears",
-                "description": "Verify strict EARS syntax compliance",
+                "description": "Verify strict EARS syntax compliance. Requirement must begin with one of: Ubiquitous:, Event-driven:, State-driven:, Unwanted:, or Optional:",
                 "inputSchema": {
                     "type": "object",
                     "properties": {

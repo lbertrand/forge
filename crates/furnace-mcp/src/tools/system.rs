@@ -5,18 +5,21 @@ pub async fn call_tool(
     arguments: &serde_json::Value,
     project_root: &std::path::Path,
     role: Option<forge_core::pure::task_machine::role::AgentRole>,
-    _scope: Option<String>,
+    scope: Option<String>,
 ) -> serde_json::Value {
+    let scope_ref = scope.as_deref();
     match name {
-        "read_pulse" => handle_read_pulse(arguments, project_root),
-        "patch_pulse" => handle_patch_pulse(arguments, project_root, role),
-        "transition_pulse_phase" => handle_transition_pulse_phase(arguments, project_root, role),
-        "read_crisis" => handle_read_crisis(arguments, project_root),
-        "patch_crisis" => handle_patch_crisis(arguments, project_root),
-        "read_audit_log" => handle_read_audit_log(arguments, project_root),
-        "read_findings" => handle_read_findings(arguments, project_root),
-        "append_finding" => handle_append_finding(arguments, project_root, role),
-        "append_audit" => handle_append_audit(arguments, project_root, role),
+        "read_pulse" => handle_read_pulse(arguments, project_root, scope_ref),
+        "patch_pulse" => handle_patch_pulse(arguments, project_root, role, scope_ref),
+        "transition_pulse_phase" => {
+            handle_transition_pulse_phase(arguments, project_root, role, scope_ref)
+        }
+        "read_crisis" => handle_read_crisis(arguments, project_root, scope_ref),
+        "patch_crisis" => handle_patch_crisis(arguments, project_root, scope_ref),
+        "read_audit_log" => handle_read_audit_log(arguments, project_root, scope_ref),
+        "read_findings" => handle_read_findings(arguments, project_root, scope_ref),
+        "append_finding" => handle_append_finding(arguments, project_root, role, scope_ref),
+        "append_audit" => handle_append_audit(arguments, project_root, role, scope_ref),
         _ => crate::tools::tool_error(format!("Unknown system tool: {name}")),
     }
 }
@@ -24,8 +27,9 @@ pub async fn call_tool(
 fn handle_read_pulse(
     arguments: &serde_json::Value,
     project_root: &std::path::Path,
+    scope: Option<&str>,
 ) -> serde_json::Value {
-    let Some(gid) = arguments["global_id"].as_str() else {
+    let Some(gid) = arguments["global_id"].as_str().or(scope) else {
         return crate::tools::tool_error("Missing required parameter: global_id");
     };
     match forge_core::registry::TaskPulse::read(project_root, gid) {
@@ -38,8 +42,9 @@ fn handle_patch_pulse(
     arguments: &serde_json::Value,
     project_root: &std::path::Path,
     role: Option<forge_core::pure::task_machine::role::AgentRole>,
+    scope: Option<&str>,
 ) -> serde_json::Value {
-    let Some(gid) = arguments["global_id"].as_str() else {
+    let Some(gid) = arguments["global_id"].as_str().or(scope) else {
         return crate::tools::tool_error("Missing required parameter: global_id");
     };
     let patch = arguments["patch"].clone();
@@ -54,8 +59,9 @@ fn handle_transition_pulse_phase(
     arguments: &serde_json::Value,
     project_root: &std::path::Path,
     role: Option<forge_core::pure::task_machine::role::AgentRole>,
+    scope: Option<&str>,
 ) -> serde_json::Value {
-    let Some(gid) = arguments["global_id"].as_str() else {
+    let Some(gid) = arguments["global_id"].as_str().or(scope) else {
         return crate::tools::tool_error("Missing required parameter: global_id");
     };
     use serde::Deserialize;
@@ -85,8 +91,9 @@ fn handle_transition_pulse_phase(
 fn handle_read_crisis(
     arguments: &serde_json::Value,
     project_root: &std::path::Path,
+    scope: Option<&str>,
 ) -> serde_json::Value {
-    let Some(gid) = arguments["global_id"].as_str() else {
+    let Some(gid) = arguments["global_id"].as_str().or(scope) else {
         return crate::tools::tool_error("Missing required parameter: global_id");
     };
     match forge_core::registry::read_crisis(project_root, gid) {
@@ -98,8 +105,9 @@ fn handle_read_crisis(
 fn handle_patch_crisis(
     arguments: &serde_json::Value,
     project_root: &std::path::Path,
+    scope: Option<&str>,
 ) -> serde_json::Value {
-    let Some(gid) = arguments["global_id"].as_str() else {
+    let Some(gid) = arguments["global_id"].as_str().or(scope) else {
         return crate::tools::tool_error("Missing required parameter: global_id");
     };
     let patch = arguments["patch"].clone();
@@ -113,8 +121,9 @@ fn handle_patch_crisis(
 fn handle_read_audit_log(
     arguments: &serde_json::Value,
     project_root: &std::path::Path,
+    scope: Option<&str>,
 ) -> serde_json::Value {
-    let gid = arguments["global_id"].as_str().map(String::from);
+    let gid = arguments["global_id"].as_str().or(scope).map(String::from);
     let agent = arguments["agent"].as_str().map(String::from);
     let since_secs = arguments["since_secs"].as_u64();
 
@@ -184,8 +193,9 @@ fn handle_read_audit_log(
 fn handle_read_findings(
     arguments: &serde_json::Value,
     project_root: &std::path::Path,
+    scope: Option<&str>,
 ) -> serde_json::Value {
-    let Some(gid) = arguments["global_id"].as_str() else {
+    let Some(gid) = arguments["global_id"].as_str().or(scope) else {
         return crate::tools::tool_error("Missing required parameter: global_id");
     };
     match forge_core::registry::TaskPulse::read_findings(project_root, gid) {
@@ -201,8 +211,9 @@ fn handle_append_finding(
     arguments: &serde_json::Value,
     project_root: &std::path::Path,
     role: Option<forge_core::pure::task_machine::role::AgentRole>,
+    scope: Option<&str>,
 ) -> serde_json::Value {
-    let Some(gid) = arguments["global_id"].as_str() else {
+    let Some(gid) = arguments["global_id"].as_str().or(scope) else {
         return crate::tools::tool_error("Missing required parameter: global_id");
     };
     let Some(type_str) = arguments["type"].as_str() else {
@@ -270,8 +281,9 @@ fn handle_append_audit(
     arguments: &serde_json::Value,
     project_root: &std::path::Path,
     role: Option<forge_core::pure::task_machine::role::AgentRole>,
+    scope: Option<&str>,
 ) -> serde_json::Value {
-    let Some(gid) = arguments["global_id"].as_str() else {
+    let Some(gid) = arguments["global_id"].as_str().or(scope) else {
         return crate::tools::tool_error("Missing required parameter: global_id");
     };
     let Some(details) = arguments["details"].as_str() else {
