@@ -347,10 +347,10 @@ impl ModelQuotaProvider for CLIModelQuotaProvider {
         let mut cmd = std::process::Command::new(bin_path);
         cmd.arg("--log-file")
             .arg("/dev/stderr")
-            .arg("--dangerously-skip-permissions")
+            .arg("--disable-slash-commands")
             .arg("--print")
             .arg(prompt);
-        run_command_with_timeout(cmd, std::time::Duration::from_secs(45))
+        run_command_with_timeout(cmd, std::time::Duration::from_secs(60))
     }
 }
 
@@ -461,6 +461,8 @@ pub fn build_classification_prompt(
 
     format!(
         r#"# FORGE PERSONA MODEL RESOLUTION PROTOCOL
+CRITICAL: DO NOT CALL ANY TOOLS. DO NOT READ FILES, RUN COMMANDS, OR SEARCH THE WORKSPACE. ALL INFORMATION NEEDED IS CONTAINED IN THIS PROMPT. IMMEDIATELY RETURN ONLY THE JSON OBJECT.
+
 Analyze the list of available CLI models below and assign the most appropriate model and reasoning effort level (low|medium|high) for each Forge persona role based on their operational intent.
 
 Available Models Output:
