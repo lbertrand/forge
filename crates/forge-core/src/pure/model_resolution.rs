@@ -348,9 +348,11 @@ impl ModelQuotaProvider for CLIModelQuotaProvider {
         cmd.arg("--log-file")
             .arg("/dev/stderr")
             .arg("--disable-slash-commands")
+            .arg("--effort")
+            .arg("medium")
             .arg("--print")
             .arg(prompt);
-        run_command_with_timeout(cmd, std::time::Duration::from_secs(60))
+        run_command_with_timeout(cmd, std::time::Duration::from_secs(90))
     }
 }
 
