@@ -167,7 +167,8 @@ impl<'a> SpawnConfig<'a> {
             context_content.push_str("INTERACTIVE: NO (Autonomous Recovery / Batch Mode)\n\
 - You SHALL NOT use `ask_user`.\n\
 - You MUST apply plans and state transitions autonomously.\n\
-- Synchronous Commands: When executing shell commands via `run_command`, specify a sufficiently large `WaitMsBeforeAsync` (e.g., 10000) so short commands execute synchronously and do not spawn unneeded background tasks.\n\
+- Mandatory Synchronous Commands: When executing shell commands via `run_command`, you MUST ALWAYS explicitly specify `WaitMsBeforeAsync: 10000` (the maximum allowable limit). NEVER omit `WaitMsBeforeAsync` and NEVER rely on default command timeouts, so commands execute synchronously and avoid being demoted to background tasks.\n\
+- Prohibition on Premature Turn Exit / Background Abandonment: You SHALL NOT output conversational prose stating that you are \"waiting for a background task\" (or \"waiting for compilation/test results\") and conclude your turn without tool calls! In non-interactive batch mode, yielding a turn without active tool calls causes your process to exit immediately and terminates running child tasks. If a command runs as a background task, you MUST actively poll it using `manage_task(Action=\"status\", TaskId=...)` until completion, or terminate it with `manage_task(Action=\"kill\", TaskId=...)` before concluding.\n\
 - Background Task Cleanup (MANDATORY): If you launch any command that runs as a background task, you MUST wait for it to complete or explicitly terminate it with `manage_task(Action='kill', TaskId=...)` BEFORE transitioning the pulse phase or yielding. Leaving active background tasks running keeps your process alive and freezes the facility pipeline.\n\
 - Terminal Action: Your final action MUST be your state transition tool call (`transition_pulse_phase` or `transition_task`). Once you transition the phase, DO NOT call any further tools (no file viewing, no shell commands, no timers). Yield your turn immediately with your final concise textual summary.\n");
         }
@@ -432,6 +433,21 @@ mod tests {
             assert!(prompt.contains("# FORGE FACILITY MANDATES & PHILOSOPHY"));
             assert!(prompt.contains("# FORGE PRODUCTION PROTOCOL"));
             assert!(!prompt.contains("# SYSTEM ROLE DIRECTIVE"));
+        }
+
+        #[test]
+        fn should_enforce_synchronous_commands_and_no_abandonment_in_batch_mode() {
+            let temp_dir = tempdir().unwrap();
+            let project_path = temp_dir.path();
+            let mut config = create_test_config(project_path);
+            config.is_interactive = false;
+            let provider = CLIProvider::new("agy".to_string());
+            let prompt = config.build_prompt(&provider);
+
+            assert!(prompt.contains("Mandatory Synchronous Commands"));
+            assert!(prompt.contains("WaitMsBeforeAsync: 10000"));
+            assert!(prompt.contains("Prohibition on Premature Turn Exit / Background Abandonment"));
+            assert!(prompt.contains("Background Task Cleanup (MANDATORY)"));
         }
     }
 }
