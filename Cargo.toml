@@ -93,7 +93,7 @@ walkdir = "2.5"
 # Serialization
 serde = { version = "1.0", features = ["derive"] }
 serde_json = { version = "1.0", features = ["preserve_order"] }
-jsonschema = "0.56"
+jsonschema = "0.58"
 json-patch = "4.2"
 
 # Testing
