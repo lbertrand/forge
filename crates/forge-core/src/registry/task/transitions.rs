@@ -236,7 +236,7 @@ pub fn transition_task(
         let mut parts = gid.split('-');
         if let (Some(spec_id), Some(bp_id), Some(t_id)) = (parts.next(), parts.next(), parts.next())
         {
-            let _ = tx.execute(|m: &mut crate::registry::manifest::Manifest| {
+            tx.execute(|m: &mut crate::registry::manifest::Manifest| {
                 for spec in &mut m.specifications {
                     if spec.id == spec_id {
                         for bp in &mut spec.blueprints {
@@ -252,7 +252,7 @@ pub fn transition_task(
                     }
                 }
                 Ok(())
-            });
+            })?;
 
             // Commit manifest status transitions made by authorized roles (RE-64, RE-67)
             if matches!(

@@ -23,12 +23,16 @@ pub struct TaskEntry {
     pub blocks: Vec<String>,
 
     /// Computed at runtime from pulse state. Not persisted in manifest.
-    #[serde(skip)]
+    #[serde(skip_serializing, default)]
     pub computed_status: TaskStatus,
 
     /// Computed at runtime from pulse state. Not persisted in manifest.
-    #[serde(skip)]
+    #[serde(skip_serializing, default)]
     pub computed_phase: crate::pure::task_machine::PulsePhase,
+
+    /// Legacy field to prevent effective_status from being captured in 'extra' map and re-persisted
+    #[serde(skip_serializing, default, rename = "effective_status")]
+    pub _effective_status_ignore: serde_json::Value,
 
     #[serde(flatten)]
     pub extra: std::collections::BTreeMap<String, serde_json::Value>,
@@ -46,12 +50,16 @@ pub struct BlueprintEntry {
     pub tasks: Vec<TaskEntry>,
 
     /// Computed at runtime from constituent tasks. Not persisted in manifest.
-    #[serde(skip)]
+    #[serde(skip_serializing, default)]
     pub computed_status: BlueprintStatus,
 
     /// Legacy field to prevent status from being captured in 'extra' map and re-persisted (S0011-T13)
     #[serde(skip_serializing, default, rename = "status")]
     pub _status_ignore: serde_json::Value,
+
+    /// Legacy field to prevent effective_status from being captured in 'extra' map and re-persisted
+    #[serde(skip_serializing, default, rename = "effective_status")]
+    pub _effective_status_ignore: serde_json::Value,
 
     #[serde(flatten)]
     pub extra: std::collections::BTreeMap<String, serde_json::Value>,
@@ -78,12 +86,16 @@ pub struct SpecificationEntry {
     pub blueprints: Vec<BlueprintEntry>,
 
     /// Computed at runtime from constituent blueprints. Not persisted in manifest.
-    #[serde(skip)]
+    #[serde(skip_serializing, default)]
     pub computed_status: SpecificationStatus,
 
     /// Legacy field to prevent status from being captured in 'extra' map and re-persisted (S0011-T13)
     #[serde(skip_serializing, default, rename = "status")]
     pub _status_ignore: serde_json::Value,
+
+    /// Legacy field to prevent effective_status from being captured in 'extra' map and re-persisted
+    #[serde(skip_serializing, default, rename = "effective_status")]
+    pub _effective_status_ignore: serde_json::Value,
 
     #[serde(flatten)]
     pub extra: std::collections::BTreeMap<String, serde_json::Value>,

@@ -176,6 +176,67 @@ mod tests {
                     assert_eq!(entries.count(), 0, "No task findings should be recorded");
                 }
             }
+
+            #[test]
+            fn should_ignore_and_strip_effective_status_when_saving_manifest() {
+                let temp = tempdir().unwrap();
+                let root = temp.path();
+                let manifest_path = root.join("forge/registry/manifest.json");
+                fs::create_dir_all(manifest_path.parent().unwrap()).unwrap();
+
+                // Write a manifest containing legacy/runtime effective_status
+                let json_content = serde_json::json!({
+                    "project": "test",
+                    "version": "0.1.0",
+                    "schema_version": 1,
+                    "specifications": [
+                        {
+                            "id": "S1",
+                            "title": "Spec 1",
+                            "effective_status": "VERIFIED",
+                            "blueprints": [
+                                {
+                                    "id": "B1",
+                                    "title": "Blueprint 1",
+                                    "effective_status": "VERIFIED",
+                                    "tasks": [
+                                        {
+                                            "id": "T1",
+                                            "title": "Task 1",
+                                            "status": "READY",
+                                            "effective_status": "VERIFIED"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                });
+                fs::write(
+                    &manifest_path,
+                    serde_json::to_string_pretty(&json_content).unwrap(),
+                )
+                .unwrap();
+
+                let tx = crate::transaction::AtomicTransaction::new(&manifest_path);
+                let res = tx.execute(|m: &mut Manifest| {
+                    m.specifications[0].blueprints[0].tasks[0].status = TaskStatus::Review;
+                    Ok(())
+                });
+
+                assert!(
+                    res.is_ok(),
+                    "Manifest transaction should succeed: {:?}",
+                    res.err()
+                );
+
+                // Verify the saved JSON on disk does NOT contain effective_status
+                let saved_content = fs::read_to_string(&manifest_path).unwrap();
+                assert!(
+                    !saved_content.contains("effective_status"),
+                    "effective_status should be stripped from manifest: {saved_content}"
+                );
+            }
         }
     }
 }
