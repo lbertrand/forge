@@ -49,7 +49,7 @@ pub async fn process_ready_task_inner<R: std::io::Read>(
     let global_id = format!("{}-{}-{}", specification_id, task.blueprint, task.id);
 
     let ws_manager = WorkspaceManager::new(cwd.clone());
-    let workspace_path = ws_manager.provision_workspace(&global_id)?;
+    let workspace_path = ws_manager.workspace_path(&global_id);
 
     let paths = TaskPulsePaths {
         cwd: &cwd,
@@ -209,6 +209,8 @@ pub async fn process_ready_task_inner<R: std::io::Read>(
             }
             prompted = true;
         }
+
+        ws_manager.provision_workspace(&global_id)?;
 
         if pulse.context.is_none() {
             let _ = tx.send(format!(

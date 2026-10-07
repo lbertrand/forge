@@ -326,6 +326,8 @@ mod when_running_in_interactive_mode {
         .unwrap();
 
         assert_eq!(res, WorkerResult::UserDeclined);
+        let ws_path = path.join(format!("forge/_runtime/workspaces/{global_id}"));
+        assert!(!ws_path.exists(), "Worktree must not be created when user declines");
     }
 
     #[tokio::test]
@@ -376,6 +378,106 @@ mod when_running_in_interactive_mode {
         .unwrap();
 
         assert_eq!(res, WorkerResult::UserDeclined);
+        let ws_path = path.join(format!("forge/_runtime/workspaces/{global_id}"));
+        assert!(!ws_path.exists(), "Worktree must not be created on EOF input");
+    }
+
+    #[tokio::test]
+    async fn should_create_worktree_only_after_user_confirms_spawn_prompt() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        setup_git_repo(&path);
+        setup_furnace_lock(&path);
+        setup_agent_assets(&path);
+
+        let spec_id = "S0015";
+        let bp_id = "B001";
+        let task_id = "T01";
+        let global_id = format!("{spec_id}-{bp_id}-{task_id}");
+
+        let spec_dir = path.join(format!("forge/registry/specifications/{spec_id}"));
+        let b_dir = spec_dir.join(format!("blueprints/{bp_id}/tasks"));
+        std::fs::create_dir_all(&b_dir).unwrap();
+
+        let spec_path = spec_dir.join("specification.md");
+        std::fs::write(&spec_path, "# S15").unwrap();
+
+        let task_path = b_dir.join(format!("{task_id}.md"));
+        let task = Task {
+            id: task_id.to_string(),
+            blueprint: bp_id.to_string(),
+            specification: spec_id.to_string(),
+            status: TaskStatus::Ready,
+            ..Default::default()
+        };
+        write_task(&task_path, &task, None).unwrap();
+
+        let mut pulse = TaskPulse::default();
+        let context = forge_core::registry::pulse::PulseContext {
+            status: Some(TaskStatus::Ready),
+            phase: forge_core::pure::task_machine::PulsePhase::Implementation,
+            ..Default::default()
+        };
+        pulse.context = Some(context);
+        pulse.write(&path, &global_id).unwrap();
+
+        let ws_path = path.join(format!("forge/_runtime/workspaces/{global_id}"));
+        assert!(!ws_path.exists(), "Worktree must not exist before user prompt");
+
+        struct CreateWtExecutor {
+            path: std::path::PathBuf,
+            global_id: String,
+        }
+
+        impl crate::commands::work::worker::AgentExecutor for CreateWtExecutor {
+            async fn start(&self, _config: SpawnConfig<'_>) -> anyhow::Result<AgentProcess> {
+                let mut pulse = TaskPulse::read(&self.path, &self.global_id).unwrap();
+                let mut ctx = pulse.context.unwrap();
+                ctx.status = Some(TaskStatus::Review);
+                ctx.phase = forge_core::pure::task_machine::PulsePhase::Review;
+                pulse.context = Some(ctx);
+                pulse.write(&self.path, &self.global_id).unwrap();
+
+                let (tx, rx) = tokio::sync::oneshot::channel();
+                let _ = tx.send(Ok(unsafe {
+                    std::mem::transmute::<i32, std::process::ExitStatus>(0i32)
+                }));
+
+                Ok(AgentProcess {
+                    stdout: Some(Box::new(tokio::io::BufReader::new(std::io::Cursor::new(
+                        b"pulse COMPLETED",
+                    )))),
+                    stderr: None,
+                    exit_status: rx,
+                    pgid: None,
+                })
+            }
+        }
+
+        let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+        let reader = std::io::Cursor::new(b"y\n");
+        let executor = CreateWtExecutor {
+            path: path.clone(),
+            global_id: global_id.clone(),
+        };
+
+        let res = process_ready_task_inner(
+            &executor,
+            path.clone(),
+            task.clone(),
+            task_path,
+            task.specification.clone(),
+            tx,
+            reader,
+            tokio::sync::watch::channel(false).1,
+            false,
+        )
+        .await
+        .unwrap();
+
+        assert_eq!(res, WorkerResult::Success);
+        assert!(ws_path.exists(), "Worktree must be created after user presses y");
     }
 
     #[tokio::test]

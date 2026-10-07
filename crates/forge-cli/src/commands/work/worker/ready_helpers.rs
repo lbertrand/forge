@@ -122,7 +122,7 @@ pub(crate) async fn pre_flight_oracle(
                     && current_phase != registry::PulsePhase::Implementation
                     && current_phase != registry::PulsePhase::ReworkRequired));
 
-    if needs_hygiene_check {
+    if needs_hygiene_check && paths.workspace_path.exists() {
         let ws_manager = WorkspaceManager::new(paths.workspace_path);
         // Only check hygiene if we are actually inside a work tree.
         if ws_manager.is_inside_work_tree() && !ws_manager.is_sanitary()? {

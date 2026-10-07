@@ -380,6 +380,10 @@ mod when_orchestrating_lifecycle {
 
             let updated = forge_core::registry::read_task(&task_path).unwrap();
             assert_eq!(updated.status, TaskStatus::Ready);
+            assert!(
+                !path.join("forge/_runtime/workspaces/S0001-B001-T01").exists(),
+                "Worktree must not be created when user declines at orchestrator level"
+            );
         }
     }
 
