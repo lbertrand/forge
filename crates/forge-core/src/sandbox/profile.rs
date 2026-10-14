@@ -53,7 +53,8 @@ impl SandboxProfile {
                 || persona_lower == "planner"
                 || persona_lower == "analyst"
                 || persona_lower == "integrator"
-                || persona_lower == "governor";
+                || persona_lower == "governor"
+                || persona_lower == "chief";
 
             if !is_privileged {
                 profile.push_str(&format!("(deny file-write* (subpath \"{home}\"))\n"));
@@ -143,7 +144,8 @@ impl SandboxProfile {
             || persona_lower == "planner"
             || persona_lower == "analyst"
             || persona_lower == "integrator"
-            || persona_lower == "governor";
+            || persona_lower == "governor"
+            || persona_lower == "chief";
 
         if !is_privileged {
             // Unprivileged agents cannot write to registry or archives

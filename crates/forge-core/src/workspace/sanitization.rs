@@ -34,7 +34,8 @@ impl GitRunner for RealGitRunner {
             .arg("-C")
             .arg(path)
             .args(args)
-            .output()?;
+            .output()
+            .map_err(|e| anyhow!("Failed to execute 'git' on {}: {}", path.display(), e))?;
         Ok(output)
     }
 }
