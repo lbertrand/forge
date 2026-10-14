@@ -2590,7 +2590,7 @@
             },
             {
               "id": "T02",
-              "title": "Stateless Request Authenticator & JWT Verification",
+              "title": "Stateless Request Authenticator, Dynamic Port & /mcp Route",
               "status": "PENDING",
               "depends_on": [
                 "T01"
@@ -2598,7 +2598,7 @@
             },
             {
               "id": "T03",
-              "title": "MCP 2.0 Handler Protocol Refactor & Backward Compatibility",
+              "title": "MCP 2.0 Protocol Handler, STDIO Decommissioning & Sandbox Hardening",
               "status": "PENDING",
               "depends_on": [
                 "T02"
@@ -2606,7 +2606,7 @@
             },
             {
               "id": "T04",
-              "title": "RealExecutor & Integration Security Test Suite",
+              "title": "RealExecutor Ephemeral MCP Injection & Security Suite",
               "status": "PENDING",
               "depends_on": [
                 "T03"
