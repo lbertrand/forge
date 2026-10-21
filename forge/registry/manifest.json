@@ -970,7 +970,8 @@
           "tasks": [
             {
               "id": "T01",
-              "title": "Compose Selected Library's MCP Client with the Existing Furnace Server"
+              "title": "Compose Selected Library's MCP Client with the Existing Furnace Server",
+              "status": "READY"
             },
             {
               "id": "T02",
