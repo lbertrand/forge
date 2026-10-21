@@ -86,7 +86,25 @@
     },
     "modularity": {
       "max_file_lines": 500,
-      "max_test_file_lines": 6000
+      "max_test_file_lines": 6000,
+      "test_directories": [
+        "tests",
+        "test",
+        "property_tests",
+        "__tests__",
+        "spec",
+        "specs"
+      ],
+      "test_filename_markers": [
+        "test_",
+        "_test",
+        "_tests",
+        ".test",
+        ".spec",
+        "Test",
+        "Tests",
+        "Spec"
+      ]
     },
     "stack": {
       "name": "Rust Stack",
@@ -2591,7 +2609,6 @@
             {
               "id": "T02",
               "title": "Stateless Request Authenticator, Dynamic Port & /mcp Route",
-              "status": "PENDING",
               "depends_on": [
                 "T01"
               ]
@@ -2599,7 +2616,6 @@
             {
               "id": "T03",
               "title": "MCP 2.0 Protocol Handler, STDIO Decommissioning & Sandbox Hardening",
-              "status": "PENDING",
               "depends_on": [
                 "T02"
               ]
@@ -2607,8 +2623,46 @@
             {
               "id": "T04",
               "title": "RealExecutor Ephemeral MCP Injection & Security Suite",
-              "status": "PENDING",
               "depends_on": [
+                "T03"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S0023",
+      "title": "Asynchronous Model & Quota Lifecycle Engine",
+      "blueprints": [
+        {
+          "id": "B001",
+          "title": "Asynchronous Model & Quota Lifecycle Core",
+          "tasks": [
+            {
+              "id": "T01",
+              "title": "Version-Safe Category Matching, Quota Cache Schema & Reset-Time Invariants",
+              "status": "READY"
+            },
+            {
+              "id": "T02",
+              "title": "Persistent Quota Cache & Reactive Pulse Invalidation in forge work",
+              "depends_on": [
+                "T01"
+              ]
+            },
+            {
+              "id": "T03",
+              "title": "Instant Cache-First Dashboard & Async Background Refresh in forge status",
+              "depends_on": [
+                "T01"
+              ]
+            },
+            {
+              "id": "T04",
+              "title": "End-to-End Assembly, Lifecycle Verification & Capstone Walkthrough",
+              "depends_on": [
+                "T02",
                 "T03"
               ]
             }
