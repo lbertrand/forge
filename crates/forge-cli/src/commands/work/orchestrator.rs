@@ -38,6 +38,30 @@ pub async fn run_with_writer<W: Write + Send + 'static>(
         &quota_provider,
     );
 
+    if let Some(cache) =
+        forge_core::pure::model_resolution::quota::QuotaCache::read_from_file(&runtime_dir)
+        && forge_core::pure::model_resolution::quota::are_all_quotas_exhausted(&cache.quotas)
+    {
+        let reset_str = cache
+            .next_earliest_reset
+            .map(|e| e.to_string())
+            .or_else(|| {
+                cache
+                    .quotas
+                    .iter()
+                    .filter_map(|q| q.reset_time.clone())
+                    .min()
+            })
+            .unwrap_or_else(|| "unknown".to_string());
+        writeln!(
+            writer,
+            "[{}] [GOVERNOR] All model quota categories are exhausted (0% remaining). Earliest reset timestamp: {}. Halting cleanly.",
+            timestamp(),
+            reset_str
+        )?;
+        return Ok(());
+    }
+
     run_with_writer_ext(
         &SandboxedExecutor,
         &forge_core::launcher::RealFurnaceLauncher,
@@ -117,6 +141,31 @@ pub async fn run_with_writer_ext<
 
     loop {
         if *shutdown_rx.borrow() {
+            return Ok(());
+        }
+
+        let runtime_dir = root.join("forge/_runtime");
+        if let Some(cache) =
+            forge_core::pure::model_resolution::quota::QuotaCache::read_from_file(&runtime_dir)
+            && forge_core::pure::model_resolution::quota::are_all_quotas_exhausted(&cache.quotas)
+        {
+            let reset_str = cache
+                .next_earliest_reset
+                .map(|e| e.to_string())
+                .or_else(|| {
+                    cache
+                        .quotas
+                        .iter()
+                        .filter_map(|q| q.reset_time.clone())
+                        .min()
+                })
+                .unwrap_or_else(|| "unknown".to_string());
+            writeln!(
+                writer,
+                "[{}] [GOVERNOR] All model quota categories are exhausted (0% remaining). Earliest reset timestamp: {}. Halting cleanly.",
+                timestamp(),
+                reset_str
+            )?;
             return Ok(());
         }
 

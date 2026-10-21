@@ -32,6 +32,38 @@ mod when_orchestrating_lifecycle {
             let output = String::from_utf8(buffer).unwrap();
             assert!(output.contains("Facility IDLE"));
         }
+
+        #[tokio::test]
+        async fn should_halt_cleanly_when_all_quotas_exhausted_on_orchestrator_startup() {
+            let temp = tempdir().unwrap();
+            let path = temp.path().to_path_buf();
+            setup_test_hierarchy(&path);
+
+            let runtime_dir = path.join("forge/_runtime");
+            std::fs::create_dir_all(&runtime_dir).unwrap();
+
+            let cache = forge_core::pure::model_resolution::quota::QuotaCache::new(
+                1787000000,
+                vec![forge_core::pure::model_resolution::quota::ModelQuotaInfo {
+                    category: "all-models".to_string(),
+                    limit_type: "Daily".to_string(),
+                    percentage_remaining: Some(0),
+                    is_exhausted: true,
+                    reset_time: Some("2026-10-22T04:00:00Z".to_string()),
+                }],
+            );
+            cache.write_to_file(&runtime_dir).unwrap();
+
+            let mut buffer = Vec::new();
+            let reader = std::io::Cursor::new(b"");
+            let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
+            let result =
+                run_with_writer_inner(&RealExecutor, path, &mut buffer, reader, shutdown_rx).await;
+            assert!(result.is_ok());
+            let output = String::from_utf8(buffer).unwrap();
+            assert!(output.contains("All model quota categories are exhausted"));
+            assert!(output.contains("Earliest reset timestamp:"));
+        }
     }
 
     mod when_handling_proposed_tasks {

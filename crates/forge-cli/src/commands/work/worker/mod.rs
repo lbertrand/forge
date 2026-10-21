@@ -1,4 +1,5 @@
 pub mod approved;
+pub mod error_helpers;
 pub mod errors;
 pub mod executor;
 pub mod log_processor;

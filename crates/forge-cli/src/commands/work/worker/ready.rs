@@ -203,6 +203,44 @@ pub async fn process_ready_task_inner<R: std::io::Read>(
             .as_ref()
             .map_or(AgentRole::Foreman, |c| c.phase.active_role());
 
+        let runtime_dir = paths.cwd.join("forge/_runtime");
+        if let Some(cache) =
+            forge_core::pure::model_resolution::quota::QuotaCache::read_from_file(&runtime_dir)
+            && forge_core::pure::model_resolution::quota::are_all_quotas_exhausted(&cache.quotas)
+        {
+            let reset_str = cache
+                .next_earliest_reset
+                .map(|e| e.to_string())
+                .or_else(|| {
+                    cache
+                        .quotas
+                        .iter()
+                        .filter_map(|q| q.reset_time.clone())
+                        .min()
+                })
+                .unwrap_or_else(|| "unknown".to_string());
+            let _ = tx.send(format!(
+                "[{}] [GOVERNOR] [{}] All model quota categories are exhausted (0% remaining). Earliest reset timestamp: {}. Halting cleanly without prompt.",
+                timestamp(),
+                paths.global_id,
+                reset_str
+            ));
+            return Ok(WorkerResult::Shutdown);
+        }
+
+        if forge_core::pure::model_resolution::PersonaMatrix::read_from_file(&runtime_dir).is_none()
+        {
+            let provider =
+                crate::commands::work::worker::executor::CLIProvider::discover_from_root(paths.cwd);
+            let quota_provider = forge_core::pure::model_resolution::CLIModelQuotaProvider;
+            let _ = crate::commands::work::worker::errors::reclassify_with_notification(
+                &runtime_dir,
+                provider.bin_path(),
+                &quota_provider,
+                &tx,
+            );
+        }
+
         if !prompted {
             if !prompt_user_to_spawn(&paths, &current_task, &role, &mut line_reader, &tx)? {
                 return Ok(WorkerResult::UserDeclined);
