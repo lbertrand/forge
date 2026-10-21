@@ -2,7 +2,7 @@
 
 ## 1. STATEMENT OF INTENT
 - INTENT: Transition the Forge model and quota resolution subsystem into an asynchronous, cache-first lifecycle engine with reset-time awareness, non-blocking background refresh in `forge status`, version-safe category matching, and reactive pulse recovery during `forge work`.
-- SCOPE: Covers `forge-core` pure model resolution, version-safe category matching, ISO/RFC-to-epoch reset time parsing, persistent `quota_cache.json`, non-blocking interactive background quota refresh in `forge status`, and reactive matrix invalidation upon 429/quota errors in `forge work`.
+- SCOPE: Covers `forge-core` pure model resolution, version-safe category matching, ISO/RFC-to-epoch reset time parsing, persistent `quota_cache.json`, non-blocking interactive background quota refresh in `forge status`, global exhaustion handling, and reactive matrix invalidation upon 429/quota errors in `forge work`.
 - GOAL: Reduce `forge status` execution time from 20+ seconds to < 50ms, eliminate false-positive reclassifications caused by sub-model exhaustion (e.g. Gemini 4 Argon), proactively re-evaluate models when quota reset timestamps elapse, and ensure continuous pulse execution without manual matrix resets when quotas are exhausted during active work.
 - CLOSED LOOP (RE-79): User executes command (`forge status` or `forge work`) -> system reads persistent `quota_cache.json` and `persona_matrix.json` -> if stale/expired, system asynchronously queries CLI provider (`/usage`, `models`) -> background task updates on-disk cache and matrix -> real-time observable feedback is rendered to the user terminal without blocking baseline inspection.
 
@@ -16,11 +16,13 @@
 - Event-driven: WHEN an agent pulse in `forge work` fails with a quota or rate-limit error (HTTP 429 or ResourceExhausted), the system SHALL mark the failing model's category as exhausted in `quota_cache.json` and invalidate `persona_matrix.json`.
 - Event-driven: WHEN `forge work` continues after a quota error, the system SHALL recalculate the persona matrix using available non-exhausted models and display the reassigned persona model to the user before prompting for continuation.
 - Unwanted: IF an incoming model ID does not match the exact version tier of an exhausted quota category, the system SHALL NOT flag the model as exhausted.
+- Unwanted: IF all model quota categories are exhausted (0% remaining across all available models), the system SHALL NOT attempt LLM matrix reclassification, SHALL invalidate the persona matrix, and SHALL halt pulse execution cleanly with an informative message indicating the earliest quota reset timestamp without prompting the user to respawn.
 
 ### 2.2 Operational Lifecycle (RE-80)
 - Event-driven: WHEN `forge status` executes without an existing `quota_cache.json` on disk, the system SHALL initialize the cache and spawn the provider inquiry.
 - Ubiquitous: The system SHALL provide persistent access via `forge status` to inspect current quota allocations, exhaustion statuses, and scheduled reset times.
 - State-driven: WHILE operational, the system SHALL display the active persona-to-model assignments alongside adversarial pairing status in the status dashboard.
+- State-driven: WHILE all available model quota categories are exhausted, the system SHALL display global capacity exhaustion and indicate the time remaining until the earliest quota reset.
 - Unwanted: IF background quota resolution times out or fails, the system SHALL retain the last-known good cache and render a warning indicator with diagnostic guidance.
 
 ### 2.3 Observable Presentation & Four-State Surface (RE-79, RE-81)
@@ -53,7 +55,7 @@ Persona Model Matrix:
 2. Step 2 (Background Refresh): If the cache is stale or reset time has passed, a non-blocking background indicator appears while the user reviews the dashboard.
 3. Step 3 (Interactive Update): The background task completes within 4 seconds, replacing the indicator with updated quota statistics and writing the fresh cache to disk.
 4. Step 4 (Execution & Failure Injection): User runs `forge work`; an agent pulse encounters a simulated 429 quota exhaustion on its assigned model.
-5. Step 5 (Final Observation & Closed Loop): The Governor intercepts the error, marks the model exhausted, recalculates the persona matrix, displays the re-assignment notice to the terminal, and prompts the user `[Y/n]` to proceed with the fallback model.
+5. Step 5 (Final Observation & Closed Loop): The Governor intercepts the error, marks the model exhausted, recalculates the persona matrix, displays the re-assignment notice to the terminal, and prompts the user `[Y/n]` to proceed with the fallback model. If all models are exhausted, it outputs the earliest reset timestamp and cleanly shuts down without prompting.
 
 ## 3. VERIFICATION-FIRST DESIGN (RE-20)
 
@@ -63,6 +65,7 @@ Persona Model Matrix:
 - Reset Timestamp Elapse: GIVEN a quota category was marked exhausted with a reset timestamp at `T_reset` WHEN `now >= T_reset` THEN the cache is marked stale and triggers re-evaluation to restore adversarial pairing.
 - Non-Interactive / Piped Status: GIVEN `forge status` is executed in a non-interactive shell or piped to a file WHEN executed THEN the command prints cached data immediately and does not emit escape sequences or background spinners.
 - Reactive Work Prompt: GIVEN an agent hits rate limits during a pulse WHEN the Governor handles the error THEN `persona_matrix.json` is updated before the user continuation prompt appears.
+- Global Quota Exhaustion: GIVEN all model quota categories are exhausted at 0% WHEN quota resolution is evaluated THEN the system bypasses LLM reclassification, invalidates the matrix, and halts `forge work` with an actionable reset message without prompting the human.
 
 ### 3.2 Provable Properties (Invariants)
 - P-1 (Sub-Model Non-Contagion): Exhaustion of a specialized preview or sub-model tier (e.g. Argon) SHALL NOT cause the baseline model tier (e.g. Flash 3.8) to be evaluated as exhausted.
