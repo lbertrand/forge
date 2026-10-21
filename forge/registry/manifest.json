@@ -2654,7 +2654,7 @@
             {
               "id": "T02",
               "title": "Persistent Quota Cache & Reactive Pulse Invalidation in forge work",
-              "status": "READY",
+              "status": "IN_PROGRESS",
               "depends_on": [
                 "T01"
               ]
