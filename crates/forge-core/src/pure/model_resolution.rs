@@ -173,6 +173,111 @@ pub fn parse_usage_output(output: &str) -> Vec<ModelQuotaInfo> {
     results
 }
 
+fn days_from_civil(mut y: i64, m: u32, d: u32) -> i64 {
+    y -= if m <= 2 { 1 } else { 0 };
+    let era = if y >= 0 { y } else { y - 399 } / 400;
+    let yoe = (y - era * 400) as u32;
+    let doy = (153 * (if m > 2 { m - 3 } else { m + 9 }) + 2) / 5 + d - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    era * 146097 + doe as i64 - 719468
+}
+
+fn parse_tz_offset(s: &str) -> Option<i64> {
+    if let Some((h, m)) = s.split_once(':') {
+        let hours: i64 = h.parse().ok()?;
+        let mins: i64 = m.parse().ok()?;
+        Some(hours * 3600 + mins * 60)
+    } else if s.len() == 4 {
+        let hours: i64 = s[..2].parse().ok()?;
+        let mins: i64 = s[2..].parse().ok()?;
+        Some(hours * 3600 + mins * 60)
+    } else if let Ok(hours) = s.parse::<i64>() {
+        Some(hours * 3600)
+    } else {
+        None
+    }
+}
+
+/// Parses an RFC 3339 / ISO 8601 or integer string into Unix epoch seconds.
+#[must_use]
+pub fn parse_reset_time_epoch(reset_time_str: &str) -> Option<u64> {
+    let s = reset_time_str.trim();
+    if s.is_empty() {
+        return None;
+    }
+    if let Ok(epoch) = s.parse::<u64>() {
+        return Some(epoch);
+    }
+
+    let (date_part, time_and_tz) = if let Some(idx) = s.find('T').or_else(|| s.find(' ')) {
+        (&s[..idx], &s[idx + 1..])
+    } else {
+        return None;
+    };
+
+    let date_parts: Vec<&str> = date_part.split('-').collect();
+    if date_parts.len() != 3 {
+        return None;
+    }
+    let year: i64 = date_parts[0].parse().ok()?;
+    let month: u32 = date_parts[1].parse().ok()?;
+    let day: u32 = date_parts[2].parse().ok()?;
+    if !(1..=12).contains(&month) || !(1..=31).contains(&day) {
+        return None;
+    }
+
+    let (time_part, offset_secs) = if let Some(rest) =
+        time_and_tz.strip_suffix('Z').or_else(|| time_and_tz.strip_suffix('z'))
+    {
+        (rest, 0i64)
+    } else if let Some(idx) = time_and_tz.rfind('+') {
+        let (t, off) = time_and_tz.split_at(idx);
+        let off_secs = parse_tz_offset(&off[1..])?;
+        (t, -off_secs)
+    } else if let Some(idx) = time_and_tz.rfind('-') {
+        let (t, off) = time_and_tz.split_at(idx);
+        let off_secs = parse_tz_offset(&off[1..])?;
+        (t, off_secs)
+    } else {
+        (time_and_tz, 0i64)
+    };
+
+    let time_clean = if let Some(dot_idx) = time_part.find('.') {
+        &time_part[..dot_idx]
+    } else {
+        time_part
+    };
+
+    let time_parts: Vec<&str> = time_clean.split(':').collect();
+    if time_parts.len() != 3 {
+        return None;
+    }
+    let hour: u32 = time_parts[0].parse().ok()?;
+    let minute: u32 = time_parts[1].parse().ok()?;
+    let second: u32 = time_parts[2].parse().ok()?;
+    if hour > 23 || minute > 59 || second > 60 {
+        return None;
+    }
+
+    let days = days_from_civil(year, month, day);
+    let seconds_in_day = hour as i64 * 3600 + minute as i64 * 60 + second as i64;
+    let total_secs = days * 86400 + seconds_in_day + offset_secs;
+    if total_secs >= 0 {
+        Some(total_secs as u64)
+    } else {
+        None
+    }
+}
+
+/// Computes the earliest reset epoch timestamp across all quota items.
+#[must_use]
+pub fn compute_next_earliest_reset(quotas: &[ModelQuotaInfo]) -> Option<u64> {
+    quotas
+        .iter()
+        .filter_map(|q| q.reset_time.as_deref().and_then(parse_reset_time_epoch))
+        .min()
+}
+
 /// Determines if a specific model ID falls into a quota-exhausted category based on parse_usage_output.
 #[must_use]
 pub fn is_model_exhausted(model_id: &str, usage_list: &[ModelQuotaInfo]) -> bool {
@@ -904,5 +1009,47 @@ Please let me know if you need changes."#;
         let updated = resolve_or_reclassify_matrix(temp_dir.path(), "agy", &mock);
         assert_eq!(updated.get("inspector").unwrap().model, "claude-opus-4-6");
         assert!(updated.adversarial_pairing_active);
+    }
+
+    #[test]
+    fn should_parse_reset_time_epoch_and_compute_earliest_reset() {
+        assert_eq!(
+            parse_reset_time_epoch("2026-08-18T20:37:06Z"),
+            Some(1787085426)
+        );
+        assert_eq!(
+            parse_reset_time_epoch("2026-08-18T22:37:06+02:00"),
+            Some(1787085426)
+        );
+        assert_eq!(
+            parse_reset_time_epoch("1787085426"),
+            Some(1787085426)
+        );
+        assert_eq!(parse_reset_time_epoch("invalid-time"), None);
+
+        let quotas = vec![
+            ModelQuotaInfo {
+                category: "Gemini Models".to_string(),
+                limit_type: "Weekly".to_string(),
+                percentage_remaining: Some(50),
+                is_exhausted: false,
+                reset_time: Some("2026-08-18T20:37:06Z".to_string()),
+            },
+            ModelQuotaInfo {
+                category: "Claude and GPT models".to_string(),
+                limit_type: "Weekly".to_string(),
+                percentage_remaining: Some(0),
+                is_exhausted: true,
+                reset_time: Some("2026-08-18T22:37:06Z".to_string()),
+            },
+            ModelQuotaInfo {
+                category: "Gemini 4 Argon".to_string(),
+                limit_type: "Weekly".to_string(),
+                percentage_remaining: Some(0),
+                is_exhausted: true,
+                reset_time: None,
+            },
+        ];
+        assert_eq!(compute_next_earliest_reset(&quotas), Some(1787085426));
     }
 }
