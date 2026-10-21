@@ -327,7 +327,10 @@ mod when_running_in_interactive_mode {
 
         assert_eq!(res, WorkerResult::UserDeclined);
         let ws_path = path.join(format!("forge/_runtime/workspaces/{global_id}"));
-        assert!(!ws_path.exists(), "Worktree must not be created when user declines");
+        assert!(
+            !ws_path.exists(),
+            "Worktree must not be created when user declines"
+        );
     }
 
     #[tokio::test]
@@ -379,7 +382,10 @@ mod when_running_in_interactive_mode {
 
         assert_eq!(res, WorkerResult::UserDeclined);
         let ws_path = path.join(format!("forge/_runtime/workspaces/{global_id}"));
-        assert!(!ws_path.exists(), "Worktree must not be created on EOF input");
+        assert!(
+            !ws_path.exists(),
+            "Worktree must not be created on EOF input"
+        );
     }
 
     #[tokio::test]
@@ -423,7 +429,10 @@ mod when_running_in_interactive_mode {
         pulse.write(&path, &global_id).unwrap();
 
         let ws_path = path.join(format!("forge/_runtime/workspaces/{global_id}"));
-        assert!(!ws_path.exists(), "Worktree must not exist before user prompt");
+        assert!(
+            !ws_path.exists(),
+            "Worktree must not exist before user prompt"
+        );
 
         struct CreateWtExecutor {
             path: std::path::PathBuf,
@@ -477,7 +486,10 @@ mod when_running_in_interactive_mode {
         .unwrap();
 
         assert_eq!(res, WorkerResult::Success);
-        assert!(ws_path.exists(), "Worktree must be created after user presses y");
+        assert!(
+            ws_path.exists(),
+            "Worktree must be created after user presses y"
+        );
     }
 
     #[tokio::test]

@@ -10,31 +10,7 @@ pub trait FileSystem: Send + Sync {
     fn remove_file(&self, path: &Path) -> Result<()>;
 }
 
-#[derive(Clone, Copy, Default, Debug)]
-pub struct RealFileSystem;
-
-impl FileSystem for RealFileSystem {
-    fn read_to_string(&self, path: &Path) -> Result<String> {
-        Ok(std::fs::read_to_string(path)?)
-    }
-
-    fn write(&self, path: &Path, content: &str) -> Result<()> {
-        if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent)?;
-        }
-        std::fs::write(path, content)?;
-        Ok(())
-    }
-
-    fn exists(&self, path: &Path) -> bool {
-        path.exists()
-    }
-
-    fn remove_file(&self, path: &Path) -> Result<()> {
-        std::fs::remove_file(path)?;
-        Ok(())
-    }
-}
+pub use crate::file_system::RealFileSystem;
 
 #[derive(Default, Debug)]
 pub struct MemoryFileSystem {
