@@ -339,19 +339,99 @@ pub fn is_quota_cache_stale(cache: &QuotaCache, now_epoch: u64, ttl_secs: u64) -
     false
 }
 
+/// Determines if a model identifier matches a quota category in a version-safe manner.
+#[must_use]
+pub fn model_matches_category(model_id: &str, category: &str) -> bool {
+    let mid = model_id.to_lowercase().replace('_', "-");
+    let cat = category.to_lowercase().replace('_', "-");
+
+    if mid == cat {
+        return true;
+    }
+
+    // Argon / Preview isolation
+    let cat_is_argon = cat.contains("argon");
+    let mid_is_argon = mid.contains("argon");
+    if cat_is_argon || mid_is_argon {
+        return cat_is_argon && mid_is_argon;
+    }
+
+    // Gemini tier
+    if mid.contains("gemini") {
+        if !cat.contains("gemini") {
+            return false;
+        }
+        return matches_version_tokens(&cat, &mid);
+    }
+
+    // Claude tier
+    if mid.contains("claude") {
+        if cat.contains("claude and gpt") || cat == "claude models" {
+            return true;
+        }
+        if !cat.contains("claude") {
+            return false;
+        }
+        // Sub-family isolation (opus, sonnet, haiku)
+        let families = ["opus", "sonnet", "haiku"];
+        for fam in families {
+            let cat_has = cat.contains(fam);
+            let mid_has = mid.contains(fam);
+            if cat_has != mid_has && (cat_has || mid_has) {
+                if cat_has && !mid_has {
+                    return false;
+                }
+                if mid_has && families.iter().any(|&f| f != fam && cat.contains(f)) {
+                    return false;
+                }
+            }
+        }
+        return matches_version_tokens(&cat, &mid);
+    }
+
+    // GPT tier
+    if mid.contains("gpt") {
+        let cat_is_oss = cat.contains("oss") || cat.contains("120b");
+        let mid_is_oss = mid.contains("oss") || mid.contains("120b");
+        if cat_is_oss || mid_is_oss {
+            return cat_is_oss && mid_is_oss;
+        }
+        if cat.contains("claude and gpt") || cat == "gpt models" || cat.contains("gpt") {
+            return true;
+        }
+        return false;
+    }
+
+    cat.contains(&mid) || mid.contains(&cat)
+}
+
+fn matches_version_tokens(cat: &str, mid: &str) -> bool {
+    let cat_norm = cat.replace('.', "-");
+    let mid_norm = mid.replace('.', "-");
+    let known_versions = ["5-5", "4-6", "3-8", "3-7", "3-5"];
+    for v in known_versions {
+        if cat_norm.contains(v) && !mid_norm.contains(v) {
+            return false;
+        }
+        if mid_norm.contains(v) {
+            for other_v in known_versions {
+                if v != other_v && cat_norm.contains(other_v) {
+                    return false;
+                }
+            }
+        }
+    }
+    true
+}
+
 /// Determines if a specific model ID falls into a quota-exhausted category based on parse_usage_output.
 #[must_use]
 pub fn is_model_exhausted(model_id: &str, usage_list: &[ModelQuotaInfo]) -> bool {
-    let lower_id = model_id.to_lowercase();
     for quota in usage_list {
         if !quota.is_exhausted {
             continue;
         }
-        let lower_cat = quota.category.to_lowercase();
-        if ((lower_cat.contains("claude") || lower_cat.contains("gpt"))
-            && (lower_id.contains("claude") || lower_id.contains("gpt")))
-            || (lower_cat.contains("gemini") && lower_id.contains("gemini"))
-        {
+        if model_matches_category(model_id, &quota.category) {
             return true;
         }
     }
@@ -1171,5 +1251,69 @@ Please let me know if you need changes."#;
             },
         ];
         assert!(are_all_quotas_exhausted(&exhausted_quotas));
+    }
+
+    #[test]
+    fn should_isolate_submodel_argon_and_version_specific_tiers() {
+        // BDD 1: Argon 0% and Gemini Models 50%
+        let usage = vec![
+            ModelQuotaInfo {
+                category: "Gemini Models".to_string(),
+                limit_type: "Weekly".to_string(),
+                percentage_remaining: Some(50),
+                is_exhausted: false,
+                reset_time: None,
+            },
+            ModelQuotaInfo {
+                category: "Gemini 4 Argon".to_string(),
+                limit_type: "Weekly".to_string(),
+                percentage_remaining: Some(0),
+                is_exhausted: true,
+                reset_time: None,
+            },
+        ];
+
+        // Baseline model should NOT be exhausted
+        assert!(!is_model_exhausted("gemini-3.8-flash-medium", &usage));
+        assert!(!is_model_exhausted("gemini-3.7-flash", &usage));
+
+        // Argon model MUST be exhausted
+        assert!(is_model_exhausted("gemini-4-argon", &usage));
+        assert!(is_model_exhausted("gemini-4-argon-preview", &usage));
+
+        // Claude version-specific isolation
+        let claude_version_usage = vec![ModelQuotaInfo {
+            category: "claude-opus-5-5".to_string(),
+            limit_type: "Weekly".to_string(),
+            percentage_remaining: Some(0),
+            is_exhausted: true,
+            reset_time: None,
+        }];
+        assert!(!is_model_exhausted("claude-sonnet-5-5", &claude_version_usage));
+        assert!(!is_model_exhausted("claude-opus-4-6", &claude_version_usage));
+        assert!(is_model_exhausted("claude-opus-5-5", &claude_version_usage));
+
+        // GPT version-specific isolation
+        let gpt_version_usage = vec![ModelQuotaInfo {
+            category: "gpt-oss-120b".to_string(),
+            limit_type: "Weekly".to_string(),
+            percentage_remaining: Some(0),
+            is_exhausted: true,
+            reset_time: None,
+        }];
+        assert!(!is_model_exhausted("gpt-4o", &gpt_version_usage));
+        assert!(is_model_exhausted("gpt-oss-120b", &gpt_version_usage));
+
+        // Broad category backwards compatibility
+        let broad_usage = vec![ModelQuotaInfo {
+            category: "Claude and GPT models".to_string(),
+            limit_type: "Weekly".to_string(),
+            percentage_remaining: Some(0),
+            is_exhausted: true,
+            reset_time: None,
+        }];
+        assert!(is_model_exhausted("claude-sonnet-4-6", &broad_usage));
+        assert!(is_model_exhausted("gpt-4o", &broad_usage));
+        assert!(!is_model_exhausted("gemini-3.8-flash-medium", &broad_usage));
     }
 }
