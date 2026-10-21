@@ -151,6 +151,10 @@ mod tests {
             async fn should_skip_migration_finding_when_no_context_is_available() {
                 use crate::test_utils::SERIAL_TEST;
                 let _guard = SERIAL_TEST.lock().await.unwrap();
+                let old_env = std::env::var("FORGE_GLOBAL_ID").ok();
+                unsafe {
+                    std::env::remove_var("FORGE_GLOBAL_ID");
+                }
 
                 let temp = tempdir().unwrap();
                 let root = temp.path();
@@ -174,6 +178,12 @@ mod tests {
                 if tasks_dir.exists() {
                     let entries = std::fs::read_dir(tasks_dir).unwrap();
                     assert_eq!(entries.count(), 0, "No task findings should be recorded");
+                }
+
+                if let Some(val) = old_env {
+                    unsafe {
+                        std::env::set_var("FORGE_GLOBAL_ID", val);
+                    }
                 }
             }
 
