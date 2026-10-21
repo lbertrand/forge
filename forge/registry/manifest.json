@@ -1021,7 +1021,8 @@
           "tasks": [
             {
               "id": "T01",
-              "title": "Feature-Flag Rollout to Inspector (Read-Only Role)"
+              "title": "Feature-Flag Rollout to Inspector (Read-Only Role)",
+              "status": "READY"
             },
             {
               "id": "T02",
