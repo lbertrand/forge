@@ -2662,6 +2662,7 @@
             {
               "id": "T03",
               "title": "Instant Cache-First Dashboard & Async Background Refresh in forge status",
+              "status": "READY",
               "depends_on": [
                 "T01"
               ]
