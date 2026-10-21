@@ -278,6 +278,67 @@ pub fn compute_next_earliest_reset(quotas: &[ModelQuotaInfo]) -> Option<u64> {
         .min()
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub struct QuotaCache {
+    pub last_fetched_epoch: u64,
+    pub next_earliest_reset: Option<u64>,
+    pub quotas: Vec<ModelQuotaInfo>,
+}
+
+impl QuotaCache {
+    #[must_use]
+    pub fn new(last_fetched_epoch: u64, quotas: Vec<ModelQuotaInfo>) -> Self {
+        let next_earliest_reset = compute_next_earliest_reset(&quotas);
+        Self {
+            last_fetched_epoch,
+            next_earliest_reset,
+            quotas,
+        }
+    }
+
+    #[must_use]
+    pub fn read_from_file(runtime_dir: &std::path::Path) -> Option<Self> {
+        let path = runtime_dir.join("quota_cache.json");
+        if !path.exists() {
+            return None;
+        }
+        let content = std::fs::read_to_string(path).ok()?;
+        serde_json::from_str(&content).ok()
+    }
+
+    pub fn write_to_file(&self, runtime_dir: &std::path::Path) -> std::io::Result<()> {
+        if !runtime_dir.exists() {
+            std::fs::create_dir_all(runtime_dir)?;
+        }
+        let path = runtime_dir.join("quota_cache.json");
+        let content = serde_json::to_string_pretty(self)?;
+        std::fs::write(path, content)
+    }
+}
+
+/// Evaluates whether all discovered model quota categories are exhausted.
+#[must_use]
+pub fn are_all_quotas_exhausted(quotas: &[ModelQuotaInfo]) -> bool {
+    !quotas.is_empty() && quotas.iter().all(|q| q.is_exhausted)
+}
+
+/// Evaluates whether the cached quota information is stale based on TTL and reset timestamps.
+#[must_use]
+pub fn is_quota_cache_stale(cache: &QuotaCache, now_epoch: u64, ttl_secs: u64) -> bool {
+    if cache.quotas.is_empty() {
+        return true;
+    }
+    if now_epoch >= cache.last_fetched_epoch.saturating_add(ttl_secs) {
+        return true;
+    }
+    if let Some(reset_epoch) = cache.next_earliest_reset {
+        if now_epoch >= reset_epoch {
+            return true;
+        }
+    }
+    false
+}
+
 /// Determines if a specific model ID falls into a quota-exhausted category based on parse_usage_output.
 #[must_use]
 pub fn is_model_exhausted(model_id: &str, usage_list: &[ModelQuotaInfo]) -> bool {
@@ -1051,5 +1112,64 @@ Please let me know if you need changes."#;
             },
         ];
         assert_eq!(compute_next_earliest_reset(&quotas), Some(1787085426));
+    }
+
+    #[test]
+    fn should_evaluate_quota_cache_staleness_and_exhaustion() {
+        // Empty cache is stale
+        let empty_cache = QuotaCache::default();
+        assert!(is_quota_cache_stale(&empty_cache, 1000, 300));
+        assert!(!are_all_quotas_exhausted(&empty_cache.quotas));
+
+        let quotas = vec![
+            ModelQuotaInfo {
+                category: "Gemini Models".to_string(),
+                limit_type: "Weekly".to_string(),
+                percentage_remaining: Some(50),
+                is_exhausted: false,
+                reset_time: Some("2026-08-18T20:37:06Z".to_string()), // 1787085426
+            },
+            ModelQuotaInfo {
+                category: "Claude and GPT models".to_string(),
+                limit_type: "Weekly".to_string(),
+                percentage_remaining: Some(0),
+                is_exhausted: true,
+                reset_time: Some("2026-08-18T22:37:06Z".to_string()), // 1787092626
+            },
+        ];
+
+        // Last fetched at 1787080000, TTL 300s, next reset at 1787085426
+        let cache = QuotaCache::new(1787080000, quotas.clone());
+        assert_eq!(cache.next_earliest_reset, Some(1787085426));
+
+        // When unexpired TTL and before reset timestamp -> NOT stale
+        assert!(!is_quota_cache_stale(&cache, 1787080100, 300));
+
+        // When TTL expired (1787080000 + 300 = 1787080300) -> stale
+        assert!(is_quota_cache_stale(&cache, 1787080350, 300));
+
+        // When reset timestamp elapsed (now >= 1787085426) even with large TTL -> stale
+        assert!(is_quota_cache_stale(&cache, 1787085426, 100000));
+        assert!(is_quota_cache_stale(&cache, 1787085430, 100000));
+
+        // Check global exhaustion
+        assert!(!are_all_quotas_exhausted(&quotas));
+        let exhausted_quotas = vec![
+            ModelQuotaInfo {
+                category: "Gemini Models".to_string(),
+                limit_type: "Weekly".to_string(),
+                percentage_remaining: Some(0),
+                is_exhausted: true,
+                reset_time: None,
+            },
+            ModelQuotaInfo {
+                category: "Claude and GPT models".to_string(),
+                limit_type: "Weekly".to_string(),
+                percentage_remaining: Some(0),
+                is_exhausted: true,
+                reset_time: None,
+            },
+        ];
+        assert!(are_all_quotas_exhausted(&exhausted_quotas));
     }
 }
