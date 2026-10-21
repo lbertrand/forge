@@ -91,11 +91,8 @@ pub fn parse_reset_time_epoch(reset_time_str: &str) -> Option<u64> {
         return Some(epoch);
     }
 
-    let (date_part, time_and_tz) = if let Some(idx) = s.find('T').or_else(|| s.find(' ')) {
-        (&s[..idx], &s[idx + 1..])
-    } else {
-        return None;
-    };
+    let idx = s.find('T').or_else(|| s.find(' '))?;
+    let (date_part, time_and_tz) = (&s[..idx], &s[idx + 1..]);
 
     let date_parts: Vec<&str> = date_part.split('-').collect();
     if date_parts.len() != 3 {
@@ -214,10 +211,10 @@ pub fn is_quota_cache_stale(cache: &QuotaCache, now_epoch: u64, ttl_secs: u64) -
     if now_epoch >= cache.last_fetched_epoch.saturating_add(ttl_secs) {
         return true;
     }
-    if let Some(reset_epoch) = cache.next_earliest_reset {
-        if now_epoch >= reset_epoch {
-            return true;
-        }
+    if let Some(reset_epoch) = cache.next_earliest_reset
+        && now_epoch >= reset_epoch
+    {
+        return true;
     }
     false
 }
