@@ -995,7 +995,8 @@
           "tasks": [
             {
               "id": "T01",
-              "title": "Verify and Wire Role/Scope Gate Enforcement into the Native Dispatch Path"
+              "title": "Verify and Wire Role/Scope Gate Enforcement into the Native Dispatch Path",
+              "status": "READY"
             },
             {
               "id": "T02",
