@@ -33,7 +33,7 @@ pub const MANDATORY_PERSONAS: &[&str] = &[
 pub fn has_all_mandatory_personas(matrix: &PersonaMatrix) -> bool {
     MANDATORY_PERSONAS
         .iter()
-        .all(|p| matrix.assignments.contains_key(*p))
+        .all(|persona_name| matrix.assignments.contains_key(*persona_name))
 }
 
 #[must_use]
@@ -52,7 +52,7 @@ pub fn parse_available_model_ids(models_output: &str) -> Vec<String> {
                 trimmed
                     .split_whitespace()
                     .next()
-                    .map(|s| s.trim().to_string())
+                    .map(|model_id_str| model_id_str.trim().to_string())
             }
         })
         .collect()
@@ -90,10 +90,10 @@ impl PersonaMatrix {
 
 #[must_use]
 pub fn supports_effort(model: Option<&str>) -> bool {
-    let Some(m) = model else {
+    let Some(model_name) = model else {
         return true;
     };
-    let lower = m.to_lowercase();
+    let lower = model_name.to_lowercase();
     !lower.contains("claude") && !lower.contains("gpt")
 }
 
@@ -106,7 +106,7 @@ pub fn matrix_has_exhausted_models(matrix: &PersonaMatrix, usage_output: &str) -
     matrix
         .assignments
         .values()
-        .any(|cfg| is_model_exhausted(&cfg.model, &usage_list))
+        .any(|model_config| is_model_exhausted(&model_config.model, &usage_list))
 }
 
 #[must_use]
@@ -123,16 +123,18 @@ pub fn is_matrix_stale(matrix: &PersonaMatrix, usage_output: &str) -> bool {
     if matrix
         .assignments
         .values()
-        .any(|cfg| is_model_exhausted(&cfg.model, &usage_list))
+        .any(|model_config| is_model_exhausted(&model_config.model, &usage_list))
     {
         return true;
     }
 
     if !matrix.adversarial_pairing_active {
         let mut category_available: HashMap<&str, bool> = HashMap::new();
-        for q in &usage_list {
-            let entry = category_available.entry(&q.category).or_insert(true);
-            if q.is_exhausted {
+        for quota_info in &usage_list {
+            let entry = category_available
+                .entry(&quota_info.category)
+                .or_insert(true);
+            if quota_info.is_exhausted {
                 *entry = false;
             }
         }
@@ -155,10 +157,10 @@ pub fn is_matrix_stale_against_catalog(
         return false;
     }
 
-    if matrix.assignments.values().any(|cfg| {
+    if matrix.assignments.values().any(|model_config| {
         !available_model_ids
             .iter()
-            .any(|id| id.eq_ignore_ascii_case(&cfg.model))
+            .any(|id| id.eq_ignore_ascii_case(&model_config.model))
     }) {
         return true;
     }
@@ -178,12 +180,14 @@ pub fn build_classification_prompt(
     available_models_output: &str,
     usage_output: Option<&str>,
 ) -> String {
-    let usage_section = if let Some(usage) = usage_output.filter(|s| !s.trim().is_empty()) {
+    let usage_section = if let Some(usage) =
+        usage_output.filter(|setting| !setting.trim().is_empty())
+    {
         let parsed = parse_usage_output(usage);
         let exhausted: Vec<_> = parsed
             .iter()
-            .filter(|q| q.is_exhausted)
-            .map(|q| format!("- {} ({})", q.category, q.limit_type))
+            .filter(|quota_info| quota_info.is_exhausted)
+            .map(|quota_info| format!("- {} ({})", quota_info.category, quota_info.limit_type))
             .collect();
 
         if !exhausted.is_empty() {

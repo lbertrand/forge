@@ -64,16 +64,17 @@ fn days_from_civil(mut y: i64, m: u32, d: u32) -> i64 {
     era * 146097 + doe as i64 - 719468
 }
 
-fn parse_tz_offset(s: &str) -> Option<i64> {
-    if let Some((h, m)) = s.split_once(':') {
-        let hours: i64 = h.parse().ok()?;
-        let mins: i64 = m.parse().ok()?;
-        Some(hours * 3600 + mins * 60)
-    } else if s.len() == 4 {
-        let hours: i64 = s[..2].parse().ok()?;
-        let mins: i64 = s[2..].parse().ok()?;
-        Some(hours * 3600 + mins * 60)
-    } else if let Ok(hours) = s.parse::<i64>() {
+#[must_use]
+pub fn parse_tz_offset(offset_str: &str) -> Option<i64> {
+    if let Some((hours_str, minutes_str)) = offset_str.split_once(':') {
+        let hours: i64 = hours_str.parse().ok()?;
+        let minutes: i64 = minutes_str.parse().ok()?;
+        Some(hours * 3600 + minutes * 60)
+    } else if offset_str.len() == 4 {
+        let hours: i64 = offset_str[..2].parse().ok()?;
+        let minutes: i64 = offset_str[2..].parse().ok()?;
+        Some(hours * 3600 + minutes * 60)
+    } else if let Ok(hours) = offset_str.parse::<i64>() {
         Some(hours * 3600)
     } else {
         None
@@ -83,16 +84,21 @@ fn parse_tz_offset(s: &str) -> Option<i64> {
 /// Parses an RFC 3339 / ISO 8601 or integer string into Unix epoch seconds.
 #[must_use]
 pub fn parse_reset_time_epoch(reset_time_str: &str) -> Option<u64> {
-    let s = reset_time_str.trim();
-    if s.is_empty() {
+    let trimmed_reset_time = reset_time_str.trim();
+    if trimmed_reset_time.is_empty() {
         return None;
     }
-    if let Ok(epoch) = s.parse::<u64>() {
+    if let Ok(epoch) = trimmed_reset_time.parse::<u64>() {
         return Some(epoch);
     }
 
-    let idx = s.find('T').or_else(|| s.find(' '))?;
-    let (date_part, time_and_tz) = (&s[..idx], &s[idx + 1..]);
+    let delimiter_idx = trimmed_reset_time
+        .find('T')
+        .or_else(|| trimmed_reset_time.find(' '))?;
+    let (date_part, time_and_tz) = (
+        &trimmed_reset_time[..delimiter_idx],
+        &trimmed_reset_time[delimiter_idx + 1..],
+    );
 
     let date_parts: Vec<&str> = date_part.split('-').collect();
     if date_parts.len() != 3 {
@@ -111,13 +117,13 @@ pub fn parse_reset_time_epoch(reset_time_str: &str) -> Option<u64> {
     {
         (rest, 0i64)
     } else if let Some(idx) = time_and_tz.rfind('+') {
-        let (t, off) = time_and_tz.split_at(idx);
-        let off_secs = parse_tz_offset(&off[1..])?;
-        (t, -off_secs)
+        let (time_token, offset_token) = time_and_tz.split_at(idx);
+        let parsed_offset_secs = parse_tz_offset(&offset_token[1..])?;
+        (time_token, -parsed_offset_secs)
     } else if let Some(idx) = time_and_tz.rfind('-') {
-        let (t, off) = time_and_tz.split_at(idx);
-        let off_secs = parse_tz_offset(&off[1..])?;
-        (t, off_secs)
+        let (time_token, offset_token) = time_and_tz.split_at(idx);
+        let parsed_offset_secs = parse_tz_offset(&offset_token[1..])?;
+        (time_token, parsed_offset_secs)
     } else {
         (time_and_tz, 0i64)
     };
@@ -211,89 +217,132 @@ pub fn is_quota_cache_stale(cache: &QuotaCache, now_epoch: u64, ttl_secs: u64) -
     false
 }
 
-/// Determines if a model identifier matches a quota category in a version-safe manner.
-#[must_use]
-pub fn model_matches_category(model_id: &str, category: &str) -> bool {
-    let mid = model_id.to_lowercase().replace('_', "-");
-    let cat = category.to_lowercase().replace('_', "-");
-
-    if mid == cat {
-        return true;
+fn matches_argon_tier(normalized_model_id: &str, normalized_category: &str) -> Option<bool> {
+    let category_is_argon = normalized_category.contains("argon");
+    let model_is_argon = normalized_model_id.contains("argon");
+    if category_is_argon || model_is_argon {
+        Some(category_is_argon && model_is_argon)
+    } else {
+        None
     }
-
-    // Argon / Preview isolation
-    let cat_is_argon = cat.contains("argon");
-    let mid_is_argon = mid.contains("argon");
-    if cat_is_argon || mid_is_argon {
-        return cat_is_argon && mid_is_argon;
-    }
-
-    // Gemini tier
-    if mid.contains("gemini") {
-        if !cat.contains("gemini") {
-            return false;
-        }
-        return matches_version_tokens(&cat, &mid);
-    }
-
-    // Claude tier
-    if mid.contains("claude") {
-        if cat.contains("claude and gpt") || cat == "claude models" {
-            return true;
-        }
-        if !cat.contains("claude") {
-            return false;
-        }
-        // Sub-family isolation (opus, sonnet, haiku)
-        let families = ["opus", "sonnet", "haiku"];
-        for fam in families {
-            let cat_has = cat.contains(fam);
-            let mid_has = mid.contains(fam);
-            if cat_has != mid_has && (cat_has || mid_has) {
-                if cat_has && !mid_has {
-                    return false;
-                }
-                if mid_has && families.iter().any(|&f| f != fam && cat.contains(f)) {
-                    return false;
-                }
-            }
-        }
-        return matches_version_tokens(&cat, &mid);
-    }
-
-    // GPT tier
-    if mid.contains("gpt") {
-        let cat_is_oss = cat.contains("oss") || cat.contains("120b");
-        let mid_is_oss = mid.contains("oss") || mid.contains("120b");
-        if cat_is_oss || mid_is_oss {
-            return cat_is_oss && mid_is_oss;
-        }
-        if cat.contains("claude and gpt") || cat == "gpt models" || cat.contains("gpt") {
-            return true;
-        }
-        return false;
-    }
-
-    cat.contains(&mid) || mid.contains(&cat)
 }
 
-fn matches_version_tokens(cat: &str, mid: &str) -> bool {
-    let cat_norm = cat.replace('.', "-");
-    let mid_norm = mid.replace('.', "-");
+fn matches_gemini_tier(normalized_model_id: &str, normalized_category: &str) -> Option<bool> {
+    if !normalized_model_id.contains("gemini") {
+        return None;
+    }
+    if !normalized_category.contains("gemini") {
+        return Some(false);
+    }
+    Some(matches_version_tokens(
+        normalized_category,
+        normalized_model_id,
+    ))
+}
+
+fn matches_claude_tier(normalized_model_id: &str, normalized_category: &str) -> Option<bool> {
+    if !normalized_model_id.contains("claude") {
+        return None;
+    }
+    if normalized_category.contains("claude and gpt") || normalized_category == "claude models" {
+        return Some(true);
+    }
+    if !normalized_category.contains("claude") {
+        return Some(false);
+    }
+    // Sub-family isolation (opus, sonnet, haiku)
+    let candidate_families = ["opus", "sonnet", "haiku"];
+    for family_name in candidate_families {
+        let category_has_family = normalized_category.contains(family_name);
+        let model_has_family = normalized_model_id.contains(family_name);
+        if category_has_family != model_has_family && (category_has_family || model_has_family) {
+            if category_has_family && !model_has_family {
+                return Some(false);
+            }
+            if model_has_family
+                && candidate_families.iter().any(|&other_family| {
+                    other_family != family_name && normalized_category.contains(other_family)
+                })
+            {
+                return Some(false);
+            }
+        }
+    }
+    Some(matches_version_tokens(
+        normalized_category,
+        normalized_model_id,
+    ))
+}
+
+fn matches_gpt_tier(normalized_model_id: &str, normalized_category: &str) -> Option<bool> {
+    if !normalized_model_id.contains("gpt") {
+        return None;
+    }
+    let category_is_oss =
+        normalized_category.contains("oss") || normalized_category.contains("120b");
+    let model_is_oss = normalized_model_id.contains("oss") || normalized_model_id.contains("120b");
+    if category_is_oss || model_is_oss {
+        return Some(category_is_oss && model_is_oss);
+    }
+    if normalized_category.contains("claude and gpt")
+        || normalized_category == "gpt models"
+        || normalized_category.contains("gpt")
+    {
+        return Some(true);
+    }
+    Some(false)
+}
+
+fn matches_version_tokens(normalized_category: &str, normalized_model_id: &str) -> bool {
+    let category_normalized = normalized_category.replace('.', "-");
+    let model_normalized = normalized_model_id.replace('.', "-");
     let known_versions = ["5-5", "4-6", "3-8", "3-7", "3-5"];
-    for v in known_versions {
-        if cat_norm.contains(v) && !mid_norm.contains(v) {
+    for version_token in known_versions {
+        if category_normalized.contains(version_token) && !model_normalized.contains(version_token)
+        {
             return false;
         }
-        if mid_norm.contains(v) {
-            for other_v in known_versions {
-                if v != other_v && cat_norm.contains(other_v) {
+        if model_normalized.contains(version_token) {
+            for other_version_token in known_versions {
+                if version_token != other_version_token
+                    && category_normalized.contains(other_version_token)
+                {
                     return false;
                 }
             }
         }
     }
     true
+}
+
+/// Determines if a model identifier matches a quota category in a version-safe manner.
+#[must_use]
+pub fn model_matches_category(model_id: &str, category: &str) -> bool {
+    let normalized_model_id = model_id.to_lowercase().replace('_', "-");
+    let normalized_category = category.to_lowercase().replace('_', "-");
+
+    if normalized_model_id == normalized_category {
+        return true;
+    }
+
+    if let Some(matched) = matches_argon_tier(&normalized_model_id, &normalized_category) {
+        return matched;
+    }
+
+    if let Some(matched) = matches_gemini_tier(&normalized_model_id, &normalized_category) {
+        return matched;
+    }
+
+    if let Some(matched) = matches_claude_tier(&normalized_model_id, &normalized_category) {
+        return matched;
+    }
+
+    if let Some(matched) = matches_gpt_tier(&normalized_model_id, &normalized_category) {
+        return matched;
+    }
+
+    normalized_category.contains(&normalized_model_id)
+        || normalized_model_id.contains(&normalized_category)
 }
 
 /// Determines if a specific model ID falls into a quota-exhausted category based on parse_usage_output.

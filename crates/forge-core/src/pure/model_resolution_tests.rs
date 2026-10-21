@@ -605,3 +605,324 @@ mod when_evaluating_model_exhaustion {
         assert!(!is_model_exhausted("gemini-3.8-flash-medium", &broad_usage));
     }
 }
+
+mod when_testing_pure_core_edge_cases {
+    use super::*;
+
+    #[test]
+    fn should_test_noop_provider_execute_classification_prompt() {
+        let provider = NoopModelQuotaProvider;
+        assert_eq!(
+            provider.execute_classification_prompt("bin", "prompt"),
+            None
+        );
+    }
+
+    #[test]
+    fn should_handle_cached_matrix_freshness_in_resolve_or_reclassify() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let mut cached_matrix = create_test_matrix(true);
+        let available_ids = vec![
+            "gemini-3.7-flash".to_string(),
+            "claude-sonnet-4-6".to_string(),
+        ];
+        cached_matrix.catalog_hash = Some(compute_catalog_hash(&available_ids));
+        cached_matrix
+            .write_to_file(temp_dir.path())
+            .expect("failed to write test matrix");
+
+        let mock_provider = MockProvider {
+            usage: Some("Gemini Models\tWeekly\t80%\t2026-08-18T20:37:06Z".to_string()),
+            models: Some("gemini-3.7-flash\nclaude-sonnet-4-6".to_string()),
+            ai_response: None,
+        };
+
+        // When cached matrix is fresh and models_output is provided
+        let resolved = resolve_or_reclassify_matrix(temp_dir.path(), "bin", &mock_provider);
+        assert_eq!(
+            resolved.get("smith").unwrap().model,
+            cached_matrix.get("smith").unwrap().model
+        );
+
+        // When quota provider returns None for models_output but cached matrix is fresh
+        let no_models_provider = MockProvider {
+            usage: Some("Gemini Models\tWeekly\t80%\t2026-08-18T20:37:06Z".to_string()),
+            models: None,
+            ai_response: None,
+        };
+        let resolved_no_models =
+            resolve_or_reclassify_matrix(temp_dir.path(), "bin", &no_models_provider);
+        assert_eq!(
+            resolved_no_models.get("smith").unwrap().model,
+            cached_matrix.get("smith").unwrap().model
+        );
+
+        // When quota provider returns None for models_output and cached matrix is stale (missing mandatory persona)
+        let mut stale_matrix = create_test_matrix(true);
+        stale_matrix.assignments.remove("chief");
+        stale_matrix
+            .write_to_file(temp_dir.path())
+            .expect("failed to write stale matrix");
+        let resolved_stale =
+            resolve_or_reclassify_matrix(temp_dir.path(), "bin", &no_models_provider);
+        assert!(!has_all_mandatory_personas(&resolved_stale));
+    }
+
+    #[test]
+    fn should_test_matrix_has_exhausted_models_and_stale_boundaries() {
+        let matrix = create_test_matrix(true);
+        // Empty usage
+        assert!(!matrix_has_exhausted_models(&matrix, ""));
+        assert!(!is_matrix_stale(&matrix, ""));
+
+        // Exhausted model in matrix
+        let exhausted_usage = "Gemini Models\tWeekly\t0%\t2026-08-18T20:37:06Z";
+        assert!(matrix_has_exhausted_models(&matrix, exhausted_usage));
+        assert!(is_matrix_stale(&matrix, exhausted_usage));
+
+        // Empty catalog comparison
+        assert!(!is_matrix_stale_against_catalog(&matrix, &[]));
+    }
+
+    #[test]
+    fn should_parse_ai_matrix_json_markdown_fence_and_raw_fallback() {
+        // Backticks without 'json' tag
+        let fence_no_lang = "```\n{\n  \"assignments\": {\n    \"smith\": { \"model\": \"m-1\", \"effort\": \"low\" }\n  }\n}\n```";
+        let parsed_fence = parse_ai_matrix_json(fence_no_lang).expect("failed parsing fence");
+        assert_eq!(parsed_fence.get("smith").unwrap().model, "m-1");
+
+        // Raw JSON substring surrounded by arbitrary commentary
+        let raw_block = "Some prefix text {\"assignments\": {\"smith\": {\"model\": \"m-2\", \"effort\": \"medium\"}}} some suffix text";
+        let parsed_block = parse_ai_matrix_json(raw_block).expect("failed parsing raw block");
+        assert_eq!(parsed_block.get("smith").unwrap().model, "m-2");
+    }
+
+    #[test]
+    fn should_test_parse_usage_output_edge_branches() {
+        let usage_text = "\n\nGemini Models\tWeekly\tinvalid%\nClaude Models\tWeekly\tUnknownStatus\t2026-08-18T20:37:06Z\nGPT Models\tWeekly\tdisabled\t2026-08-18T20:37:06Z\nArgon Models\tWeekly\texhausted\t2026-08-18T20:37:06Z\nIncompleteLine\tOnlyLimit\n";
+        let parsed = parse_usage_output(usage_text);
+        assert_eq!(parsed.len(), 4);
+        assert_eq!(parsed[0].percentage_remaining, None);
+        assert!(!parsed[0].is_exhausted);
+        assert_eq!(parsed[1].percentage_remaining, None);
+        assert!(!parsed[1].is_exhausted);
+        assert_eq!(parsed[2].percentage_remaining, Some(0));
+        assert!(parsed[2].is_exhausted);
+        assert_eq!(parsed[3].percentage_remaining, Some(0));
+        assert!(parsed[3].is_exhausted);
+    }
+
+    #[test]
+    fn should_test_build_classification_prompt_edge_branches() {
+        let models = "gemini-3.7-flash";
+        // With usage where none are exhausted
+        let unexhausted_usage = "Gemini Models\tWeekly\t80%\t2026-08-18T20:37:06Z";
+        let prompt_unexhausted = build_classification_prompt(models, Some(unexhausted_usage));
+        assert!(!prompt_unexhausted.contains("EXHAUSTED"));
+
+        // With whitespace-only usage
+        let prompt_whitespace = build_classification_prompt(models, Some("   "));
+        assert!(!prompt_whitespace.contains("EXHAUSTED"));
+    }
+
+    #[test]
+    fn should_test_parse_ai_matrix_json_malformed_variations() {
+        // Fence with invalid JSON
+        assert!(parse_ai_matrix_json("```json\n{ not valid json }\n```").is_none());
+        assert!(parse_ai_matrix_json("```json\nno closing fence").is_none());
+        assert!(parse_ai_matrix_json("```\n{ not valid json }\n```").is_none());
+        assert!(parse_ai_matrix_json("```\nno closing fence").is_none());
+        assert!(parse_ai_matrix_json("prefix { not valid json } suffix").is_none());
+        assert!(parse_ai_matrix_json("no brackets at all").is_none());
+    }
+
+    #[test]
+    fn should_test_matrix_staleness_and_catalog_hash_drift() {
+        let mut matrix = create_test_matrix(false);
+        // Only 1 category available: adversarial recovery not possible
+        let single_category_usage = "Gemini Models\tWeekly\t80%\t2026-08-18T20:37:06Z\nClaude Models\tWeekly\t0%\t2026-08-18T20:37:06Z";
+        assert!(!is_matrix_stale(&matrix, single_category_usage));
+
+        // Catalog hash mismatch
+        let available_ids = vec![
+            "gemini-3.7-flash".to_string(),
+            "claude-sonnet-4-6".to_string(),
+        ];
+        matrix.catalog_hash = Some("different_hash".to_string());
+        assert!(is_matrix_stale_against_catalog(&matrix, &available_ids));
+    }
+
+    #[test]
+    fn should_test_parse_tz_offset_formats() {
+        assert_eq!(parse_tz_offset("+05:30"), Some(5 * 3600 + 30 * 60));
+        assert_eq!(parse_tz_offset("xx:00"), None);
+        assert_eq!(parse_tz_offset("05:xx"), None);
+        assert_eq!(parse_tz_offset("xxxx"), None);
+        assert_eq!(parse_tz_offset("xx"), None);
+        assert!(parse_reset_time_epoch("2026-08-18T22:43:50+0530").is_some());
+        assert!(parse_reset_time_epoch("2026-08-18T22:43:50+05").is_some());
+        assert_eq!(parse_reset_time_epoch("2026-08-18T22:43:50+invalid"), None);
+    }
+
+    #[test]
+    fn should_test_parse_reset_time_epoch_edge_branches() {
+        // Empty
+        assert_eq!(parse_reset_time_epoch(""), None);
+        // No T or space and not integer
+        assert_eq!(parse_reset_time_epoch("not-a-date"), None);
+        // Non-numeric year
+        assert_eq!(parse_reset_time_epoch("year-08-18T12:00:00Z"), None);
+        // Non-numeric month
+        assert_eq!(parse_reset_time_epoch("2026-month-18T12:00:00Z"), None);
+        // Non-numeric day
+        assert_eq!(parse_reset_time_epoch("2026-08-dayT12:00:00Z"), None);
+        // Lowercase z
+        assert!(parse_reset_time_epoch("2026-08-18T12:00:00z").is_some());
+        // Space delimiter instead of T
+        assert!(parse_reset_time_epoch("2026-08-18 12:00:00Z").is_some());
+        // Invalid date parts count
+        assert_eq!(parse_reset_time_epoch("2026-08T12:00:00Z"), None);
+        // Invalid month
+        assert_eq!(parse_reset_time_epoch("2026-13-10T12:00:00Z"), None);
+        // Invalid day
+        assert_eq!(parse_reset_time_epoch("2026-08-32T12:00:00Z"), None);
+        // Negative timezone offset
+        assert!(parse_reset_time_epoch("2026-08-18T22:43:50-04:00").is_some());
+        assert_eq!(parse_reset_time_epoch("2026-08-18T22:43:50-invalid"), None);
+        // No timezone suffix
+        assert!(parse_reset_time_epoch("2026-08-18T22:43:50").is_some());
+        // Subsecond timestamp
+        assert!(parse_reset_time_epoch("2026-08-18T22:43:50.123Z").is_some());
+        // Invalid time parts count
+        assert_eq!(parse_reset_time_epoch("2026-08-18T22:43Z"), None);
+        // Non-numeric hour/minute/second
+        assert_eq!(parse_reset_time_epoch("2026-08-18Txx:00:00Z"), None);
+        assert_eq!(parse_reset_time_epoch("2026-08-18T12:xx:00Z"), None);
+        assert_eq!(parse_reset_time_epoch("2026-08-18T12:00:xxZ"), None);
+        // Invalid hour
+        assert_eq!(parse_reset_time_epoch("2026-08-18T25:00:00Z"), None);
+        // Invalid minute
+        assert_eq!(parse_reset_time_epoch("2026-08-18T12:70:00Z"), None);
+        // Invalid second
+        assert_eq!(parse_reset_time_epoch("2026-08-18T12:00:75Z"), None);
+        // Pre-epoch negative date
+        assert_eq!(parse_reset_time_epoch("1960-01-01T00:00:00+23:00"), None);
+    }
+
+    #[test]
+    fn should_exercise_all_derived_traits_for_structs() {
+        let quota = ModelQuotaInfo {
+            category: "gemini-models".to_string(),
+            limit_type: "weekly".to_string(),
+            percentage_remaining: Some(100),
+            is_exhausted: false,
+            reset_time: Some("2026-08-18T20:37:06Z".to_string()),
+        };
+        let cloned_quota = quota.clone();
+        assert_eq!(quota, cloned_quota);
+        let _ = format!("{quota:?}");
+
+        let cache = QuotaCache::default();
+        let cloned_cache = cache.clone();
+        assert_eq!(cache, cloned_cache);
+        let _ = format!("{cache:?}");
+
+        let config = PersonaModelConfig {
+            model: "gemini-3.7-flash".to_string(),
+            effort: "high".to_string(),
+        };
+        let cloned_config = config.clone();
+        assert_eq!(config, cloned_config);
+        let _ = format!("{config:?}");
+
+        let matrix = PersonaMatrix::default();
+        let cloned_matrix = matrix.clone();
+        assert_eq!(matrix, cloned_matrix);
+        let _ = format!("{matrix:?}");
+
+        #[allow(clippy::default_constructed_unit_structs)]
+        let provider = NoopModelQuotaProvider::default();
+        let cloned_provider = provider;
+        let _ = format!("{cloned_provider:?}");
+    }
+
+    #[test]
+    fn should_test_reclassify_fallback_when_ai_classification_fails() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let mock_provider = MockProvider {
+            usage: Some("Gemini Models\tWeekly\t80%\t2026-08-18T20:37:06Z".to_string()),
+            models: Some("gemini-3.7-flash\nclaude-sonnet-4-6".to_string()),
+            ai_response: Some("invalid json response".to_string()),
+        };
+
+        // When no cached matrix exists and AI response is invalid JSON, returns default matrix
+        let resolved = resolve_or_reclassify_matrix(temp_dir.path(), "bin", &mock_provider);
+        assert!(resolved.assignments.is_empty());
+    }
+
+    #[test]
+    fn should_test_matrix_not_stale_against_catalog_when_hash_matches() {
+        let mut matrix = create_test_matrix(true);
+        let available_ids = vec![
+            "gemini-3.7-flash".to_string(),
+            "claude-sonnet-4-6".to_string(),
+        ];
+        matrix.catalog_hash = Some(compute_catalog_hash(&available_ids));
+        assert!(!is_matrix_stale_against_catalog(&matrix, &available_ids));
+    }
+
+    #[test]
+    fn should_test_model_matches_category_edge_branches() {
+        // Argon isolation
+        assert!(!model_matches_category("gemini-3.8-flash", "argon-models"));
+        assert!(!model_matches_category("argon-preview", "gemini-models"));
+
+        // Gemini with non-gemini category
+        assert!(!model_matches_category("gemini-3.8-flash", "claude-models"));
+        // Gemini version mismatch
+        assert!(!model_matches_category(
+            "gemini-3-8-flash",
+            "gemini-3-7-models"
+        ));
+        // Gemini version match
+        assert!(model_matches_category(
+            "gemini-3-8-flash",
+            "gemini-3-8-models"
+        ));
+
+        // Claude with non-claude category
+        assert!(!model_matches_category(
+            "claude-sonnet-4-6",
+            "gemini-models"
+        ));
+        // Claude sub-family isolation
+        assert!(!model_matches_category(
+            "claude-3-7-sonnet",
+            "claude-opus-models"
+        ));
+        assert!(!model_matches_category(
+            "claude-models",
+            "claude-opus-models"
+        ));
+        assert!(!model_matches_category(
+            "claude-3-7-opus",
+            "claude-sonnet-models"
+        ));
+        assert!(model_matches_category(
+            "claude-3-5-haiku",
+            "claude-3-5-models"
+        ));
+
+        // GPT tier with non-gpt category
+        assert!(!model_matches_category("gpt-4o", "gemini-models"));
+        // GPT tier with 'gpt models' category
+        assert!(model_matches_category("gpt-4o", "gpt models"));
+        // GPT OSS vs non-OSS
+        assert!(!model_matches_category("gpt-4o", "gpt-oss-120b"));
+        assert!(!model_matches_category("gpt-oss-120b", "gpt-4o-models"));
+
+        // Fallback for custom tiers
+        assert!(model_matches_category("custom-llama-3", "custom-llama"));
+        assert!(!model_matches_category("custom-llama-3", "mistral-tier"));
+    }
+}
