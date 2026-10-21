@@ -79,20 +79,12 @@ impl PersonaMatrix {
     #[must_use]
     pub fn read_from_file(runtime_dir: &std::path::Path) -> Option<Self> {
         let path = runtime_dir.join("persona_matrix.json");
-        if !path.exists() {
-            return None;
-        }
-        let content = std::fs::read_to_string(path).ok()?;
-        serde_json::from_str(&content).ok()
+        crate::fs_utils::read_json_file(&path)
     }
 
     pub fn write_to_file(&self, runtime_dir: &std::path::Path) -> std::io::Result<()> {
-        if !runtime_dir.exists() {
-            std::fs::create_dir_all(runtime_dir)?;
-        }
         let path = runtime_dir.join("persona_matrix.json");
-        let content = serde_json::to_string_pretty(self)?;
-        std::fs::write(path, content)
+        crate::fs_utils::write_json_file(&path, self)
     }
 }
 

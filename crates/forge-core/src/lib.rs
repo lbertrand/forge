@@ -1,10 +1,13 @@
 pub mod assets;
 pub mod audit;
+pub mod file_system;
+pub mod fs_utils;
 pub mod industrial;
 pub mod init;
 pub mod launcher;
 #[cfg(test)]
 mod launcher_tests;
+pub mod model_resolution_cli;
 pub mod process_manager;
 pub mod pure;
 pub mod registry;

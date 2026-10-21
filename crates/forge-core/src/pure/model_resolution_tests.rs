@@ -345,156 +345,263 @@ fn should_reclassify_matrix_when_catalog_hash_drift_detected() {
     assert!(updated.adversarial_pairing_active);
 }
 
-#[test]
-fn should_parse_reset_time_epoch_and_compute_earliest_reset() {
-    assert_eq!(
-        parse_reset_time_epoch("2026-08-18T20:37:06Z"),
-        Some(1787085426)
-    );
-    assert_eq!(
-        parse_reset_time_epoch("2026-08-18T22:37:06+02:00"),
-        Some(1787085426)
-    );
-    assert_eq!(parse_reset_time_epoch("1787085426"), Some(1787085426));
-    assert_eq!(parse_reset_time_epoch("invalid-time"), None);
+mod when_parsing_reset_time_epochs {
+    use super::*;
 
-    let quotas = vec![
-        ModelQuotaInfo {
-            category: "Gemini Models".to_string(),
-            limit_type: "Weekly".to_string(),
-            percentage_remaining: Some(50),
-            is_exhausted: false,
-            reset_time: Some("2026-08-18T20:37:06Z".to_string()),
-        },
-        ModelQuotaInfo {
-            category: "Claude and GPT models".to_string(),
-            limit_type: "Weekly".to_string(),
-            percentage_remaining: Some(0),
-            is_exhausted: true,
-            reset_time: Some("2026-08-18T22:37:06Z".to_string()),
-        },
-        ModelQuotaInfo {
-            category: "Gemini 4 Argon".to_string(),
-            limit_type: "Weekly".to_string(),
-            percentage_remaining: Some(0),
-            is_exhausted: true,
-            reset_time: None,
-        },
-    ];
-    assert_eq!(compute_next_earliest_reset(&quotas), Some(1787085426));
+    #[test]
+    fn should_parse_iso8601_utc_and_offset_timestamps() {
+        assert_eq!(
+            parse_reset_time_epoch("2026-08-18T20:37:06Z"),
+            Some(1787085426)
+        );
+        assert_eq!(
+            parse_reset_time_epoch("2026-08-18T22:37:06+02:00"),
+            Some(1787085426)
+        );
+    }
+
+    #[test]
+    fn should_parse_unix_epoch_integer_strings() {
+        assert_eq!(parse_reset_time_epoch("1787085426"), Some(1787085426));
+    }
+
+    #[test]
+    fn should_return_none_for_invalid_time_strings() {
+        assert_eq!(parse_reset_time_epoch("invalid-time"), None);
+        assert_eq!(parse_reset_time_epoch(""), None);
+    }
 }
 
-#[test]
-fn should_evaluate_quota_cache_staleness_and_exhaustion() {
-    let empty_cache = QuotaCache::default();
-    assert!(is_quota_cache_stale(&empty_cache, 1000, 300));
-    assert!(!are_all_quotas_exhausted(&empty_cache.quotas));
+mod when_computing_next_earliest_reset {
+    use super::*;
 
-    let quotas = vec![
-        ModelQuotaInfo {
-            category: "Gemini Models".to_string(),
-            limit_type: "Weekly".to_string(),
-            percentage_remaining: Some(50),
-            is_exhausted: false,
-            reset_time: Some("2026-08-18T20:37:06Z".to_string()),
-        },
-        ModelQuotaInfo {
-            category: "Claude and GPT models".to_string(),
-            limit_type: "Weekly".to_string(),
-            percentage_remaining: Some(0),
-            is_exhausted: true,
-            reset_time: Some("2026-08-18T22:37:06Z".to_string()),
-        },
-    ];
-
-    let cache = QuotaCache::new(1787080000, quotas.clone());
-    assert_eq!(cache.next_earliest_reset, Some(1787085426));
-
-    assert!(!is_quota_cache_stale(&cache, 1787080100, 300));
-    assert!(is_quota_cache_stale(&cache, 1787080350, 300));
-    assert!(is_quota_cache_stale(&cache, 1787085426, 100000));
-    assert!(is_quota_cache_stale(&cache, 1787085430, 100000));
-
-    assert!(!are_all_quotas_exhausted(&quotas));
-    let exhausted_quotas = vec![
-        ModelQuotaInfo {
-            category: "Gemini Models".to_string(),
-            limit_type: "Weekly".to_string(),
-            percentage_remaining: Some(0),
-            is_exhausted: true,
-            reset_time: None,
-        },
-        ModelQuotaInfo {
-            category: "Claude and GPT models".to_string(),
-            limit_type: "Weekly".to_string(),
-            percentage_remaining: Some(0),
-            is_exhausted: true,
-            reset_time: None,
-        },
-    ];
-    assert!(are_all_quotas_exhausted(&exhausted_quotas));
+    #[test]
+    fn should_find_minimum_reset_timestamp_across_quotas() {
+        let quotas = vec![
+            ModelQuotaInfo {
+                category: "Gemini Models".to_string(),
+                limit_type: "Weekly".to_string(),
+                percentage_remaining: Some(50),
+                is_exhausted: false,
+                reset_time: Some("2026-08-18T20:37:06Z".to_string()),
+            },
+            ModelQuotaInfo {
+                category: "Claude and GPT models".to_string(),
+                limit_type: "Weekly".to_string(),
+                percentage_remaining: Some(0),
+                is_exhausted: true,
+                reset_time: Some("2026-08-18T22:37:06Z".to_string()),
+            },
+            ModelQuotaInfo {
+                category: "Gemini 4 Argon".to_string(),
+                limit_type: "Weekly".to_string(),
+                percentage_remaining: Some(0),
+                is_exhausted: true,
+                reset_time: None,
+            },
+        ];
+        assert_eq!(compute_next_earliest_reset(&quotas), Some(1787085426));
+    }
 }
 
-#[test]
-fn should_isolate_submodel_argon_and_version_specific_tiers() {
-    let usage = vec![
-        ModelQuotaInfo {
+mod when_persisting_quota_cache {
+    use super::*;
+
+    #[test]
+    fn should_write_and_read_back_quota_cache_roundtrip() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let quotas = vec![ModelQuotaInfo {
             category: "Gemini Models".to_string(),
             limit_type: "Weekly".to_string(),
-            percentage_remaining: Some(50),
+            percentage_remaining: Some(75),
             is_exhausted: false,
-            reset_time: None,
-        },
-        ModelQuotaInfo {
-            category: "Gemini 4 Argon".to_string(),
+            reset_time: Some("2026-08-18T20:37:06Z".to_string()),
+        }];
+        let cache = QuotaCache::new(1787080000, quotas);
+
+        cache.write_to_file(temp_dir.path()).unwrap();
+        let loaded = QuotaCache::read_from_file(temp_dir.path()).expect("cache must load");
+
+        assert_eq!(loaded, cache);
+    }
+
+    #[test]
+    fn should_return_none_when_cache_file_does_not_exist() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        assert!(QuotaCache::read_from_file(temp_dir.path()).is_none());
+    }
+
+    #[test]
+    fn should_return_none_when_cache_file_contains_invalid_json() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        crate::fs_utils::write_raw_file(
+            &temp_dir.path().join("quota_cache.json"),
+            "{ invalid json",
+        )
+        .unwrap();
+        assert!(QuotaCache::read_from_file(temp_dir.path()).is_none());
+    }
+
+    #[test]
+    fn should_create_parent_directory_if_missing_on_write() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let nested_dir = temp_dir.path().join("nested").join("runtime");
+        let cache = QuotaCache::default();
+
+        assert!(!nested_dir.exists());
+        cache.write_to_file(&nested_dir).unwrap();
+        assert!(nested_dir.exists());
+        assert!(nested_dir.join("quota_cache.json").exists());
+    }
+}
+
+mod when_evaluating_quota_cache_staleness {
+    use super::*;
+
+    #[test]
+    fn should_consider_empty_cache_stale() {
+        let empty_cache = QuotaCache::default();
+        assert!(is_quota_cache_stale(&empty_cache, 1000, 300));
+        assert!(!are_all_quotas_exhausted(&empty_cache.quotas));
+    }
+
+    #[test]
+    fn should_respect_ttl_and_reset_timestamp_invariants() {
+        let quotas = vec![
+            ModelQuotaInfo {
+                category: "Gemini Models".to_string(),
+                limit_type: "Weekly".to_string(),
+                percentage_remaining: Some(50),
+                is_exhausted: false,
+                reset_time: Some("2026-08-18T20:37:06Z".to_string()),
+            },
+            ModelQuotaInfo {
+                category: "Claude and GPT models".to_string(),
+                limit_type: "Weekly".to_string(),
+                percentage_remaining: Some(0),
+                is_exhausted: true,
+                reset_time: Some("2026-08-18T22:37:06Z".to_string()),
+            },
+        ];
+
+        let cache = QuotaCache::new(1787080000, quotas);
+        assert_eq!(cache.next_earliest_reset, Some(1787085426));
+
+        assert!(!is_quota_cache_stale(&cache, 1787080100, 300));
+        assert!(is_quota_cache_stale(&cache, 1787080350, 300));
+        assert!(is_quota_cache_stale(&cache, 1787085426, 100000));
+        assert!(is_quota_cache_stale(&cache, 1787085430, 100000));
+    }
+
+    #[test]
+    fn should_evaluate_all_quotas_exhausted() {
+        let partial_quotas = vec![
+            ModelQuotaInfo {
+                category: "Gemini Models".to_string(),
+                limit_type: "Weekly".to_string(),
+                percentage_remaining: Some(50),
+                is_exhausted: false,
+                reset_time: None,
+            },
+            ModelQuotaInfo {
+                category: "Claude and GPT models".to_string(),
+                limit_type: "Weekly".to_string(),
+                percentage_remaining: Some(0),
+                is_exhausted: true,
+                reset_time: None,
+            },
+        ];
+        assert!(!are_all_quotas_exhausted(&partial_quotas));
+
+        let exhausted_quotas = vec![
+            ModelQuotaInfo {
+                category: "Gemini Models".to_string(),
+                limit_type: "Weekly".to_string(),
+                percentage_remaining: Some(0),
+                is_exhausted: true,
+                reset_time: None,
+            },
+            ModelQuotaInfo {
+                category: "Claude and GPT models".to_string(),
+                limit_type: "Weekly".to_string(),
+                percentage_remaining: Some(0),
+                is_exhausted: true,
+                reset_time: None,
+            },
+        ];
+        assert!(are_all_quotas_exhausted(&exhausted_quotas));
+    }
+}
+
+mod when_evaluating_model_exhaustion {
+    use super::*;
+
+    #[test]
+    fn should_isolate_gemini_4_argon_from_baseline_gemini_models() {
+        let usage = vec![
+            ModelQuotaInfo {
+                category: "Gemini Models".to_string(),
+                limit_type: "Weekly".to_string(),
+                percentage_remaining: Some(50),
+                is_exhausted: false,
+                reset_time: None,
+            },
+            ModelQuotaInfo {
+                category: "Gemini 4 Argon".to_string(),
+                limit_type: "Weekly".to_string(),
+                percentage_remaining: Some(0),
+                is_exhausted: true,
+                reset_time: None,
+            },
+        ];
+
+        assert!(!is_model_exhausted("gemini-3.8-flash-medium", &usage));
+        assert!(!is_model_exhausted("gemini-3.7-flash", &usage));
+        assert!(is_model_exhausted("gemini-4-argon", &usage));
+        assert!(is_model_exhausted("gemini-4-argon-preview", &usage));
+    }
+
+    #[test]
+    fn should_isolate_version_specific_claude_and_gpt_tiers() {
+        let claude_version_usage = vec![ModelQuotaInfo {
+            category: "claude-opus-5-5".to_string(),
             limit_type: "Weekly".to_string(),
             percentage_remaining: Some(0),
             is_exhausted: true,
             reset_time: None,
-        },
-    ];
+        }];
+        assert!(!is_model_exhausted(
+            "claude-sonnet-5-5",
+            &claude_version_usage
+        ));
+        assert!(!is_model_exhausted(
+            "claude-opus-4-6",
+            &claude_version_usage
+        ));
+        assert!(is_model_exhausted("claude-opus-5-5", &claude_version_usage));
 
-    assert!(!is_model_exhausted("gemini-3.8-flash-medium", &usage));
-    assert!(!is_model_exhausted("gemini-3.7-flash", &usage));
+        let gpt_version_usage = vec![ModelQuotaInfo {
+            category: "gpt-oss-120b".to_string(),
+            limit_type: "Weekly".to_string(),
+            percentage_remaining: Some(0),
+            is_exhausted: true,
+            reset_time: None,
+        }];
+        assert!(!is_model_exhausted("gpt-4o", &gpt_version_usage));
+        assert!(is_model_exhausted("gpt-oss-120b", &gpt_version_usage));
+    }
 
-    assert!(is_model_exhausted("gemini-4-argon", &usage));
-    assert!(is_model_exhausted("gemini-4-argon-preview", &usage));
-
-    let claude_version_usage = vec![ModelQuotaInfo {
-        category: "claude-opus-5-5".to_string(),
-        limit_type: "Weekly".to_string(),
-        percentage_remaining: Some(0),
-        is_exhausted: true,
-        reset_time: None,
-    }];
-    assert!(!is_model_exhausted(
-        "claude-sonnet-5-5",
-        &claude_version_usage
-    ));
-    assert!(!is_model_exhausted(
-        "claude-opus-4-6",
-        &claude_version_usage
-    ));
-    assert!(is_model_exhausted("claude-opus-5-5", &claude_version_usage));
-
-    let gpt_version_usage = vec![ModelQuotaInfo {
-        category: "gpt-oss-120b".to_string(),
-        limit_type: "Weekly".to_string(),
-        percentage_remaining: Some(0),
-        is_exhausted: true,
-        reset_time: None,
-    }];
-    assert!(!is_model_exhausted("gpt-4o", &gpt_version_usage));
-    assert!(is_model_exhausted("gpt-oss-120b", &gpt_version_usage));
-
-    let broad_usage = vec![ModelQuotaInfo {
-        category: "Claude and GPT models".to_string(),
-        limit_type: "Weekly".to_string(),
-        percentage_remaining: Some(0),
-        is_exhausted: true,
-        reset_time: None,
-    }];
-    assert!(is_model_exhausted("claude-sonnet-4-6", &broad_usage));
-    assert!(is_model_exhausted("gpt-4o", &broad_usage));
-    assert!(!is_model_exhausted("gemini-3.8-flash-medium", &broad_usage));
+    #[test]
+    fn should_match_broad_quota_categories() {
+        let broad_usage = vec![ModelQuotaInfo {
+            category: "Claude and GPT models".to_string(),
+            limit_type: "Weekly".to_string(),
+            percentage_remaining: Some(0),
+            is_exhausted: true,
+            reset_time: None,
+        }];
+        assert!(is_model_exhausted("claude-sonnet-4-6", &broad_usage));
+        assert!(is_model_exhausted("gpt-4o", &broad_usage));
+        assert!(!is_model_exhausted("gemini-3.8-flash-medium", &broad_usage));
+    }
 }
