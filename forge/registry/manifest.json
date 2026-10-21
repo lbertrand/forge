@@ -1005,7 +1005,8 @@
             },
             {
               "id": "T03",
-              "title": "Wire Unified Audit Logging into the Existing audit.log Format"
+              "title": "Wire Unified Audit Logging into the Existing audit.log Format",
+              "status": "READY"
             },
             {
               "id": "T04",
