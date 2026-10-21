@@ -1000,7 +1000,8 @@
             },
             {
               "id": "T02",
-              "title": "Implement Turn-Limit and Stagnation Detection (StagnationError)"
+              "title": "Implement Turn-Limit and Stagnation Detection (StagnationError)",
+              "status": "READY"
             },
             {
               "id": "T03",
