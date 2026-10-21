@@ -69,8 +69,7 @@ fn should_parse_json_with_surrounding_commentary() {
 }
 ```
 Please let me know if you need changes."#;
-    let matrix =
-        parse_ai_matrix_json(response).expect("Failed to parse response with commentary");
+    let matrix = parse_ai_matrix_json(response).expect("Failed to parse response with commentary");
     assert!(matrix.adversarial_pairing_active);
     assert_eq!(
         matrix.get("smith").unwrap().model,
@@ -113,10 +112,9 @@ mod when_the_model_omits_optional_fields {
 
     #[test]
     fn should_accept_a_response_without_adversarial_pairing_active() {
-        let matrix = parse_ai_matrix_json(
-            r#"{"assignments":{"smith":{"model":"m-1","effort":"high"}}}"#,
-        )
-        .expect("a response without the flag must still parse");
+        let matrix =
+            parse_ai_matrix_json(r#"{"assignments":{"smith":{"model":"m-1","effort":"high"}}}"#)
+                .expect("a response without the flag must still parse");
 
         assert_eq!(matrix.get("smith").unwrap().model, "m-1");
         assert!(!matrix.adversarial_pairing_active);
@@ -357,10 +355,7 @@ fn should_parse_reset_time_epoch_and_compute_earliest_reset() {
         parse_reset_time_epoch("2026-08-18T22:37:06+02:00"),
         Some(1787085426)
     );
-    assert_eq!(
-        parse_reset_time_epoch("1787085426"),
-        Some(1787085426)
-    );
+    assert_eq!(parse_reset_time_epoch("1787085426"), Some(1787085426));
     assert_eq!(parse_reset_time_epoch("invalid-time"), None);
 
     let quotas = vec![
@@ -472,8 +467,14 @@ fn should_isolate_submodel_argon_and_version_specific_tiers() {
         is_exhausted: true,
         reset_time: None,
     }];
-    assert!(!is_model_exhausted("claude-sonnet-5-5", &claude_version_usage));
-    assert!(!is_model_exhausted("claude-opus-4-6", &claude_version_usage));
+    assert!(!is_model_exhausted(
+        "claude-sonnet-5-5",
+        &claude_version_usage
+    ));
+    assert!(!is_model_exhausted(
+        "claude-opus-4-6",
+        &claude_version_usage
+    ));
     assert!(is_model_exhausted("claude-opus-5-5", &claude_version_usage));
 
     let gpt_version_usage = vec![ModelQuotaInfo {

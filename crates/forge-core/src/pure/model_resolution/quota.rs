@@ -108,8 +108,9 @@ pub fn parse_reset_time_epoch(reset_time_str: &str) -> Option<u64> {
         return None;
     }
 
-    let (time_part, offset_secs) = if let Some(rest) =
-        time_and_tz.strip_suffix('Z').or_else(|| time_and_tz.strip_suffix('z'))
+    let (time_part, offset_secs) = if let Some(rest) = time_and_tz
+        .strip_suffix('Z')
+        .or_else(|| time_and_tz.strip_suffix('z'))
     {
         (rest, 0i64)
     } else if let Some(idx) = time_and_tz.rfind('+') {
