@@ -76,7 +76,9 @@ pub fn run_status<W: std::io::Write>(
 
     if !matrix.assignments.is_empty() {
         writeln!(&mut buf, "{}", style("Persona Model Matrix:").bold().cyan())?;
-        for (persona, cfg) in &matrix.assignments {
+        let mut sorted_personas: Vec<_> = matrix.assignments.iter().collect();
+        sorted_personas.sort_by(|(a, _), (b, _)| a.cmp(b));
+        for (persona, cfg) in sorted_personas {
             let pairing_label =
                 if (persona == "inspector" || persona == "auditor" || persona == "chief")
                     && matrix.adversarial_pairing_active

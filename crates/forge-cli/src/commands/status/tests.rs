@@ -799,6 +799,155 @@ mod when_running_status_command {
         assert!(persisted.quotas[0].is_exhausted);
         assert_eq!(persisted.quotas[1].percentage_remaining, Some(95));
     }
+
+    #[test]
+    fn should_render_cached_data_without_escape_codes_or_background_tasks_in_non_interactive_pipe() {
+        use forge_core::pure::model_resolution::{
+            ModelQuotaInfo, PersonaMatrix, PersonaModelConfig, QuotaCache,
+        };
+
+        let tmp = tempdir().unwrap();
+        let root = tmp.path();
+        let registry_dir = root.join("forge/registry");
+        let runtime_dir = root.join("forge/_runtime");
+        fs::create_dir_all(&registry_dir).unwrap();
+        fs::create_dir_all(&runtime_dir).unwrap();
+
+        fs::write(
+            registry_dir.join("manifest.json"),
+            r#"{"project":"PipeStatus","version":"1.0.0","specifications":[]}"#,
+        )
+        .unwrap();
+
+        // Stale cache on disk
+        let stale_cache = QuotaCache::new(
+            50,
+            vec![ModelQuotaInfo {
+                category: "Claude Models".to_string(),
+                limit_type: "5-hour limit".to_string(),
+                percentage_remaining: Some(40),
+                is_exhausted: false,
+                reset_time: Some("100".to_string()),
+            }],
+        );
+        stale_cache.write_to_file(&runtime_dir).unwrap();
+
+        let mut matrix = PersonaMatrix {
+            adversarial_pairing_active: true,
+            ..Default::default()
+        };
+        matrix.assignments.insert(
+            "smith".to_string(),
+            PersonaModelConfig {
+                model: "claude-sonnet-4-6".to_string(),
+                effort: "medium".to_string(),
+            },
+        );
+        matrix.assignments.insert(
+            "auditor".to_string(),
+            PersonaModelConfig {
+                model: "gemini-3-7-pro".to_string(),
+                effort: "high".to_string(),
+            },
+        );
+        matrix.assignments.insert(
+            "chief".to_string(),
+            PersonaModelConfig {
+                model: "gemini-3-7-pro".to_string(),
+                effort: "high".to_string(),
+            },
+        );
+        matrix.write_to_file(&runtime_dir).unwrap();
+
+        let provider = SlowTrackingProvider {
+            calls: std::sync::atomic::AtomicUsize::new(0),
+            delay: std::time::Duration::from_millis(50),
+            usage_response: Some("Claude Models\t5-hour limit\t0%\t2026-07-17T16:10:26Z".to_string()),
+        };
+
+        console::set_colors_enabled(true);
+        let mut writer = Vec::new();
+        let res = crate::commands::status::run_status(
+            root.to_path_buf(),
+            &mut writer,
+            &provider,
+            false,
+        );
+        assert!(res.is_ok());
+        assert_eq!(
+            provider.calls.load(std::sync::atomic::Ordering::SeqCst),
+            0,
+            "Non-interactive pipe must not spawn background tasks even when cache is stale"
+        );
+
+        let output = String::from_utf8(writer).unwrap();
+        assert!(
+            !output.contains('\x1b'),
+            "Non-interactive pipe output must not contain ANSI escape codes, got: {output:?}"
+        );
+        assert!(output.contains("40% remaining"));
+        assert!(!output.contains("Refreshing model quota telemetry in background..."));
+
+        // Verify deterministic sorted order of persona assignments: auditor -> chief -> smith
+        let auditor_pos = output.find("auditor").expect("auditor present");
+        let chief_pos = output.find("chief").expect("chief present");
+        let smith_pos = output.find("smith").expect("smith present");
+        assert!(auditor_pos < chief_pos && chief_pos < smith_pos);
+    }
+
+    #[test]
+    fn should_recover_gracefully_when_background_refresh_fails_and_preserve_existing_cache() {
+        use forge_core::pure::model_resolution::{ModelQuotaInfo, QuotaCache};
+
+        let tmp = tempdir().unwrap();
+        let root = tmp.path();
+        let registry_dir = root.join("forge/registry");
+        let runtime_dir = root.join("forge/_runtime");
+        fs::create_dir_all(&registry_dir).unwrap();
+        fs::create_dir_all(&runtime_dir).unwrap();
+
+        fs::write(
+            registry_dir.join("manifest.json"),
+            r#"{"project":"RecoveryStatus","version":"1.0.0","specifications":[]}"#,
+        )
+        .unwrap();
+
+        let stale_cache = QuotaCache::new(
+            75,
+            vec![ModelQuotaInfo {
+                category: "Claude Models".to_string(),
+                limit_type: "5-hour limit".to_string(),
+                percentage_remaining: Some(60),
+                is_exhausted: false,
+                reset_time: None,
+            }],
+        );
+        stale_cache.write_to_file(&runtime_dir).unwrap();
+
+        let provider = SlowTrackingProvider {
+            calls: std::sync::atomic::AtomicUsize::new(0),
+            delay: std::time::Duration::from_millis(5),
+            usage_response: Some("   \n  ".to_string()),
+        };
+
+        let mut writer = Vec::new();
+        let res = crate::commands::status::run_status(
+            root.to_path_buf(),
+            &mut writer,
+            &provider,
+            true,
+        );
+        assert!(res.is_ok());
+
+        let output = String::from_utf8(writer).unwrap();
+        let plain = console::strip_ansi_codes(&output);
+        assert!(plain.contains("60% remaining"));
+        assert!(plain.contains("Background quota refresh unavailable; retaining cached status."));
+
+        let preserved = QuotaCache::read_from_file(&runtime_dir).unwrap();
+        assert_eq!(preserved.last_fetched_epoch, 75);
+        assert_eq!(preserved.quotas[0].percentage_remaining, Some(60));
+    }
 }
 
 mod when_displaying_specification_details {
