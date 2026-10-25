@@ -135,6 +135,58 @@ mod when_retrieving_dashboard_data {
         assert!(data.completed.iter().any(|s| s.id == "S3"));
         assert!(data.completed.iter().any(|s| s.id == "S4"));
     }
+
+    #[test]
+    fn should_load_cached_status_from_disk_and_evaluate_staleness() {
+        use forge_core::pure::model_resolution::{
+            ModelQuotaInfo, PersonaMatrix, PersonaModelConfig, QuotaCache,
+        };
+
+        let temp = tempdir().unwrap();
+        let runtime_dir = temp.path().join("forge/_runtime");
+        fs::create_dir_all(&runtime_dir).unwrap();
+
+        // Missing cache -> stale and empty
+        let missing = load_cached_status(&runtime_dir);
+        assert!(missing.quota_cache.is_none());
+        assert!(missing.persona_matrix.assignments.is_empty());
+        assert!(is_status_cache_stale(missing.quota_cache.as_ref(), 1000));
+
+        // Write valid cache and matrix
+        let cache = QuotaCache::new(
+            1000,
+            vec![ModelQuotaInfo {
+                category: "Claude Models".to_string(),
+                limit_type: "5-hour limit".to_string(),
+                percentage_remaining: Some(75),
+                is_exhausted: false,
+                reset_time: Some("2000".to_string()),
+            }],
+        );
+        cache.write_to_file(&runtime_dir).unwrap();
+
+        let mut matrix = PersonaMatrix::default();
+        matrix.assignments.insert(
+            "smith".to_string(),
+            PersonaModelConfig {
+                model: "claude-sonnet-4-6".to_string(),
+                effort: "medium".to_string(),
+            },
+        );
+        matrix.write_to_file(&runtime_dir).unwrap();
+
+        let loaded = load_cached_status(&runtime_dir);
+        assert!(loaded.quota_cache.is_some());
+        assert_eq!(
+            loaded.persona_matrix.get("smith").unwrap().model,
+            "claude-sonnet-4-6"
+        );
+        assert!(!is_status_cache_stale(loaded.quota_cache.as_ref(), 1100));
+        assert!(is_status_cache_stale(
+            loaded.quota_cache.as_ref(),
+            1000 + DEFAULT_QUOTA_CACHE_TTL_SECS
+        ));
+    }
 }
 
 mod when_running_status_command {

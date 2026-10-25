@@ -1,7 +1,34 @@
 use anyhow::Result;
+use forge_core::pure::model_resolution::{PersonaMatrix, QuotaCache, is_quota_cache_stale};
 use forge_core::pure::task_machine::SpecificationStatus;
 use forge_core::registry;
 use std::path::Path;
+
+pub const DEFAULT_QUOTA_CACHE_TTL_SECS: u64 = 300;
+
+#[derive(Debug, Clone, Default)]
+pub struct CachedStatusState {
+    pub quota_cache: Option<QuotaCache>,
+    pub persona_matrix: PersonaMatrix,
+}
+
+#[must_use]
+pub fn load_cached_status(runtime_dir: &Path) -> CachedStatusState {
+    let quota_cache = QuotaCache::read_from_file(runtime_dir);
+    let persona_matrix = PersonaMatrix::read_from_file(runtime_dir).unwrap_or_default();
+    CachedStatusState {
+        quota_cache,
+        persona_matrix,
+    }
+}
+
+#[must_use]
+pub fn is_status_cache_stale(quota_cache: Option<&QuotaCache>, now_epoch: u64) -> bool {
+    match quota_cache {
+        Some(cache) => is_quota_cache_stale(cache, now_epoch, DEFAULT_QUOTA_CACHE_TTL_SECS),
+        None => true,
+    }
+}
 
 pub struct DashboardData {
     pub production_focus: Option<registry::SpecificationEntry>,
