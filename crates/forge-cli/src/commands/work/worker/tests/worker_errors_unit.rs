@@ -10,6 +10,304 @@ mod when_handling_task_errors_in_worker {
     use super::*;
 
     #[tokio::test]
+    async fn should_invalidate_persona_matrix_and_mark_model_exhausted_on_429_error() {
+        let tmp = tempdir().unwrap();
+        let cwd = tmp.path().to_path_buf();
+        let global_id = "S0001-B001-T01";
+
+        let task = forge_core::registry::Task {
+            id: "T01".to_string(),
+            blueprint: "B001".to_string(),
+            specification: "S0001".to_string(),
+            status: TaskStatus::InProgress,
+            ..Default::default()
+        };
+        let spec_dir = cwd.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
+        std::fs::create_dir_all(&spec_dir).unwrap();
+        let task_path = spec_dir.join("T01.md");
+        std::fs::write(&task_path, task.to_markdown()).unwrap();
+
+        let pulse = TaskPulse {
+            context: Some(PulseContext {
+                phase: forge_core::registry::PulsePhase::Implementation,
+                status: Some(TaskStatus::InProgress),
+                failure_count: 0,
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        pulse.write(&cwd, global_id).unwrap();
+
+        let runtime_dir = cwd.join("forge/_runtime");
+        std::fs::create_dir_all(&runtime_dir).unwrap();
+
+        let mut matrix = forge_core::pure::model_resolution::PersonaMatrix::default();
+        matrix.assignments.insert(
+            "smith".to_string(),
+            forge_core::pure::model_resolution::PersonaModelConfig {
+                model: "gemini-2.5-pro".to_string(),
+                effort: "medium".to_string(),
+            },
+        );
+        matrix.assignments.insert(
+            "inspector".to_string(),
+            forge_core::pure::model_resolution::PersonaModelConfig {
+                model: "claude-3-7-sonnet".to_string(),
+                effort: "high".to_string(),
+            },
+        );
+        matrix.write_to_file(&runtime_dir).unwrap();
+
+        let cache = forge_core::pure::model_resolution::quota::QuotaCache::new(
+            1787000000,
+            vec![
+                forge_core::pure::model_resolution::quota::ModelQuotaInfo {
+                    category: "gemini-2.5-pro".to_string(),
+                    limit_type: "Daily".to_string(),
+                    percentage_remaining: Some(80),
+                    is_exhausted: false,
+                    reset_time: Some("2026-10-22T00:00:00Z".to_string()),
+                },
+                forge_core::pure::model_resolution::quota::ModelQuotaInfo {
+                    category: "claude-3-7-sonnet".to_string(),
+                    limit_type: "Daily".to_string(),
+                    percentage_remaining: Some(90),
+                    is_exhausted: false,
+                    reset_time: Some("2026-10-22T00:00:00Z".to_string()),
+                },
+            ],
+        );
+        cache.write_to_file(&runtime_dir).unwrap();
+
+        let executor = MockExecutor::new(true);
+        let (tx, _rx) = mpsc::unbounded_channel();
+        let (_, shutdown_rx) = watch::channel(false);
+
+        let paths = TaskPulsePaths {
+            cwd: &cwd,
+            task_id: "T01",
+            global_id,
+            task_path: &task_path,
+            workspace_path: &cwd,
+        };
+
+        let err = anyhow::anyhow!("HTTP 429: rate limit exceeded for model gemini-2.5-pro");
+        let result = handle_task_error(
+            &executor,
+            paths,
+            err,
+            &tx,
+            "smith",
+            TaskStatus::Ready,
+            shutdown_rx,
+        )
+        .await
+        .unwrap();
+
+        assert_eq!(result, WorkerResult::SoftFailure);
+
+        assert!(
+            forge_core::pure::model_resolution::PersonaMatrix::read_from_file(&runtime_dir)
+                .is_none(),
+            "persona_matrix.json must be removed on 429"
+        );
+
+        let updated_cache =
+            forge_core::pure::model_resolution::quota::QuotaCache::read_from_file(&runtime_dir)
+                .expect("quota cache must exist");
+        let gemini_quota = updated_cache
+            .quotas
+            .iter()
+            .find(|q| q.category == "gemini-2.5-pro")
+            .expect("gemini quota must exist");
+        assert!(gemini_quota.is_exhausted);
+        assert_eq!(gemini_quota.percentage_remaining, Some(0));
+
+        let claude_quota = updated_cache
+            .quotas
+            .iter()
+            .find(|q| q.category == "claude-3-7-sonnet")
+            .expect("claude quota must exist");
+        assert!(!claude_quota.is_exhausted);
+    }
+
+    #[tokio::test]
+    async fn should_output_earliest_reset_timestamp_and_shutdown_when_all_quotas_exhausted_on_transient_error()
+     {
+        let tmp = tempdir().unwrap();
+        let cwd = tmp.path().to_path_buf();
+        let global_id = "S0001-B001-T01";
+
+        let task = forge_core::registry::Task {
+            id: "T01".to_string(),
+            blueprint: "B001".to_string(),
+            specification: "S0001".to_string(),
+            status: TaskStatus::InProgress,
+            ..Default::default()
+        };
+        let spec_dir = cwd.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
+        std::fs::create_dir_all(&spec_dir).unwrap();
+        let task_path = spec_dir.join("T01.md");
+        std::fs::write(&task_path, task.to_markdown()).unwrap();
+
+        let pulse = TaskPulse {
+            context: Some(PulseContext {
+                phase: forge_core::registry::PulsePhase::Implementation,
+                status: Some(TaskStatus::InProgress),
+                failure_count: 0,
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        pulse.write(&cwd, global_id).unwrap();
+
+        let runtime_dir = cwd.join("forge/_runtime");
+        std::fs::create_dir_all(&runtime_dir).unwrap();
+
+        let mut matrix = forge_core::pure::model_resolution::PersonaMatrix::default();
+        matrix.assignments.insert(
+            "smith".to_string(),
+            forge_core::pure::model_resolution::PersonaModelConfig {
+                model: "gemini-2.5-pro".to_string(),
+                effort: "medium".to_string(),
+            },
+        );
+        matrix.write_to_file(&runtime_dir).unwrap();
+
+        let cache = forge_core::pure::model_resolution::quota::QuotaCache::new(
+            1787000000,
+            vec![
+                forge_core::pure::model_resolution::quota::ModelQuotaInfo {
+                    category: "gemini-2.5-pro".to_string(),
+                    limit_type: "Daily".to_string(),
+                    percentage_remaining: Some(10),
+                    is_exhausted: false,
+                    reset_time: Some("2026-10-22T04:00:00Z".to_string()),
+                },
+                forge_core::pure::model_resolution::quota::ModelQuotaInfo {
+                    category: "claude-3-7-sonnet".to_string(),
+                    limit_type: "Daily".to_string(),
+                    percentage_remaining: Some(0),
+                    is_exhausted: true,
+                    reset_time: Some("2026-10-22T08:00:00Z".to_string()),
+                },
+            ],
+        );
+        cache.write_to_file(&runtime_dir).unwrap();
+
+        let executor = MockExecutor::new(true);
+        let (tx, mut rx) = mpsc::unbounded_channel();
+        let (_, shutdown_rx) = watch::channel(false);
+
+        let paths = TaskPulsePaths {
+            cwd: &cwd,
+            task_id: "T01",
+            global_id,
+            task_path: &task_path,
+            workspace_path: &cwd,
+        };
+
+        let err = anyhow::anyhow!("HTTP 429: Rate limit reached");
+        let result = handle_task_error(
+            &executor,
+            paths,
+            err,
+            &tx,
+            "smith",
+            TaskStatus::Ready,
+            shutdown_rx,
+        )
+        .await
+        .unwrap();
+
+        assert_eq!(result, WorkerResult::Shutdown);
+
+        let msg = rx.recv().await.unwrap();
+        assert!(msg.contains("All model quota categories are exhausted"));
+        assert!(msg.contains("Earliest reset timestamp:"));
+        assert!(msg.contains("1792641600") || msg.contains("2026-10-22T04:00:00Z"));
+    }
+
+    #[tokio::test]
+    async fn should_output_earliest_reset_timestamp_and_shutdown_when_all_quotas_exhausted_on_fatal_quota_error()
+     {
+        let tmp = tempdir().unwrap();
+        let cwd = tmp.path().to_path_buf();
+        let global_id = "S0001-B001-T01";
+
+        let task = forge_core::registry::Task {
+            id: "T01".to_string(),
+            blueprint: "B001".to_string(),
+            specification: "S0001".to_string(),
+            status: TaskStatus::InProgress,
+            ..Default::default()
+        };
+        let spec_dir = cwd.join("forge/registry/specifications/S0001/blueprints/B001/tasks");
+        std::fs::create_dir_all(&spec_dir).unwrap();
+        let task_path = spec_dir.join("T01.md");
+        std::fs::write(&task_path, task.to_markdown()).unwrap();
+
+        let pulse = TaskPulse {
+            context: Some(PulseContext {
+                phase: forge_core::registry::PulsePhase::Implementation,
+                status: Some(TaskStatus::InProgress),
+                failure_count: 0,
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        pulse.write(&cwd, global_id).unwrap();
+
+        let runtime_dir = cwd.join("forge/_runtime");
+        std::fs::create_dir_all(&runtime_dir).unwrap();
+
+        let cache = forge_core::pure::model_resolution::quota::QuotaCache::new(
+            1787000000,
+            vec![forge_core::pure::model_resolution::quota::ModelQuotaInfo {
+                category: "gemini-2.5-pro".to_string(),
+                limit_type: "Daily".to_string(),
+                percentage_remaining: Some(0),
+                is_exhausted: true,
+                reset_time: Some("2026-10-22T04:00:00Z".to_string()),
+            }],
+        );
+        cache.write_to_file(&runtime_dir).unwrap();
+
+        let executor = MockExecutor::new(true);
+        let (tx, mut rx) = mpsc::unbounded_channel();
+        let (_, shutdown_rx) = watch::channel(false);
+
+        let paths = TaskPulsePaths {
+            cwd: &cwd,
+            task_id: "T01",
+            global_id,
+            task_path: &task_path,
+            workspace_path: &cwd,
+        };
+
+        let err = anyhow::anyhow!("TerminalQuotaError: Resource Exhausted");
+        let result = handle_task_error(
+            &executor,
+            paths,
+            err,
+            &tx,
+            "smith",
+            TaskStatus::Ready,
+            shutdown_rx,
+        )
+        .await
+        .unwrap();
+
+        assert_eq!(result, WorkerResult::Shutdown);
+
+        let msg = rx.recv().await.unwrap();
+        assert!(
+            msg.contains("All model quota categories are exhausted")
+                || msg.contains("Earliest reset timestamp")
+        );
+    }
+
+    #[tokio::test]
     async fn should_treat_transient_connection_reset_as_soft_failure() {
         let tmp = tempdir().unwrap();
         let cwd = tmp.path().to_path_buf();

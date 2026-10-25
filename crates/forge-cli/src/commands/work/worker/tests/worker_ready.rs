@@ -916,4 +916,174 @@ mod when_handling_ready_task_errors {
             forge_core::registry::PulsePhase::Implementation
         );
     }
+
+    #[tokio::test]
+    async fn should_recalculate_matrix_and_notify_reassigned_model_when_matrix_invalidated() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        setup_git_repo(&path);
+        setup_furnace_lock(&path);
+        setup_agent_assets(&path);
+        setup_mock_cli(&path, "agy", 0);
+
+        let spec_id = "S0001";
+        let bp_id = "B001";
+        let task_id = "T01";
+        let global_id = format!("{spec_id}-{bp_id}-{task_id}");
+
+        let spec_dir = path.join(format!("forge/registry/specifications/{spec_id}"));
+        let b_dir = spec_dir.join(format!("blueprints/{bp_id}/tasks"));
+        std::fs::create_dir_all(&b_dir).unwrap();
+
+        let spec_path = spec_dir.join("specification.md");
+        std::fs::write(&spec_path, "# S1").unwrap();
+
+        let task_path = b_dir.join(format!("{task_id}.md"));
+        let task = Task {
+            id: task_id.to_string(),
+            blueprint: bp_id.to_string(),
+            specification: spec_id.to_string(),
+            status: TaskStatus::Ready,
+            ..Default::default()
+        };
+        write_task(&task_path, &task, None).unwrap();
+
+        let mut pulse = TaskPulse::default();
+        let context = forge_core::registry::pulse::PulseContext {
+            status: Some(TaskStatus::Ready),
+            ..Default::default()
+        };
+        pulse.context = Some(context);
+        pulse.write(&path, &global_id).unwrap();
+
+        let runtime_dir = path.join("forge/_runtime");
+        std::fs::create_dir_all(&runtime_dir).unwrap();
+        // Ensure persona_matrix.json does NOT exist (invalidated)
+        let matrix_path = runtime_dir.join("persona_matrix.json");
+        if matrix_path.exists() {
+            std::fs::remove_file(&matrix_path).unwrap();
+        }
+
+        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+        let reader = std::io::Cursor::new(b"n\n"); // Decline spawn after prompt
+
+        let res = process_ready_task_inner(
+            &MockExecutor::new(true),
+            path.clone(),
+            task.clone(),
+            task_path,
+            task.specification.clone(),
+            tx,
+            reader,
+            tokio::sync::watch::channel(false).1,
+            false,
+        )
+        .await
+        .unwrap();
+
+        assert_eq!(res, WorkerResult::UserDeclined);
+
+        let mut messages = Vec::new();
+        while let Ok(msg) = rx.try_recv() {
+            messages.push(msg);
+        }
+
+        let has_reassigned_notice = messages
+            .iter()
+            .any(|m| m.contains("Reassigned persona") || m.contains("reassigned"));
+        assert!(
+            has_reassigned_notice,
+            "Expected reassignment notification, got: {messages:?}"
+        );
+    }
+
+    #[tokio::test]
+    async fn should_shutdown_without_prompt_when_all_quotas_exhausted_before_ready_spawn() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+
+        setup_git_repo(&path);
+        setup_furnace_lock(&path);
+        setup_agent_assets(&path);
+
+        let spec_id = "S0001";
+        let bp_id = "B001";
+        let task_id = "T01";
+        let global_id = format!("{spec_id}-{bp_id}-{task_id}");
+
+        let spec_dir = path.join(format!("forge/registry/specifications/{spec_id}"));
+        let b_dir = spec_dir.join(format!("blueprints/{bp_id}/tasks"));
+        std::fs::create_dir_all(&b_dir).unwrap();
+
+        let spec_path = spec_dir.join("specification.md");
+        std::fs::write(&spec_path, "# S1").unwrap();
+
+        let task_path = b_dir.join(format!("{task_id}.md"));
+        let task = Task {
+            id: task_id.to_string(),
+            blueprint: bp_id.to_string(),
+            specification: spec_id.to_string(),
+            status: TaskStatus::Ready,
+            ..Default::default()
+        };
+        write_task(&task_path, &task, None).unwrap();
+
+        let mut pulse = TaskPulse::default();
+        let context = forge_core::registry::pulse::PulseContext {
+            status: Some(TaskStatus::Ready),
+            ..Default::default()
+        };
+        pulse.context = Some(context);
+        pulse.write(&path, &global_id).unwrap();
+
+        let runtime_dir = path.join("forge/_runtime");
+        std::fs::create_dir_all(&runtime_dir).unwrap();
+
+        let cache = forge_core::pure::model_resolution::quota::QuotaCache::new(
+            1787000000,
+            vec![forge_core::pure::model_resolution::quota::ModelQuotaInfo {
+                category: "all-models".to_string(),
+                limit_type: "Daily".to_string(),
+                percentage_remaining: Some(0),
+                is_exhausted: true,
+                reset_time: Some("2026-10-22T04:00:00Z".to_string()),
+            }],
+        );
+        cache.write_to_file(&runtime_dir).unwrap();
+
+        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+        // Empty reader: if it attempts to prompt, reader will return EOF and fail/decline
+        let reader = std::io::Cursor::new(b"");
+
+        let res = process_ready_task_inner(
+            &MockExecutor::new(true),
+            path.clone(),
+            task.clone(),
+            task_path,
+            task.specification.clone(),
+            tx,
+            reader,
+            tokio::sync::watch::channel(false).1,
+            false,
+        )
+        .await
+        .unwrap();
+
+        assert_eq!(res, WorkerResult::Shutdown);
+
+        let mut messages = Vec::new();
+        while let Ok(msg) = rx.try_recv() {
+            messages.push(msg);
+        }
+
+        let has_exhaustion_msg = messages.iter().any(|m| {
+            m.contains("All model quota categories are exhausted")
+                && m.contains("Earliest reset timestamp:")
+        });
+        assert!(
+            has_exhaustion_msg,
+            "Expected global quota exhaustion notice with reset timestamp, got: {messages:?}"
+        );
+    }
 }

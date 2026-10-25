@@ -41,6 +41,27 @@ pub fn resolve_or_reclassify_matrix(
     quota_provider: &dyn ModelQuotaProvider,
 ) -> PersonaMatrix {
     let usage_output = quota_provider.fetch_usage_output(provider_bin);
+    if let Some(ref usage) = usage_output {
+        let mut quotas = parse_usage_output(usage);
+        if let Some(disk_cache) = QuotaCache::read_from_file(runtime_dir) {
+            for dq in disk_cache.quotas {
+                if dq.is_exhausted {
+                    for q in &mut quotas {
+                        if q.category.eq_ignore_ascii_case(&dq.category) {
+                            q.is_exhausted = true;
+                            q.percentage_remaining = Some(0);
+                        }
+                    }
+                }
+            }
+        }
+        let now_epoch = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_secs();
+        let cache = QuotaCache::new(now_epoch, quotas);
+        let _ = cache.write_to_file(runtime_dir);
+    }
     resolve_or_reclassify_matrix_with_usage(
         runtime_dir,
         provider_bin,
@@ -57,6 +78,27 @@ pub fn resolve_or_reclassify_matrix_with_usage(
     usage_output: Option<&str>,
 ) -> PersonaMatrix {
     let cached_matrix = PersonaMatrix::read_from_file(runtime_dir);
+    let synthetic_usage = if usage_output.is_none() {
+        QuotaCache::read_from_file(runtime_dir).map(|cache| {
+            cache
+                .quotas
+                .iter()
+                .map(|q| {
+                    format!(
+                        "{}\t{}\t{}\t{}",
+                        q.category,
+                        q.limit_type,
+                        if q.is_exhausted { "0%" } else { "100%" },
+                        q.reset_time.as_deref().unwrap_or("")
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join("\n")
+        })
+    } else {
+        None
+    };
+    let effective_usage = usage_output.or(synthetic_usage.as_deref());
 
     if let Some(models_output) = quota_provider.fetch_models_output(provider_bin) {
         let available_ids = parse_available_model_ids(&models_output);
@@ -66,13 +108,13 @@ pub fn resolve_or_reclassify_matrix_with_usage(
         if let Some(m) = cached_matrix.as_ref() {
             let is_stale = !has_all_mandatory_personas(m)
                 || is_matrix_stale_against_catalog(m, &available_ids)
-                || usage_output.is_some_and(|usage| is_matrix_stale(m, usage));
+                || effective_usage.is_some_and(|usage| is_matrix_stale(m, usage));
             if !is_stale {
                 return m.clone();
             }
         }
 
-        let prompt = build_classification_prompt(&models_output, usage_output);
+        let prompt = build_classification_prompt(&models_output, effective_usage);
         let response_json = quota_provider.execute_classification_prompt(provider_bin, &prompt);
         let new_matrix = response_json.as_deref().and_then(parse_ai_matrix_json);
         if let Some(mut matrix) = new_matrix.filter(|m| !m.assignments.is_empty()) {
@@ -82,7 +124,7 @@ pub fn resolve_or_reclassify_matrix_with_usage(
         }
     } else if let Some(m) = cached_matrix.as_ref() {
         let is_stale = !has_all_mandatory_personas(m)
-            || usage_output.is_some_and(|usage| is_matrix_stale(m, usage));
+            || effective_usage.is_some_and(|usage| is_matrix_stale(m, usage));
         if !is_stale {
             return m.clone();
         }

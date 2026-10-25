@@ -3,6 +3,11 @@ use crate::commands::work::worker::{AgentExecutor, TaskPulsePaths, WorkerResult}
 use anyhow::Result;
 use forge_core::registry::{self, TaskPulse, TaskStatus};
 
+pub(crate) use super::error_helpers::{
+    handle_quota_exhaustion_invalidation, is_quota_exhaustion_or_rate_limit,
+};
+pub use super::error_helpers::{invalidate_persona_matrix, reclassify_with_notification};
+
 /// Fatal quota errors that should halt the swarm immediately (RE-45), but not penalize the task.
 fn is_fatal_quota_error(error: &anyhow::Error) -> bool {
     forge_core::pure::error_classification::is_fatal_quota_error(&error.to_string().to_lowercase())
@@ -46,15 +51,18 @@ fn handle_ghost_pass(
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn handle_fatal_quota(
     pulse: &mut TaskPulse,
     paths: &TaskPulsePaths<'_>,
     updated_task: &forge_core::registry::Task,
     fallback_status: TaskStatus,
     phase_advanced: bool,
+    agent_name: &str,
     error: &anyhow::Error,
     tx: &tokio::sync::mpsc::UnboundedSender<String>,
 ) -> Result<WorkerResult> {
+    let _ = handle_quota_exhaustion_invalidation(paths, agent_name, error, tx);
     let mut context = pulse.context.take().unwrap_or_default();
     let _ = tx.send(format!(
         "[{}] [GOVERNOR] [{}] Terminal capacity error: {} — halting cleanly to wait for quota reset.",
@@ -108,6 +116,39 @@ fn handle_transient_error(
     tx: &tokio::sync::mpsc::UnboundedSender<String>,
 ) -> Result<WorkerResult> {
     let mut context = pulse.context.take().unwrap_or_default();
+    let all_exhausted = if is_quota_exhaustion_or_rate_limit(error) {
+        handle_quota_exhaustion_invalidation(paths, agent_name, error, tx)?
+    } else {
+        false
+    };
+
+    if all_exhausted {
+        if !phase_advanced {
+            context.phase = forge_core::registry::PulsePhase::Idle;
+        }
+        pulse.context = Some(context);
+        pulse.write(paths.cwd, paths.global_id)?;
+
+        if !phase_advanced
+            && updated_task.status != fallback_status
+            && forge_core::pure::task_machine::TaskMachine::is_transition_legal(
+                updated_task.status,
+                fallback_status,
+                Some(registry::AgentRole::Governor),
+            )
+        {
+            let _ = registry::transition_task(
+                paths.task_path,
+                updated_task.status,
+                fallback_status,
+                Some(registry::AgentRole::Governor),
+                Some(paths.global_id),
+                None,
+            );
+        }
+        return Ok(WorkerResult::Shutdown);
+    }
+
     let _ = tx.send(format!(
         "[{}] [GOVERNOR] [{}] Transient error: {} — task returning to {} (Failure #{}).",
         timestamp(),
@@ -392,6 +433,7 @@ pub async fn handle_task_error(
             &updated_task,
             fallback_status,
             phase_advanced,
+            agent_name,
             &error,
             tx,
         );
