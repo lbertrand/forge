@@ -3,29 +3,45 @@ use console::style;
 use forge_core::pure::model_resolution::ModelQuotaProvider;
 use forge_core::registry;
 use forge_core::sync::SyncTool;
+use std::io::{IsTerminal, Write};
 use std::path::PathBuf;
 
 pub mod dashboard;
 pub mod detail;
 pub mod ui;
 
+pub use ui::{render_background_spinner, render_quota_table};
+
 #[cfg(test)]
 mod tests;
 
 pub fn run(cwd: PathBuf) -> Result<()> {
     let quota_provider = forge_core::pure::model_resolution::CLIModelQuotaProvider;
-    run_with_writer_and_provider(cwd, &mut std::io::stdout(), &quota_provider)
+    let is_interactive = std::io::stdout().is_terminal();
+    run_status(cwd, &mut std::io::stdout(), &quota_provider, is_interactive)
 }
 
-pub fn run_with_writer<W: std::io::Write>(cwd: PathBuf, writer: &mut W) -> Result<()> {
+pub fn run_with_writer<W: std::io::Write + 'static>(cwd: PathBuf, writer: &mut W) -> Result<()> {
     let quota_provider = forge_core::pure::model_resolution::CLIModelQuotaProvider;
     run_with_writer_and_provider(cwd, writer, &quota_provider)
 }
 
-pub fn run_with_writer_and_provider<W: std::io::Write>(
+pub fn run_with_writer_and_provider<W: std::io::Write + 'static>(
     cwd: PathBuf,
     writer: &mut W,
     quota_provider: &dyn ModelQuotaProvider,
+) -> Result<()> {
+    let is_stdout =
+        std::any::TypeId::of::<W>() == std::any::TypeId::of::<std::io::Stdout>();
+    let is_interactive = is_stdout && std::io::stdout().is_terminal();
+    run_status(cwd, writer, quota_provider, is_interactive)
+}
+
+pub fn run_status<W: std::io::Write>(
+    cwd: PathBuf,
+    writer: &mut W,
+    _quota_provider: &dyn ModelQuotaProvider,
+    is_interactive: bool,
 ) -> Result<()> {
     let root = forge_core::workspace_manager::WorkspaceManager::find_forge_root_from(&cwd)
         .unwrap_or_else(|| cwd.clone());
@@ -38,58 +54,28 @@ pub fn run_with_writer_and_provider<W: std::io::Write>(
     let manifest = registry::read_manifest(&manifest_path, None)?;
     let data = dashboard::get_dashboard_data(&root, &manifest)?;
 
+    let runtime_dir = root.join("forge/_runtime");
+    let cached = dashboard::load_cached_status(&runtime_dir);
+    let quotas = cached
+        .quota_cache
+        .as_ref()
+        .map_or(&[][..], |c| c.quotas.as_slice());
+    let matrix = &cached.persona_matrix;
+
+    let mut buf: Vec<u8> = Vec::new();
+
     writeln!(
-        writer,
+        &mut buf,
         "\n{} {} (v{})",
         style("Forge Facility Status:").bold().cyan(),
         style(&manifest.project).bold(),
         manifest.version
     )?;
 
-    let runtime_dir = root.join("forge/_runtime");
-    let provider = crate::commands::work::worker::executor::CLIProvider::discover_from_root(&root);
-    let usage_str = quota_provider.fetch_usage_output(provider.bin_path());
-    let matrix = forge_core::pure::model_resolution::resolve_or_reclassify_matrix_with_usage(
-        &runtime_dir,
-        provider.bin_path(),
-        quota_provider,
-        usage_str.as_deref(),
-    );
-
-    if let Some(ref usage) = usage_str {
-        let quota_list = forge_core::pure::model_resolution::parse_usage_output(usage);
-        if !quota_list.is_empty() {
-            writeln!(writer, "{}", style("Model Quota Usage:").bold().cyan())?;
-            for q in quota_list {
-                let status_styled = if q.is_exhausted {
-                    style("0% (EXHAUSTED)".to_string()).red().bold()
-                } else if let Some(pct) = q.percentage_remaining {
-                    style(format!("{pct}% remaining")).green()
-                } else {
-                    style("Active".to_string()).dim()
-                };
-
-                let reset_str = q
-                    .reset_time
-                    .as_ref()
-                    .map(|t| format!(" (resets: {t})"))
-                    .unwrap_or_default();
-
-                writeln!(
-                    writer,
-                    "  • {:<25} | {:<25} -> {}{}",
-                    style(&q.category).white().bold(),
-                    style(&q.limit_type).dim(),
-                    status_styled,
-                    style(reset_str).dim()
-                )?;
-            }
-            writeln!(writer)?;
-        }
-    }
+    write!(&mut buf, "{}", render_quota_table(quotas))?;
 
     if !matrix.assignments.is_empty() {
-        writeln!(writer, "{}", style("Persona Model Matrix:").bold().cyan())?;
+        writeln!(&mut buf, "{}", style("Persona Model Matrix:").bold().cyan())?;
         for (persona, cfg) in &matrix.assignments {
             let pairing_label =
                 if (persona == "inspector" || persona == "auditor" || persona == "chief")
@@ -100,7 +86,7 @@ pub fn run_with_writer_and_provider<W: std::io::Write>(
                     String::new()
                 };
             writeln!(
-                writer,
+                &mut buf,
                 "  • {:<11} -> {:<25} (effort: {:<6}){}",
                 style(persona).white().bold(),
                 style(&cfg.model).yellow(),
@@ -108,10 +94,10 @@ pub fn run_with_writer_and_provider<W: std::io::Write>(
                 pairing_label
             )?;
         }
-        writeln!(writer)?;
+        writeln!(&mut buf)?;
     } else {
         writeln!(
-            writer,
+            &mut buf,
             "{} {}\n",
             style("Persona Model Matrix:").bold().cyan(),
             style("CLI System Default (Unpinned)").dim()
@@ -122,40 +108,40 @@ pub fn run_with_writer_and_provider<W: std::io::Write>(
     let sync_tool = SyncTool::new(&root);
     if let Some(report) = sync_tool.sync().ok().filter(|r| !r.is_empty()) {
         writeln!(
-            writer,
+            &mut buf,
             "{}",
             style("Registry Consistency Warnings:").bold().yellow()
         )?;
         for inc in report.inconsistencies {
-            writeln!(writer, "  {} {}", style("⚠").yellow(), style(inc).yellow())?;
+            writeln!(&mut buf, "  {} {}", style("⚠").yellow(), style(inc).yellow())?;
         }
         for warning in report.ears_warnings {
-            writeln!(writer, "  {} {}", style("⚠").yellow(), style(warning).dim())?;
+            writeln!(&mut buf, "  {} {}", style("⚠").yellow(), style(warning).dim())?;
         }
-        writeln!(writer)?;
+        writeln!(&mut buf)?;
     }
 
     writeln!(
-        writer,
+        &mut buf,
         "Overall Phase: {}",
         ui::format_status(&manifest.compute_status().to_string())
     )?;
 
     writeln!(
-        writer,
+        &mut buf,
         "Product Vision: {}\n",
         ui::format_status(&manifest.vision.status.to_string())
     )?;
 
     if let Some(ref focus) = data.production_focus {
-        writeln!(writer, "{}", style("Production Focus:").bold().yellow())?;
-        detail::display_spec_detail_with_writer(&root, focus, writer)?;
-        writeln!(writer)?;
+        writeln!(&mut buf, "{}", style("Production Focus:").bold().yellow())?;
+        detail::display_spec_detail_with_writer(&root, focus, &mut buf)?;
+        writeln!(&mut buf)?;
     }
 
     if !data.backlog.is_empty() {
         writeln!(
-            writer,
+            &mut buf,
             "{}",
             style(format!("Facility Backlog ({}):", data.backlog.len()))
                 .bold()
@@ -185,7 +171,7 @@ pub fn run_with_writer_and_provider<W: std::io::Write>(
             };
 
             writeln!(
-                writer,
+                &mut buf,
                 "  {} [{}] {} {}",
                 style("→").yellow(),
                 ui::style_for_status(&status.to_string()).apply_to(&spec.id),
@@ -193,12 +179,12 @@ pub fn run_with_writer_and_provider<W: std::io::Write>(
                 style(progress_str).green()
             )?;
         }
-        writeln!(writer)?;
+        writeln!(&mut buf)?;
     }
 
     if !data.strategic.is_empty() {
         writeln!(
-            writer,
+            &mut buf,
             "{}",
             style(format!("Strategic Backlog ({}):", data.strategic.len()))
                 .bold()
@@ -228,7 +214,7 @@ pub fn run_with_writer_and_provider<W: std::io::Write>(
             };
 
             writeln!(
-                writer,
+                &mut buf,
                 "  {} [{}] {} {}",
                 style("→").dim(),
                 ui::style_for_status(&status.to_string()).apply_to(&spec.id),
@@ -236,19 +222,28 @@ pub fn run_with_writer_and_provider<W: std::io::Write>(
                 style(progress_str).green()
             )?;
         }
-        writeln!(writer)?;
+        writeln!(&mut buf)?;
     }
 
     if !data.completed.is_empty() {
         writeln!(
-            writer,
+            &mut buf,
             "{} Verified specifications.",
             style(format!("Facility Archive ({}):", data.completed.len()))
                 .bold()
                 .green()
         )?;
-        writeln!(writer)?;
+        writeln!(&mut buf)?;
     }
+
+    let rendered = String::from_utf8_lossy(&buf);
+    if is_interactive {
+        writer.write_all(rendered.as_bytes())?;
+    } else {
+        let stripped = console::strip_ansi_codes(&rendered);
+        writer.write_all(stripped.as_bytes())?;
+    }
+    writer.flush()?;
 
     Ok(())
 }

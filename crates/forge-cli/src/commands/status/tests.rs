@@ -622,6 +622,114 @@ mod when_running_status_command {
         );
         assert!(res.is_err());
     }
+
+    struct SlowTrackingProvider {
+        calls: std::sync::atomic::AtomicUsize,
+        delay: std::time::Duration,
+        usage_response: Option<String>,
+    }
+
+    impl forge_core::pure::model_resolution::ModelQuotaProvider for SlowTrackingProvider {
+        fn fetch_usage_output(&self, _bin_path: &str) -> Option<String> {
+            self.calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            std::thread::sleep(self.delay);
+            self.usage_response.clone()
+        }
+        fn fetch_models_output(&self, _bin_path: &str) -> Option<String> {
+            self.calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            std::thread::sleep(self.delay);
+            None
+        }
+        fn execute_classification_prompt(&self, _bin_path: &str, _prompt: &str) -> Option<String> {
+            self.calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            std::thread::sleep(self.delay);
+            None
+        }
+    }
+
+    #[test]
+    fn should_render_cached_dashboard_under_50ms_without_calling_provider_when_cache_is_valid() {
+        use forge_core::pure::model_resolution::{
+            ModelQuotaInfo, PersonaMatrix, PersonaModelConfig, QuotaCache,
+        };
+
+        let tmp = tempdir().unwrap();
+        let root = tmp.path();
+        let registry_dir = root.join("forge/registry");
+        let runtime_dir = root.join("forge/_runtime");
+        fs::create_dir_all(&registry_dir).unwrap();
+        fs::create_dir_all(&runtime_dir).unwrap();
+
+        fs::write(
+            registry_dir.join("manifest.json"),
+            r#"{"project":"InstantStatus","version":"1.0.0","specifications":[]}"#,
+        )
+        .unwrap();
+
+        let now_epoch = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs();
+        let valid_cache = QuotaCache::new(
+            now_epoch,
+            vec![ModelQuotaInfo {
+                category: "Gemini Pro Models".to_string(),
+                limit_type: "5-hour limit".to_string(),
+                percentage_remaining: Some(90),
+                is_exhausted: false,
+                reset_time: Some((now_epoch + 3600).to_string()),
+            }],
+        );
+        valid_cache.write_to_file(&runtime_dir).unwrap();
+
+        let mut matrix = PersonaMatrix {
+            adversarial_pairing_active: true,
+            ..Default::default()
+        };
+        matrix.assignments.insert(
+            "inspector".to_string(),
+            PersonaModelConfig {
+                model: "gemini-3-7-pro".to_string(),
+                effort: "high".to_string(),
+            },
+        );
+        matrix.write_to_file(&runtime_dir).unwrap();
+
+        let provider = SlowTrackingProvider {
+            calls: std::sync::atomic::AtomicUsize::new(0),
+            delay: std::time::Duration::from_millis(250),
+            usage_response: None,
+        };
+
+        let mut writer = Vec::new();
+        let start = std::time::Instant::now();
+        let res = crate::commands::status::run_status(
+            root.to_path_buf(),
+            &mut writer,
+            &provider,
+            true,
+        );
+        let elapsed = start.elapsed();
+
+        assert!(res.is_ok());
+        assert!(
+            elapsed < std::time::Duration::from_millis(50),
+            "Expected execution under 50ms, took {elapsed:?}"
+        );
+        assert_eq!(
+            provider.calls.load(std::sync::atomic::Ordering::SeqCst),
+            0,
+            "Provider must not be called when quota cache is fresh"
+        );
+
+        let output = String::from_utf8(writer).unwrap();
+        let plain = console::strip_ansi_codes(&output);
+        assert!(plain.contains("InstantStatus"));
+        assert!(plain.contains("Gemini Pro Models"));
+        assert!(plain.contains("90% remaining"));
+        assert!(plain.contains("gemini-3-7-pro"));
+        assert!(plain.contains("[Adversarial: Active]"));
+    }
 }
 
 mod when_displaying_specification_details {
