@@ -40,7 +40,7 @@ pub fn run_with_writer_and_provider<W: std::io::Write + 'static>(
 pub fn run_status<W: std::io::Write>(
     cwd: PathBuf,
     writer: &mut W,
-    _quota_provider: &dyn ModelQuotaProvider,
+    quota_provider: &dyn ModelQuotaProvider,
     is_interactive: bool,
 ) -> Result<()> {
     let root = forge_core::workspace_manager::WorkspaceManager::find_forge_root_from(&cwd)
@@ -245,5 +245,85 @@ pub fn run_status<W: std::io::Write>(
     }
     writer.flush()?;
 
+    if is_interactive {
+        let now_epoch = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_secs();
+        if dashboard::is_status_cache_stale(cached.quota_cache.as_ref(), now_epoch) {
+            let provider =
+                crate::commands::work::worker::executor::CLIProvider::discover_from_root(&root);
+            let _ = spawn_background_refresh(
+                &runtime_dir,
+                provider.bin_path(),
+                quota_provider,
+                writer,
+            )?;
+        }
+    }
+
     Ok(())
+}
+
+pub fn spawn_background_refresh<W: std::io::Write>(
+    runtime_dir: &std::path::Path,
+    bin_path: &str,
+    quota_provider: &dyn ModelQuotaProvider,
+    writer: &mut W,
+) -> Result<Option<forge_core::pure::model_resolution::QuotaCache>> {
+    std::thread::scope(|scope| {
+        let (tx, rx) = std::sync::mpsc::channel();
+        scope.spawn(move || {
+            let refreshed = quota_provider.fetch_usage_output(bin_path).and_then(|usage| {
+                let quotas = forge_core::pure::model_resolution::parse_usage_output(&usage);
+                if quotas.is_empty() {
+                    return None;
+                }
+                let now_epoch = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .unwrap_or_default()
+                    .as_secs();
+                let cache = forge_core::pure::model_resolution::QuotaCache::new(now_epoch, quotas);
+                let _ = cache.write_to_file(runtime_dir);
+                let _ = forge_core::pure::model_resolution::resolve_or_reclassify_matrix_with_usage(
+                    runtime_dir,
+                    bin_path,
+                    quota_provider,
+                    Some(&usage),
+                );
+                Some(cache)
+            });
+            let _ = tx.send(refreshed);
+        });
+
+        let mut frame = 0usize;
+        write!(writer, "\r{}", render_background_spinner(frame))?;
+        writer.flush()?;
+
+        let refreshed_cache = loop {
+            match rx.recv_timeout(std::time::Duration::from_millis(15)) {
+                Ok(result) => break result,
+                Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+                    frame = frame.wrapping_add(1);
+                    write!(writer, "\r{}", render_background_spinner(frame))?;
+                    writer.flush()?;
+                }
+                Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => break None,
+            }
+        };
+
+        write!(writer, "\r\x1b[2K")?;
+        if let Some(ref cache) = refreshed_cache {
+            write!(writer, "{}", render_quota_table(&cache.quotas))?;
+        } else {
+            writeln!(
+                writer,
+                "{}",
+                style("⚠ Background quota refresh unavailable; retaining cached status.").dim()
+            )?;
+        }
+        writer.flush()?;
+
+        Ok(refreshed_cache)
+    })
 }

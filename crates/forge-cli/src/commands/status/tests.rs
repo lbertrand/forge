@@ -730,6 +730,75 @@ mod when_running_status_command {
         assert!(plain.contains("gemini-3-7-pro"));
         assert!(plain.contains("[Adversarial: Active]"));
     }
+
+    #[test]
+    fn should_spawn_background_refresh_with_spinner_and_persist_updated_cache_when_stale_on_interactive_terminal() {
+        use forge_core::pure::model_resolution::{ModelQuotaInfo, QuotaCache};
+
+        let tmp = tempdir().unwrap();
+        let root = tmp.path();
+        let registry_dir = root.join("forge/registry");
+        let runtime_dir = root.join("forge/_runtime");
+        fs::create_dir_all(&registry_dir).unwrap();
+        fs::create_dir_all(&runtime_dir).unwrap();
+
+        fs::write(
+            registry_dir.join("manifest.json"),
+            r#"{"project":"InteractiveRefresh","version":"1.0.0","specifications":[]}"#,
+        )
+        .unwrap();
+
+        // Stale cache (epoch = 100)
+        let stale_cache = QuotaCache::new(
+            100,
+            vec![ModelQuotaInfo {
+                category: "Claude Models".to_string(),
+                limit_type: "5-hour limit".to_string(),
+                percentage_remaining: Some(80),
+                is_exhausted: false,
+                reset_time: Some("200".to_string()),
+            }],
+        );
+        stale_cache.write_to_file(&runtime_dir).unwrap();
+
+        let provider = SlowTrackingProvider {
+            calls: std::sync::atomic::AtomicUsize::new(0),
+            delay: std::time::Duration::from_millis(25),
+            usage_response: Some(
+                "Claude Models\t5-hour limit\t0%\t2026-07-17T16:10:26Z\nGemini Pro Models\t5-hour limit\t95%\t2026-07-17T18:00:00Z".to_string(),
+            ),
+        };
+
+        let mut writer = Vec::new();
+        let res = crate::commands::status::run_status(
+            root.to_path_buf(),
+            &mut writer,
+            &provider,
+            true,
+        );
+        assert!(res.is_ok());
+        assert!(
+            provider.calls.load(std::sync::atomic::Ordering::SeqCst) >= 1,
+            "Provider should be invoked in background when cache is stale on interactive terminal"
+        );
+
+        let output = String::from_utf8(writer).unwrap();
+        let plain = console::strip_ansi_codes(&output);
+        // Initial cached dashboard rendered immediately
+        assert!(plain.contains("80% remaining"));
+        // Progress indicator emitted during background refresh
+        assert!(plain.contains("Refreshing model quota telemetry in background..."));
+        // Updated quota table rendered when background task completes
+        assert!(plain.contains("0% (EXHAUSTED)"));
+        assert!(plain.contains("95% remaining"));
+
+        // Updated cache persisted to disk
+        let persisted = QuotaCache::read_from_file(&runtime_dir).expect("cache should be persisted");
+        assert!(persisted.last_fetched_epoch > 100);
+        assert_eq!(persisted.quotas.len(), 2);
+        assert!(persisted.quotas[0].is_exhausted);
+        assert_eq!(persisted.quotas[1].percentage_remaining, Some(95));
+    }
 }
 
 mod when_displaying_specification_details {
