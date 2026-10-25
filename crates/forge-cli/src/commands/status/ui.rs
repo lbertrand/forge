@@ -186,4 +186,31 @@ mod tests {
             assert_ne!(plain0, plain1);
         }
     }
+
+    mod when_formatting_statuses {
+        use super::*;
+
+        #[test]
+        fn should_format_all_known_status_variants() {
+            let variants = vec![
+                "COMPLETED",
+                "VERIFIED",
+                "IN_PROGRESS",
+                "IMPLEMENTATION",
+                "REVIEW",
+                "PROPOSED",
+                "READY",
+                "VERIFIED",
+                "DEPRECATED",
+                "STUCK",
+                "DEAD-LETTER",
+                "MISSING",
+            ];
+            for v in variants {
+                let formatted = format_status(v);
+                assert!(formatted.contains(v));
+            }
+            assert_eq!(format_status("UNKNOWN"), "UNKNOWN");
+        }
+    }
 }
