@@ -1048,8 +1048,7 @@ async fn test_e2e_model_quota_status_walkthrough_cold_rendering_and_background_r
     assert!(res.is_ok(), "forge status must succeed with fresh cache");
     assert!(
         elapsed < std::time::Duration::from_millis(50),
-        "Cold status rendering with fresh cache must complete under 50ms, took {:?}",
-        elapsed
+        "Cold status rendering with fresh cache must complete under 50ms, took {elapsed:?}"
     );
 
     let fresh_plain =
@@ -1083,7 +1082,10 @@ async fn test_e2e_model_quota_status_walkthrough_cold_rendering_and_background_r
         &CLIModelQuotaProvider,
         true,
     );
-    assert!(stale_res.is_ok(), "forge status must succeed with stale cache");
+    assert!(
+        stale_res.is_ok(),
+        "forge status must succeed with stale cache"
+    );
 
     let stale_plain =
         console::strip_ansi_codes(&String::from_utf8(stale_writer).unwrap()).to_string();
@@ -1152,7 +1154,8 @@ async fn test_e2e_model_quota_reactive_recovery_in_pulse_walkthrough() {
     let tasks_dir = bp_dir.join("tasks");
     fs::create_dir_all(&tasks_dir).unwrap();
 
-    let manifest = format!(r#"{{
+    let manifest = format!(
+        r#"{{
         "project": "Recovery E2E Project",
         "version": "1.0.0",
         "specifications": [
@@ -1171,10 +1174,15 @@ async fn test_e2e_model_quota_reactive_recovery_in_pulse_walkthrough() {
                 ]
             }}
         ]
-    }}"#);
+    }}"#
+    );
     fs::write(root.join("forge/registry/manifest.json"), manifest).unwrap();
     fs::write(root.join("forge/registry/vision.md"), "# Vision\n").unwrap();
-    fs::write(spec_dir.join("specification.md"), format!("# {spec_id}\nStatus: APPROVED\n")).unwrap();
+    fs::write(
+        spec_dir.join("specification.md"),
+        format!("# {spec_id}\nStatus: APPROVED\n"),
+    )
+    .unwrap();
     fs::write(bp_dir.join("blueprint.md"), format!("# {bp_id}\n")).unwrap();
 
     let task_path = tasks_dir.join(format!("{task_id}.md"));
@@ -1200,13 +1208,15 @@ async fn test_e2e_model_quota_reactive_recovery_in_pulse_walkthrough() {
     fs::write(assets_dir.join("auditor.md"), "# Auditor\n").unwrap();
     fs::write(assets_dir.join("chief.md"), "# Chief\n").unwrap();
 
-    let mut pulse = TaskPulse::default();
-    pulse.context = Some(PulseContext {
-        phase: PulsePhase::Implementation,
-        status: Some(TaskStatus::InProgress),
-        failure_count: 0,
+    let pulse = TaskPulse {
+        context: Some(PulseContext {
+            phase: PulsePhase::Implementation,
+            status: Some(TaskStatus::InProgress),
+            failure_count: 0,
+            ..Default::default()
+        }),
         ..Default::default()
-    });
+    };
     pulse.write(&root, &global_id).unwrap();
 
     // Initial persona matrix: smith -> gemini-2.5-pro
@@ -1320,18 +1330,20 @@ async fn test_e2e_model_quota_reactive_recovery_in_pulse_walkthrough() {
     while let Ok(msg) = rx.try_recv() {
         messages.push(msg);
     }
-    let has_reassignment_notice = messages.iter().any(|m| {
-        m.contains("Reassigned persona 'smith'") && m.contains("claude-3-7-sonnet")
-    });
+    let has_reassignment_notice = messages
+        .iter()
+        .any(|m| m.contains("Reassigned persona 'smith'") && m.contains("claude-3-7-sonnet"));
     assert!(
         has_reassignment_notice,
-        "Expected observable reassignment notification for smith to claude-3-7-sonnet, got: {:?}",
-        messages
+        "Expected observable reassignment notification for smith to claude-3-7-sonnet, got: {messages:?}"
     );
 
     // Verify the executor actually spawned the agent with the fallback model
     let spawned = executor.spawned_configs();
-    assert!(!spawned.is_empty(), "MockExecutor should have spawned agent");
+    assert!(
+        !spawned.is_empty(),
+        "MockExecutor should have spawned agent"
+    );
     let smith_spawn = spawned
         .iter()
         .find(|c| c.persona_name == "smith")
@@ -1351,6 +1363,3 @@ async fn test_e2e_model_quota_reactive_recovery_in_pulse_walkthrough() {
         "Persisted matrix must assign smith to fallback model"
     );
 }
-
-
-

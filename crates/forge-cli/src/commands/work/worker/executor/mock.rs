@@ -122,10 +122,7 @@ impl AgentExecutor for MockExecutor {
             let quota_provider = forge_core::pure::model_resolution::CLIModelQuotaProvider;
             owned.model = super::resolve_model(&config, provider.bin_path(), &quota_provider);
         }
-        self.spawned_configs
-            .lock()
-            .unwrap()
-            .push(owned);
+        self.spawned_configs.lock().unwrap().push(owned);
 
         if let Some(ref msg) = self.error_message {
             return Err(anyhow::anyhow!(msg.clone()));
