@@ -41,7 +41,7 @@ pub fn resolve_or_reclassify_matrix(
     quota_provider: &dyn ModelQuotaProvider,
 ) -> PersonaMatrix {
     let usage_output = quota_provider.fetch_usage_output(provider_bin);
-    if let Some(ref usage) = usage_output {
+    let effective_usage = if let Some(ref usage) = usage_output {
         let mut quotas = parse_usage_output(usage);
         if let Some(disk_cache) = QuotaCache::read_from_file(runtime_dir) {
             for dq in disk_cache.quotas {
@@ -59,14 +59,35 @@ pub fn resolve_or_reclassify_matrix(
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap_or_default()
             .as_secs();
-        let cache = QuotaCache::new(now_epoch, quotas);
+        let cache = QuotaCache::new(now_epoch, quotas.clone());
         let _ = cache.write_to_file(runtime_dir);
-    }
+        let formatted = quotas
+            .iter()
+            .map(|q| {
+                format!(
+                    "{}\t{}\t{}\t{}",
+                    q.category,
+                    q.limit_type,
+                    if q.is_exhausted {
+                        "0%".to_string()
+                    } else {
+                        q.percentage_remaining
+                            .map_or("100%".to_string(), |p| format!("{p}%"))
+                    },
+                    q.reset_time.as_deref().unwrap_or("")
+                )
+            })
+            .collect::<Vec<_>>()
+            .join("\n");
+        Some(formatted)
+    } else {
+        None
+    };
     resolve_or_reclassify_matrix_with_usage(
         runtime_dir,
         provider_bin,
         quota_provider,
-        usage_output.as_deref(),
+        effective_usage.as_deref().or(usage_output.as_deref()),
     )
 }
 
