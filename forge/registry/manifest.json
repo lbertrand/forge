@@ -2670,7 +2670,7 @@
             {
               "id": "T04",
               "title": "End-to-End Assembly, Lifecycle Verification & Capstone Walkthrough",
-              "status": "APPROVED",
+              "status": "COMPLETED",
               "depends_on": [
                 "T02",
                 "T03"
