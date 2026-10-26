@@ -1,5 +1,16 @@
 use forge_cli::app;
 use forge_cli::cli::{Cli, Commands};
+use forge_cli::commands::status::run_status;
+use forge_cli::commands::work::worker::errors::handle_task_error;
+use forge_cli::commands::work::worker::{
+    MockExecutor, TaskPulsePaths, WorkerResult, process_ready_task_inner,
+};
+use forge_core::pure::model_resolution::CLIModelQuotaProvider;
+use forge_core::pure::model_resolution::quota::{ModelQuotaInfo, QuotaCache};
+use forge_core::pure::model_resolution::{PersonaMatrix, PersonaModelConfig};
+use forge_core::registry::{PulseContext, PulsePhase, Task, TaskPulse, TaskStatus};
+use forge_core::sandbox::Sandbox;
+use forge_core::test_utils::SERIAL_TEST;
 use std::fs;
 use std::path::Path;
 use tempfile::tempdir;
@@ -916,3 +927,430 @@ def test_add():
     let status_str = String::from_utf8(status_output).unwrap();
     assert!(status_str.contains("Python Polyglot Proof"));
 }
+
+fn setup_capstone_mock_cli(path: &Path) {
+    let bin_dir = path.join("bin");
+    fs::create_dir_all(&bin_dir).unwrap();
+    let bin_path = bin_dir.join("agy");
+    let script = r#"#!/bin/sh
+if [ "$1" = "models" ]; then
+  echo "gemini-2.5-pro     Gemini 2.5 Pro"
+  echo "claude-3-7-sonnet  Claude 3.7 Sonnet"
+  exit 0
+fi
+if echo "$@" | grep -q -- "/usage"; then
+  printf "gemini-2.5-pro\tDaily\t80%%\t2026-10-22T00:00:00Z\n"
+  printf "claude-3-7-sonnet\tDaily\t90%%\t2026-10-22T00:00:00Z\n"
+  printf "Gemini Models\tWeekly Limit Remaining\t85%%\t2026-08-18T20:37:06Z\n"
+  exit 0
+fi
+if echo "$@" | grep -q -- "FORGE PERSONA MODEL RESOLUTION PROTOCOL"; then
+  if echo "$@" | grep -q -- "EXHAUSTED"; then
+    cat << 'EOF'
+{
+  "assignments": {
+    "smith": { "model": "claude-3-7-sonnet", "effort": "medium" },
+    "auditor": { "model": "claude-3-7-sonnet", "effort": "high" },
+    "chief": { "model": "claude-3-7-sonnet", "effort": "high" },
+    "inspector": { "model": "claude-3-7-sonnet", "effort": "high" },
+    "foreman": { "model": "claude-3-7-sonnet", "effort": "medium" },
+    "analyst": { "model": "claude-3-7-sonnet", "effort": "high" },
+    "planner": { "model": "claude-3-7-sonnet", "effort": "high" },
+    "integrator": { "model": "claude-3-7-sonnet", "effort": "medium" }
+  },
+  "adversarial_pairing_active": false
+}
+EOF
+    exit 0
+  else
+    cat << 'EOF'
+{
+  "assignments": {
+    "smith": { "model": "gemini-2.5-pro", "effort": "high" },
+    "auditor": { "model": "gemini-2.5-pro", "effort": "high" },
+    "chief": { "model": "gemini-2.5-pro", "effort": "high" },
+    "inspector": { "model": "claude-3-7-sonnet", "effort": "high" },
+    "foreman": { "model": "gemini-2.5-pro", "effort": "medium" },
+    "analyst": { "model": "gemini-2.5-pro", "effort": "high" },
+    "planner": { "model": "gemini-2.5-pro", "effort": "high" },
+    "integrator": { "model": "gemini-2.5-pro", "effort": "medium" }
+  },
+  "adversarial_pairing_active": true
+}
+EOF
+    exit 0
+  fi
+fi
+exit 0
+"#;
+    fs::write(&bin_path, script).unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mut perms = fs::metadata(&bin_path).unwrap().permissions();
+        perms.set_mode(0o755);
+        fs::set_permissions(&bin_path, perms).unwrap();
+    }
+}
+
+#[tokio::test]
+async fn test_e2e_model_quota_status_walkthrough_cold_rendering_and_background_refresh() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let sandbox = Sandbox::new();
+    let root = sandbox.path();
+    sandbox.init_git().unwrap();
+    setup_capstone_mock_cli(&root);
+
+    // Setup repository with manifest and furnace.lock
+    let reg_dir = root.join("forge/registry");
+    fs::create_dir_all(&reg_dir).unwrap();
+    let manifest = r#"{
+        "project": "Capstone Status Project",
+        "version": "1.0.0",
+        "specifications": []
+    }"#;
+    fs::write(reg_dir.join("manifest.json"), manifest).unwrap();
+    fs::write(reg_dir.join("vision.md"), "# Vision\n").unwrap();
+
+    let runtime_dir = root.join("forge/_runtime");
+    fs::create_dir_all(&runtime_dir).unwrap();
+    fs::write(runtime_dir.join("furnace.lock"), "1234").unwrap();
+
+    let now_epoch = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs();
+
+    // 1. Cold rendering verification with fresh cache:
+    // Must render immediately without blocking or spawning background workers (< 50ms)
+    let fresh_cache = QuotaCache::new(
+        now_epoch,
+        vec![ModelQuotaInfo {
+            category: "Gemini Models".to_string(),
+            limit_type: "Weekly".to_string(),
+            percentage_remaining: Some(90),
+            is_exhausted: false,
+            reset_time: Some("2029-08-18T20:37:06Z".to_string()),
+        }],
+    );
+    fresh_cache.write_to_file(&runtime_dir).unwrap();
+
+    let mut fresh_writer = Vec::new();
+    let start = std::time::Instant::now();
+    let res = run_status(
+        root.clone(),
+        &mut fresh_writer,
+        &CLIModelQuotaProvider,
+        true,
+    );
+    let elapsed = start.elapsed();
+
+    assert!(res.is_ok(), "forge status must succeed with fresh cache");
+    assert!(
+        elapsed < std::time::Duration::from_millis(50),
+        "Cold status rendering with fresh cache must complete under 50ms, took {:?}",
+        elapsed
+    );
+
+    let fresh_plain =
+        console::strip_ansi_codes(&String::from_utf8(fresh_writer).unwrap()).to_string();
+    assert!(fresh_plain.contains("Gemini Models"));
+    assert!(fresh_plain.contains("90% remaining"));
+    assert!(
+        !fresh_plain.contains("Refreshing model quota telemetry in background..."),
+        "Fresh cache must not trigger background refresh spinner"
+    );
+
+    // 2. Full walkthrough with stale cache:
+    // Displays initial cached telemetry immediately followed by asynchronous background refresh
+    // and disk cache persistence.
+    let stale_cache = QuotaCache::new(
+        100, // old epoch => stale
+        vec![ModelQuotaInfo {
+            category: "Gemini Models".to_string(),
+            limit_type: "Weekly".to_string(),
+            percentage_remaining: Some(40),
+            is_exhausted: false,
+            reset_time: Some("2026-08-18T20:37:06Z".to_string()),
+        }],
+    );
+    stale_cache.write_to_file(&runtime_dir).unwrap();
+
+    let mut stale_writer = Vec::new();
+    let stale_res = run_status(
+        root.clone(),
+        &mut stale_writer,
+        &CLIModelQuotaProvider,
+        true,
+    );
+    assert!(stale_res.is_ok(), "forge status must succeed with stale cache");
+
+    let stale_plain =
+        console::strip_ansi_codes(&String::from_utf8(stale_writer).unwrap()).to_string();
+    // Verify cached metrics were rendered
+    assert!(stale_plain.contains("40% remaining") || stale_plain.contains("85% remaining"));
+    // Verify non-blocking background progress was rendered
+    assert!(stale_plain.contains("Refreshing model quota telemetry in background..."));
+    // Verify refreshed metrics from mock CLI (85%) were rendered
+    assert!(stale_plain.contains("85% remaining"));
+
+    // Verify refreshed cache was persisted to disk
+    let persisted_cache = QuotaCache::read_from_file(&runtime_dir)
+        .expect("Refreshed quota cache must be persisted to disk");
+    assert!(
+        persisted_cache.last_fetched_epoch > 100,
+        "Persisted cache must have refreshed timestamp"
+    );
+    assert!(
+        persisted_cache
+            .quotas
+            .iter()
+            .any(|q| q.category == "Gemini Models" && q.percentage_remaining == Some(85)),
+        "Persisted cache must contain refreshed quota data (85%)"
+    );
+}
+
+#[tokio::test]
+async fn test_e2e_model_quota_reactive_recovery_in_pulse_walkthrough() {
+    let _guard = SERIAL_TEST.lock().await.unwrap();
+    let sandbox = Sandbox::new();
+    let root = sandbox.path();
+    sandbox.init_git().unwrap();
+
+    // Setup git user for clean workspace
+    std::process::Command::new("git")
+        .args(["config", "user.email", "test@example.com"])
+        .current_dir(&root)
+        .output()
+        .unwrap();
+    std::process::Command::new("git")
+        .args(["config", "user.name", "Test User"])
+        .current_dir(&root)
+        .output()
+        .unwrap();
+    std::fs::write(root.join("initial.txt"), "init").unwrap();
+    std::process::Command::new("git")
+        .args(["add", "."])
+        .current_dir(&root)
+        .output()
+        .unwrap();
+    std::process::Command::new("git")
+        .args(["commit", "-m", "initial"])
+        .current_dir(&root)
+        .output()
+        .unwrap();
+
+    setup_capstone_mock_cli(&root);
+
+    let spec_id = "S0001";
+    let bp_id = "B001";
+    let task_id = "T01";
+    let global_id = format!("{spec_id}-{bp_id}-{task_id}");
+
+    let spec_dir = root.join(format!("forge/registry/specifications/{spec_id}"));
+    let bp_dir = spec_dir.join(format!("blueprints/{bp_id}"));
+    let tasks_dir = bp_dir.join("tasks");
+    fs::create_dir_all(&tasks_dir).unwrap();
+
+    let manifest = format!(r#"{{
+        "project": "Recovery E2E Project",
+        "version": "1.0.0",
+        "specifications": [
+            {{
+                "id": "{spec_id}",
+                "title": "Recovery Spec",
+                "file": "specification.md",
+                "blueprints": [
+                    {{
+                        "id": "{bp_id}",
+                        "title": "Recovery BP",
+                        "tasks": [
+                            {{ "id": "{task_id}", "title": "Recovery Task" }}
+                        ]
+                    }}
+                ]
+            }}
+        ]
+    }}"#);
+    fs::write(root.join("forge/registry/manifest.json"), manifest).unwrap();
+    fs::write(root.join("forge/registry/vision.md"), "# Vision\n").unwrap();
+    fs::write(spec_dir.join("specification.md"), format!("# {spec_id}\nStatus: APPROVED\n")).unwrap();
+    fs::write(bp_dir.join("blueprint.md"), format!("# {bp_id}\n")).unwrap();
+
+    let task_path = tasks_dir.join(format!("{task_id}.md"));
+    let task = Task {
+        id: task_id.to_string(),
+        blueprint: bp_id.to_string(),
+        specification: spec_id.to_string(),
+        title: "Recovery Task".to_string(),
+        status: TaskStatus::Ready,
+        ..Default::default()
+    };
+    forge_core::registry::write_task(&task_path, &task, None).unwrap();
+
+    let runtime_dir = root.join("forge/_runtime");
+    fs::create_dir_all(&runtime_dir).unwrap();
+    fs::write(runtime_dir.join("furnace.lock"), "1234").unwrap();
+
+    let assets_dir = root.join("forge/assets");
+    fs::create_dir_all(&assets_dir).unwrap();
+    fs::write(assets_dir.join("smith.md"), "# Smith\n").unwrap();
+    fs::write(assets_dir.join("foreman.md"), "# Foreman\n").unwrap();
+    fs::write(assets_dir.join("inspector.md"), "# Inspector\n").unwrap();
+    fs::write(assets_dir.join("auditor.md"), "# Auditor\n").unwrap();
+    fs::write(assets_dir.join("chief.md"), "# Chief\n").unwrap();
+
+    let mut pulse = TaskPulse::default();
+    pulse.context = Some(PulseContext {
+        phase: PulsePhase::Implementation,
+        status: Some(TaskStatus::InProgress),
+        failure_count: 0,
+        ..Default::default()
+    });
+    pulse.write(&root, &global_id).unwrap();
+
+    // Initial persona matrix: smith -> gemini-2.5-pro
+    let mut matrix = PersonaMatrix {
+        adversarial_pairing_active: true,
+        ..Default::default()
+    };
+    matrix.assignments.insert(
+        "smith".to_string(),
+        PersonaModelConfig {
+            model: "gemini-2.5-pro".to_string(),
+            effort: "high".to_string(),
+        },
+    );
+    matrix.assignments.insert(
+        "auditor".to_string(),
+        PersonaModelConfig {
+            model: "claude-3-7-sonnet".to_string(),
+            effort: "high".to_string(),
+        },
+    );
+    matrix.write_to_file(&runtime_dir).unwrap();
+
+    // Initial quota cache: gemini-2.5-pro (80%) and claude-3-7-sonnet (90%)
+    let cache = QuotaCache::new(
+        1787000000,
+        vec![
+            ModelQuotaInfo {
+                category: "gemini-2.5-pro".to_string(),
+                limit_type: "Daily".to_string(),
+                percentage_remaining: Some(80),
+                is_exhausted: false,
+                reset_time: Some("2026-10-22T00:00:00Z".to_string()),
+            },
+            ModelQuotaInfo {
+                category: "claude-3-7-sonnet".to_string(),
+                limit_type: "Daily".to_string(),
+                percentage_remaining: Some(90),
+                is_exhausted: false,
+                reset_time: Some("2026-10-22T00:00:00Z".to_string()),
+            },
+        ],
+    );
+    cache.write_to_file(&runtime_dir).unwrap();
+
+    // 1. Injected 429 Error during pulse
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+    let (_, shutdown_rx) = tokio::sync::watch::channel(false);
+    let paths = TaskPulsePaths {
+        cwd: &root,
+        task_id,
+        global_id: &global_id,
+        task_path: &task_path,
+        workspace_path: &root,
+    };
+
+    let err = anyhow::anyhow!("HTTP 429: rate limit exceeded for model gemini-2.5-pro");
+    let result = handle_task_error(
+        &MockExecutor::new(true),
+        paths,
+        err,
+        &tx,
+        "smith",
+        TaskStatus::Ready,
+        shutdown_rx,
+    )
+    .await
+    .unwrap();
+
+    assert_eq!(result, WorkerResult::SoftFailure);
+
+    // Verify matrix was invalidated and quota marked exhausted
+    assert!(
+        PersonaMatrix::read_from_file(&runtime_dir).is_none(),
+        "persona_matrix.json must be removed on 429"
+    );
+    let updated_cache = QuotaCache::read_from_file(&runtime_dir)
+        .expect("Quota cache must exist after error handling");
+    let gemini_quota = updated_cache
+        .quotas
+        .iter()
+        .find(|q| q.category == "gemini-2.5-pro")
+        .expect("gemini-2.5-pro quota must exist");
+    assert!(gemini_quota.is_exhausted);
+    assert_eq!(gemini_quota.percentage_remaining, Some(0));
+
+    // 2. Governor pulse processes the ready task:
+    // It should recalculate matrix with non-exhausted models, output reassignment notice,
+    // and successfully resume execution using the fallback persona model.
+    let executor = MockExecutor::new(true).with_auto_pulse(true);
+    let reader = std::io::Cursor::new(b"\n"); // confirm prompt
+
+    let ready_res = process_ready_task_inner(
+        &executor,
+        root.clone(),
+        task.clone(),
+        task_path.clone(),
+        task.specification.clone(),
+        tx,
+        reader,
+        tokio::sync::watch::channel(false).1,
+        false,
+    )
+    .await
+    .unwrap();
+
+    assert_eq!(ready_res, WorkerResult::Success);
+
+    // Collect and verify channel messages
+    let mut messages = Vec::new();
+    while let Ok(msg) = rx.try_recv() {
+        messages.push(msg);
+    }
+    let has_reassignment_notice = messages.iter().any(|m| {
+        m.contains("Reassigned persona 'smith'") && m.contains("claude-3-7-sonnet")
+    });
+    assert!(
+        has_reassignment_notice,
+        "Expected observable reassignment notification for smith to claude-3-7-sonnet, got: {:?}",
+        messages
+    );
+
+    // Verify the executor actually spawned the agent with the fallback model
+    let spawned = executor.spawned_configs();
+    assert!(!spawned.is_empty(), "MockExecutor should have spawned agent");
+    let smith_spawn = spawned
+        .iter()
+        .find(|c| c.persona_name == "smith")
+        .expect("Smith persona must have been spawned");
+    assert_eq!(
+        smith_spawn.model.as_deref(),
+        Some("claude-3-7-sonnet"),
+        "Smith must be spawned with fallback model claude-3-7-sonnet"
+    );
+
+    // Verify recalculated matrix was persisted
+    let new_matrix = PersonaMatrix::read_from_file(&runtime_dir)
+        .expect("Reassigned persona matrix must be persisted on disk");
+    assert_eq!(
+        new_matrix.get("smith").map(|c| c.model.as_str()),
+        Some("claude-3-7-sonnet"),
+        "Persisted matrix must assign smith to fallback model"
+    );
+}
+
+
+

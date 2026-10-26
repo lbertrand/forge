@@ -116,10 +116,16 @@ impl AgentExecutor for MockExecutor {
     async fn start(&self, config: SpawnConfig<'_>) -> Result<AgentProcess> {
         self.call_count
             .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        let mut owned: OwnedSpawnConfig = config.clone().into();
+        if owned.model.is_none() {
+            let provider = super::CLIProvider::discover_from_root(config.project_root);
+            let quota_provider = forge_core::pure::model_resolution::CLIModelQuotaProvider;
+            owned.model = super::resolve_model(&config, provider.bin_path(), &quota_provider);
+        }
         self.spawned_configs
             .lock()
             .unwrap()
-            .push(config.clone().into());
+            .push(owned);
 
         if let Some(ref msg) = self.error_message {
             return Err(anyhow::anyhow!(msg.clone()));
