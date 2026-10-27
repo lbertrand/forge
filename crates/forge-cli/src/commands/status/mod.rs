@@ -76,7 +76,26 @@ pub fn run_status<W: std::io::Write>(
     let data = dashboard::get_dashboard_data(&root, &manifest)?;
 
     let runtime_dir = root.join("forge/_runtime");
-    let cached = dashboard::load_cached_status(&runtime_dir);
+    let mut cached = dashboard::load_cached_status(&runtime_dir);
+
+    if is_interactive {
+        let now_epoch = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_secs();
+        if dashboard::is_status_cache_stale(cached.quota_cache.as_ref(), now_epoch) {
+            let provider =
+                crate::commands::work::worker::executor::CLIProvider::discover_from_root(&root);
+            let _ = spawn_background_refresh(
+                &runtime_dir,
+                provider.bin_path(),
+                quota_provider,
+                writer,
+            )?;
+            cached = dashboard::load_cached_status(&runtime_dir);
+        }
+    }
+
     let quotas = cached
         .quota_cache
         .as_ref()
@@ -238,23 +257,6 @@ pub fn run_status<W: std::io::Write>(
     }
     writer.flush()?;
 
-    if is_interactive {
-        let now_epoch = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_secs();
-        if dashboard::is_status_cache_stale(cached.quota_cache.as_ref(), now_epoch) {
-            let provider =
-                crate::commands::work::worker::executor::CLIProvider::discover_from_root(&root);
-            let _ = spawn_background_refresh(
-                &runtime_dir,
-                provider.bin_path(),
-                quota_provider,
-                writer,
-            )?;
-        }
-    }
-
     Ok(())
 }
 
@@ -281,6 +283,13 @@ pub fn spawn_background_refresh<W: std::io::Write>(
                     let cache =
                         forge_core::pure::model_resolution::QuotaCache::new(now_epoch, quotas);
                     let _ = cache.write_to_file(runtime_dir);
+                    let _ =
+                        forge_core::pure::model_resolution::resolve_or_reclassify_matrix_with_usage(
+                            runtime_dir,
+                            bin_path,
+                            quota_provider,
+                            Some(&usage),
+                        );
                     Some(cache)
                 });
             let _ = tx.send(refreshed);
@@ -303,9 +312,7 @@ pub fn spawn_background_refresh<W: std::io::Write>(
         };
 
         write!(writer, "\r\x1b[2K")?;
-        if let Some(ref cache) = refreshed_cache {
-            write!(writer, "{}", render_quota_table(&cache.quotas))?;
-        } else {
+        if refreshed_cache.is_none() {
             writeln!(
                 writer,
                 "{}",

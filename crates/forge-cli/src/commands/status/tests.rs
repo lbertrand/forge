@@ -398,13 +398,13 @@ mod when_running_status_command {
 
         let plain = console::strip_ansi_codes(&String::from_utf8(writer).unwrap()).to_string();
         for expected in [
-            "80% remaining",
             "Refreshing model quota telemetry in background...",
             "0% (EXHAUSTED)",
             "95% remaining",
         ] {
             assert!(plain.contains(expected));
         }
+        assert!(!plain.contains("80% remaining"));
 
         let persisted =
             QuotaCache::read_from_file(&runtime_dir).expect("cache should be persisted");
@@ -412,6 +412,78 @@ mod when_running_status_command {
         assert_eq!(persisted.quotas.len(), 2);
         assert!(persisted.quotas[0].is_exhausted);
         assert_eq!(persisted.quotas[1].percentage_remaining, Some(95));
+    }
+
+    struct ReclassifyingTrackingProvider {
+        calls: AtomicUsize,
+        usage_response: Option<String>,
+        models_response: Option<String>,
+        ai_response: Option<String>,
+    }
+
+    impl ModelQuotaProvider for ReclassifyingTrackingProvider {
+        fn fetch_usage_output(&self, _bin_path: &str) -> Option<String> {
+            self.calls.fetch_add(1, Ordering::SeqCst);
+            self.usage_response.clone()
+        }
+
+        fn fetch_models_output(&self, _bin_path: &str) -> Option<String> {
+            self.models_response.clone()
+        }
+
+        fn execute_classification_prompt(&self, _bin_path: &str, _prompt: &str) -> Option<String> {
+            self.ai_response.clone()
+        }
+    }
+
+    #[test]
+    fn should_rework_persona_matrix_when_model_quota_refreshes_on_interactive_terminal() {
+        let (_tmp, root, _, runtime_dir) =
+            setup_workspace(r#"{"project":"MatrixRework","version":"1.0.0","specifications":[]}"#);
+        write_single_quota_cache(&runtime_dir, 100, "Claude Models", 80, Some("200".into()));
+
+        let mut matrix = PersonaMatrix {
+            adversarial_pairing_active: true,
+            ..Default::default()
+        };
+        matrix.assignments.insert(
+            "smith".to_string(),
+            PersonaModelConfig {
+                model: "claude-sonnet-4-6".to_string(),
+                effort: "medium".to_string(),
+            },
+        );
+        matrix.write_to_file(&runtime_dir).unwrap();
+
+        let provider = ReclassifyingTrackingProvider {
+            calls: AtomicUsize::new(0),
+            usage_response: Some(
+                "Claude Models\t5-hour limit\t0%\t2026-07-17T16:10:26Z\nGemini Pro Models\t5-hour limit\t95%\t2026-07-17T18:00:00Z".into(),
+            ),
+            models_response: Some("gemini-3.7-flash\nclaude-sonnet-4-6".into()),
+            ai_response: Some(
+                r#"{"assignments":{"smith":{"model":"gemini-3.7-flash","effort":"medium"}},"adversarial_pairing_active":false}"#.into(),
+            ),
+        };
+
+        let mut writer = Vec::new();
+        let res = crate::commands::status::run_status(root, &mut writer, &provider, true);
+        assert!(res.is_ok());
+        assert!(provider.calls.load(Ordering::SeqCst) >= 1);
+
+        let plain = console::strip_ansi_codes(&String::from_utf8(writer).unwrap()).to_string();
+        assert!(plain.contains("gemini-3.7-flash"));
+        assert!(!plain.contains("claude-sonnet-4-6"));
+
+        let updated_matrix =
+            PersonaMatrix::read_from_file(&runtime_dir).expect("matrix should be persisted");
+        assert_eq!(
+            updated_matrix
+                .assignments
+                .get("smith")
+                .map(|c| c.model.as_str()),
+            Some("gemini-3.7-flash")
+        );
     }
 
     #[test]
