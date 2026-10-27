@@ -925,4 +925,105 @@ mod when_testing_pure_core_edge_cases {
         assert!(model_matches_category("custom-llama-3", "custom-llama"));
         assert!(!model_matches_category("custom-llama-3", "mistral-tier"));
     }
+
+    #[test]
+    fn should_derive_deterministic_persona_matrix_with_adversarial_pairing() {
+        let available_models = vec![
+            "gemini-3.8-flash-medium".to_string(),
+            "gemini-3.8-flash-high".to_string(),
+            "claude-sonnet-5-5-high".to_string(),
+        ];
+        let quotas = vec![
+            ModelQuotaInfo {
+                category: "Gemini Models".to_string(),
+                limit_type: "Weekly".to_string(),
+                percentage_remaining: Some(80),
+                is_exhausted: false,
+                reset_time: None,
+            },
+            ModelQuotaInfo {
+                category: "Claude and GPT models".to_string(),
+                limit_type: "Weekly".to_string(),
+                percentage_remaining: Some(100),
+                is_exhausted: false,
+                reset_time: None,
+            },
+        ];
+
+        let derived = derive_persona_matrix(&available_models, &quotas).expect("matrix derived");
+        assert!(derived.adversarial_pairing_active);
+        assert_eq!(
+            derived.get("smith").unwrap().model,
+            "gemini-3.8-flash-medium"
+        );
+        assert_eq!(
+            derived.get("inspector").unwrap().model,
+            "claude-sonnet-5-5-high"
+        );
+        assert_eq!(
+            derived.get("auditor").unwrap().model,
+            "claude-sonnet-5-5-high"
+        );
+        assert_eq!(
+            derived.get("foreman").unwrap().model,
+            "gemini-3.8-flash-medium"
+        );
+        assert!(has_all_mandatory_personas(&derived));
+    }
+
+    #[test]
+    fn should_derive_single_vendor_matrix_when_claude_exhausted() {
+        let available_models = vec![
+            "gemini-3.8-flash-medium".to_string(),
+            "gemini-3.8-flash-high".to_string(),
+            "claude-sonnet-5-5-high".to_string(),
+        ];
+        let quotas = vec![
+            ModelQuotaInfo {
+                category: "Gemini Models".to_string(),
+                limit_type: "Weekly".to_string(),
+                percentage_remaining: Some(80),
+                is_exhausted: false,
+                reset_time: None,
+            },
+            ModelQuotaInfo {
+                category: "Claude and GPT models".to_string(),
+                limit_type: "Weekly".to_string(),
+                percentage_remaining: Some(0),
+                is_exhausted: true,
+                reset_time: None,
+            },
+        ];
+
+        let derived = derive_persona_matrix(&available_models, &quotas).expect("matrix derived");
+        assert!(!derived.adversarial_pairing_active);
+        assert_eq!(
+            derived.get("smith").unwrap().model,
+            "gemini-3.8-flash-medium"
+        );
+        assert_eq!(
+            derived.get("inspector").unwrap().model,
+            "gemini-3.8-flash-high"
+        );
+        assert_eq!(
+            derived.get("auditor").unwrap().model,
+            "gemini-3.8-flash-high"
+        );
+        assert!(has_all_mandatory_personas(&derived));
+    }
+
+    #[test]
+    fn should_return_none_when_all_models_are_exhausted() {
+        let available_models = vec!["gemini-3.8-flash-medium".to_string()];
+        let quotas = vec![ModelQuotaInfo {
+            category: "Gemini Models".to_string(),
+            limit_type: "Weekly".to_string(),
+            percentage_remaining: Some(0),
+            is_exhausted: true,
+            reset_time: None,
+        }];
+
+        let derived = derive_persona_matrix(&available_models, &quotas);
+        assert!(derived.is_none());
+    }
 }

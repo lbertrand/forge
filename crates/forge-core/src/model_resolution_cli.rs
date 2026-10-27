@@ -55,15 +55,9 @@ impl ModelQuotaProvider for CLIModelQuotaProvider {
         run_command_with_timeout(cmd, std::time::Duration::from_secs(15))
     }
 
-    fn execute_classification_prompt(&self, bin_path: &str, prompt: &str) -> Option<String> {
-        let mut cmd = std::process::Command::new(bin_path);
-        cmd.arg("--log-file")
-            .arg("/dev/stderr")
-            .arg("--disable-slash-commands")
-            .arg("--effort")
-            .arg("medium")
-            .arg("--print")
-            .arg(prompt);
-        run_command_with_timeout(cmd, std::time::Duration::from_secs(90))
+    fn execute_classification_prompt(&self, _bin_path: &str, _prompt: &str) -> Option<String> {
+        // Fast deterministic derivation path: CLI resolution derives persona matrices
+        // deterministically from model catalogs and quota limits without slow LLM calls.
+        None
     }
 }

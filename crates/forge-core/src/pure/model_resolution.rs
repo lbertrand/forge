@@ -143,6 +143,15 @@ pub fn resolve_or_reclassify_matrix_with_usage(
             let _ = matrix.write_to_file(runtime_dir);
             return matrix;
         }
+
+        if response_json.is_none() {
+            let parsed_quotas = effective_usage.map(parse_usage_output).unwrap_or_default();
+            if let Some(mut matrix) = derive_persona_matrix(&available_ids, &parsed_quotas) {
+                matrix.catalog_hash = Some(catalog_hash);
+                let _ = matrix.write_to_file(runtime_dir);
+                return matrix;
+            }
+        }
     } else if let Some(m) = cached_matrix.as_ref() {
         let is_stale = !has_all_mandatory_personas(m)
             || effective_usage.is_some_and(|usage| is_matrix_stale(m, usage));

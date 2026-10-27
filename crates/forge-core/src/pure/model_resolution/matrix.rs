@@ -30,6 +30,286 @@ pub const MANDATORY_PERSONAS: &[&str] = &[
 ];
 
 #[must_use]
+pub fn derive_persona_matrix(
+    available_model_ids: &[String],
+    quotas: &[super::quota::ModelQuotaInfo],
+) -> Option<PersonaMatrix> {
+    const DEFAULT_MODELS: &[&str] = &[
+        "gemini-3.8-flash-medium",
+        "gemini-3.8-flash-high",
+        "claude-sonnet-5-5-high",
+        "claude-opus-5-5-high",
+        "gpt-oss-120b-medium",
+    ];
+
+    let candidates: Vec<&str> = if available_model_ids.is_empty() {
+        DEFAULT_MODELS.to_vec()
+    } else {
+        available_model_ids.iter().map(String::as_str).collect()
+    };
+
+    let non_exhausted: Vec<&str> = candidates
+        .into_iter()
+        .filter(|&id| !is_model_exhausted(id, quotas))
+        .collect();
+
+    if non_exhausted.is_empty() {
+        return None;
+    }
+
+    let gemini_models: Vec<&str> = non_exhausted
+        .iter()
+        .copied()
+        .filter(|&id| {
+            let lower = id.to_lowercase();
+            lower.contains("gemini") && !lower.contains("argon")
+        })
+        .collect();
+
+    let gemini_fast = gemini_models
+        .iter()
+        .copied()
+        .find(|&id| {
+            let lower = id.to_lowercase();
+            lower.contains("flash") && lower.contains("medium")
+        })
+        .or_else(|| {
+            gemini_models
+                .iter()
+                .copied()
+                .find(|&id| id.to_lowercase().contains("flash"))
+        })
+        .or_else(|| gemini_models.first().copied());
+
+    let gemini_high = gemini_models
+        .iter()
+        .copied()
+        .find(|&id| {
+            let lower = id.to_lowercase();
+            lower.contains("high") || lower.contains("pro")
+        })
+        .or_else(|| gemini_models.last().copied())
+        .or(gemini_fast);
+
+    let alt_models: Vec<&str> = non_exhausted
+        .iter()
+        .copied()
+        .filter(|&id| {
+            let lower = id.to_lowercase();
+            lower.contains("claude") || lower.contains("gpt")
+        })
+        .collect();
+
+    let alt_fast = alt_models
+        .iter()
+        .copied()
+        .find(|&id| {
+            let lower = id.to_lowercase();
+            lower.contains("medium") || lower.contains("haiku")
+        })
+        .or_else(|| alt_models.first().copied());
+
+    let alt_high = alt_models
+        .iter()
+        .copied()
+        .find(|&id| {
+            let lower = id.to_lowercase();
+            lower.contains("high") || lower.contains("opus") || lower.contains("sonnet")
+        })
+        .or_else(|| alt_models.last().copied())
+        .or(alt_fast);
+
+    let mut assignments = HashMap::new();
+    let adversarial_pairing_active = gemini_fast.is_some() && alt_high.is_some();
+
+    if adversarial_pairing_active {
+        let g_fast = gemini_fast.unwrap();
+        let g_high = gemini_high.unwrap_or(g_fast);
+        let a_high = alt_high.unwrap();
+
+        assignments.insert(
+            "smith".to_string(),
+            PersonaModelConfig {
+                model: g_fast.to_string(),
+                effort: "medium".to_string(),
+            },
+        );
+        assignments.insert(
+            "inspector".to_string(),
+            PersonaModelConfig {
+                model: a_high.to_string(),
+                effort: "high".to_string(),
+            },
+        );
+        assignments.insert(
+            "auditor".to_string(),
+            PersonaModelConfig {
+                model: a_high.to_string(),
+                effort: "high".to_string(),
+            },
+        );
+        assignments.insert(
+            "chief".to_string(),
+            PersonaModelConfig {
+                model: a_high.to_string(),
+                effort: "high".to_string(),
+            },
+        );
+        assignments.insert(
+            "analyst".to_string(),
+            PersonaModelConfig {
+                model: g_high.to_string(),
+                effort: "high".to_string(),
+            },
+        );
+        assignments.insert(
+            "planner".to_string(),
+            PersonaModelConfig {
+                model: g_high.to_string(),
+                effort: "high".to_string(),
+            },
+        );
+        assignments.insert(
+            "foreman".to_string(),
+            PersonaModelConfig {
+                model: g_fast.to_string(),
+                effort: "medium".to_string(),
+            },
+        );
+        assignments.insert(
+            "integrator".to_string(),
+            PersonaModelConfig {
+                model: g_fast.to_string(),
+                effort: "medium".to_string(),
+            },
+        );
+    } else if let Some(g_fast) = gemini_fast {
+        let g_high = gemini_high.unwrap_or(g_fast);
+        assignments.insert(
+            "smith".to_string(),
+            PersonaModelConfig {
+                model: g_fast.to_string(),
+                effort: "medium".to_string(),
+            },
+        );
+        assignments.insert(
+            "inspector".to_string(),
+            PersonaModelConfig {
+                model: g_high.to_string(),
+                effort: "high".to_string(),
+            },
+        );
+        assignments.insert(
+            "auditor".to_string(),
+            PersonaModelConfig {
+                model: g_high.to_string(),
+                effort: "high".to_string(),
+            },
+        );
+        assignments.insert(
+            "chief".to_string(),
+            PersonaModelConfig {
+                model: g_high.to_string(),
+                effort: "high".to_string(),
+            },
+        );
+        assignments.insert(
+            "analyst".to_string(),
+            PersonaModelConfig {
+                model: g_high.to_string(),
+                effort: "high".to_string(),
+            },
+        );
+        assignments.insert(
+            "planner".to_string(),
+            PersonaModelConfig {
+                model: g_high.to_string(),
+                effort: "high".to_string(),
+            },
+        );
+        assignments.insert(
+            "foreman".to_string(),
+            PersonaModelConfig {
+                model: g_fast.to_string(),
+                effort: "medium".to_string(),
+            },
+        );
+        assignments.insert(
+            "integrator".to_string(),
+            PersonaModelConfig {
+                model: g_fast.to_string(),
+                effort: "medium".to_string(),
+            },
+        );
+    } else {
+        let a_high = alt_high?;
+        let a_fast = alt_fast.unwrap_or(a_high);
+        assignments.insert(
+            "smith".to_string(),
+            PersonaModelConfig {
+                model: a_fast.to_string(),
+                effort: "medium".to_string(),
+            },
+        );
+        assignments.insert(
+            "inspector".to_string(),
+            PersonaModelConfig {
+                model: a_high.to_string(),
+                effort: "high".to_string(),
+            },
+        );
+        assignments.insert(
+            "auditor".to_string(),
+            PersonaModelConfig {
+                model: a_high.to_string(),
+                effort: "high".to_string(),
+            },
+        );
+        assignments.insert(
+            "chief".to_string(),
+            PersonaModelConfig {
+                model: a_high.to_string(),
+                effort: "high".to_string(),
+            },
+        );
+        assignments.insert(
+            "analyst".to_string(),
+            PersonaModelConfig {
+                model: a_high.to_string(),
+                effort: "high".to_string(),
+            },
+        );
+        assignments.insert(
+            "planner".to_string(),
+            PersonaModelConfig {
+                model: a_high.to_string(),
+                effort: "high".to_string(),
+            },
+        );
+        assignments.insert(
+            "foreman".to_string(),
+            PersonaModelConfig {
+                model: a_fast.to_string(),
+                effort: "medium".to_string(),
+            },
+        );
+        assignments.insert(
+            "integrator".to_string(),
+            PersonaModelConfig {
+                model: a_fast.to_string(),
+                effort: "medium".to_string(),
+            },
+        );
+    }
+
+    Some(PersonaMatrix {
+        assignments,
+        adversarial_pairing_active,
+        catalog_hash: None,
+    })
+}
+
+#[must_use]
 pub fn has_all_mandatory_personas(matrix: &PersonaMatrix) -> bool {
     MANDATORY_PERSONAS
         .iter()
