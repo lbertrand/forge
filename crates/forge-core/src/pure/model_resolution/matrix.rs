@@ -41,7 +41,12 @@ fn select_high_effort_model<'a>(models: &[&'a str]) -> Option<&'a str> {
 
     if let Some(&m) = high_models
         .iter()
-        .find(|id| id.to_lowercase().contains("opus"))
+        .find(|id| id.to_lowercase().contains("argon"))
+        .or_else(|| {
+            high_models
+                .iter()
+                .find(|id| id.to_lowercase().contains("opus"))
+        })
         .or_else(|| {
             high_models
                 .iter()
@@ -59,7 +64,7 @@ fn select_high_effort_model<'a>(models: &[&'a str]) -> Option<&'a str> {
 
     if let Some(&m) = models.iter().find(|&id| {
         let lower = id.to_lowercase();
-        (lower.contains("opus") || lower.contains("pro"))
+        (lower.contains("argon") || lower.contains("opus") || lower.contains("pro"))
             && !lower.contains("-low")
             && !lower.contains("-medium")
     }) {
@@ -116,12 +121,44 @@ fn select_medium_effort_model<'a>(models: &[&'a str]) -> Option<&'a str> {
     models.first().copied()
 }
 
+fn select_low_effort_model<'a>(models: &[&'a str]) -> Option<&'a str> {
+    let low_models: Vec<&'a str> = models
+        .iter()
+        .copied()
+        .filter(|&id| {
+            let lower = id.to_lowercase();
+            lower.contains("-low") || lower.ends_with("low") || lower.contains("_low")
+        })
+        .collect();
+
+    if let Some(&m) = low_models
+        .iter()
+        .find(|id| id.to_lowercase().contains("flash"))
+        .or_else(|| {
+            low_models
+                .iter()
+                .find(|id| id.to_lowercase().contains("haiku"))
+        })
+        .or_else(|| {
+            low_models
+                .iter()
+                .find(|id| id.to_lowercase().contains("sonnet"))
+        })
+        .or_else(|| low_models.first())
+    {
+        return Some(m);
+    }
+
+    select_medium_effort_model(models)
+}
+
 #[must_use]
 pub fn derive_persona_matrix(
     available_model_ids: &[String],
     quotas: &[super::quota::ModelQuotaInfo],
 ) -> Option<PersonaMatrix> {
     const DEFAULT_MODELS: &[&str] = &[
+        "gemini-3.8-flash-low",
         "gemini-3.8-flash-medium",
         "gemini-3.8-flash-high",
         "claude-sonnet-5-5-high",
@@ -147,14 +184,12 @@ pub fn derive_persona_matrix(
     let gemini_models: Vec<&str> = non_exhausted
         .iter()
         .copied()
-        .filter(|&id| {
-            let lower = id.to_lowercase();
-            lower.contains("gemini") && !lower.contains("argon")
-        })
+        .filter(|&id| id.to_lowercase().contains("gemini"))
         .collect();
 
-    let gemini_fast = select_medium_effort_model(&gemini_models);
-    let gemini_high = select_high_effort_model(&gemini_models).or(gemini_fast);
+    let gemini_medium = select_medium_effort_model(&gemini_models);
+    let gemini_low = select_low_effort_model(&gemini_models).or(gemini_medium);
+    let gemini_high = select_high_effort_model(&gemini_models).or(gemini_medium);
 
     let alt_models: Vec<&str> = non_exhausted
         .iter()
@@ -165,21 +200,23 @@ pub fn derive_persona_matrix(
         })
         .collect();
 
-    let alt_fast = select_medium_effort_model(&alt_models);
-    let alt_high = select_high_effort_model(&alt_models).or(alt_fast);
+    let alt_medium = select_medium_effort_model(&alt_models);
+    let alt_low = select_low_effort_model(&alt_models).or(alt_medium);
+    let alt_high = select_high_effort_model(&alt_models).or(alt_medium);
 
     let mut assignments = HashMap::new();
-    let adversarial_pairing_active = gemini_fast.is_some() && alt_high.is_some();
+    let adversarial_pairing_active = gemini_medium.is_some() && alt_high.is_some();
 
     if adversarial_pairing_active {
-        let g_fast = gemini_fast.unwrap();
-        let g_high = gemini_high.unwrap_or(g_fast);
+        let g_medium = gemini_medium.unwrap();
+        let g_low = gemini_low.unwrap_or(g_medium);
+        let g_high = gemini_high.unwrap_or(g_medium);
         let a_high = alt_high.unwrap();
 
         assignments.insert(
             "smith".to_string(),
             PersonaModelConfig {
-                model: g_fast.to_string(),
+                model: g_medium.to_string(),
                 effort: "medium".to_string(),
             },
         );
@@ -221,23 +258,24 @@ pub fn derive_persona_matrix(
         assignments.insert(
             "foreman".to_string(),
             PersonaModelConfig {
-                model: g_fast.to_string(),
-                effort: "medium".to_string(),
+                model: g_low.to_string(),
+                effort: "low".to_string(),
             },
         );
         assignments.insert(
             "integrator".to_string(),
             PersonaModelConfig {
-                model: g_fast.to_string(),
-                effort: "medium".to_string(),
+                model: g_low.to_string(),
+                effort: "low".to_string(),
             },
         );
-    } else if let Some(g_fast) = gemini_fast {
-        let g_high = gemini_high.unwrap_or(g_fast);
+    } else if let Some(g_medium) = gemini_medium {
+        let g_low = gemini_low.unwrap_or(g_medium);
+        let g_high = gemini_high.unwrap_or(g_medium);
         assignments.insert(
             "smith".to_string(),
             PersonaModelConfig {
-                model: g_fast.to_string(),
+                model: g_medium.to_string(),
                 effort: "medium".to_string(),
             },
         );
@@ -279,24 +317,25 @@ pub fn derive_persona_matrix(
         assignments.insert(
             "foreman".to_string(),
             PersonaModelConfig {
-                model: g_fast.to_string(),
-                effort: "medium".to_string(),
+                model: g_low.to_string(),
+                effort: "low".to_string(),
             },
         );
         assignments.insert(
             "integrator".to_string(),
             PersonaModelConfig {
-                model: g_fast.to_string(),
-                effort: "medium".to_string(),
+                model: g_low.to_string(),
+                effort: "low".to_string(),
             },
         );
     } else {
         let a_high = alt_high?;
-        let a_fast = alt_fast.unwrap_or(a_high);
+        let a_medium = alt_medium.unwrap_or(a_high);
+        let a_low = alt_low.unwrap_or(a_medium);
         assignments.insert(
             "smith".to_string(),
             PersonaModelConfig {
-                model: a_fast.to_string(),
+                model: a_medium.to_string(),
                 effort: "medium".to_string(),
             },
         );
@@ -338,15 +377,15 @@ pub fn derive_persona_matrix(
         assignments.insert(
             "foreman".to_string(),
             PersonaModelConfig {
-                model: a_fast.to_string(),
-                effort: "medium".to_string(),
+                model: a_low.to_string(),
+                effort: "low".to_string(),
             },
         );
         assignments.insert(
             "integrator".to_string(),
             PersonaModelConfig {
-                model: a_fast.to_string(),
-                effort: "medium".to_string(),
+                model: a_low.to_string(),
+                effort: "low".to_string(),
             },
         );
     }

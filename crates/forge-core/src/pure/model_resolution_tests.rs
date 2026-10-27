@@ -956,18 +956,22 @@ mod when_testing_pure_core_edge_cases {
             derived.get("smith").unwrap().model,
             "gemini-3.8-flash-medium"
         );
+        assert_eq!(derived.get("smith").unwrap().effort, "medium");
         assert_eq!(
             derived.get("inspector").unwrap().model,
             "claude-sonnet-5-5-high"
         );
+        assert_eq!(derived.get("inspector").unwrap().effort, "high");
         assert_eq!(
             derived.get("auditor").unwrap().model,
             "claude-sonnet-5-5-high"
         );
+        assert_eq!(derived.get("auditor").unwrap().effort, "high");
         assert_eq!(
             derived.get("foreman").unwrap().model,
             "gemini-3.8-flash-medium"
         );
+        assert_eq!(derived.get("foreman").unwrap().effort, "low");
         assert!(has_all_mandatory_personas(&derived));
     }
 
@@ -1044,36 +1048,120 @@ mod when_testing_pure_core_edge_cases {
 
         let derived = derive_persona_matrix(&available_models, &quotas).expect("matrix derived");
         assert!(derived.adversarial_pairing_active);
-        // Medium effort roles should get -medium models
+        // Procedural roles get -low models and low effort
+        assert_eq!(
+            derived.get("foreman").unwrap().model,
+            "gemini-3.8-flash-low"
+        );
+        assert_eq!(derived.get("foreman").unwrap().effort, "low");
+        assert_eq!(
+            derived.get("integrator").unwrap().model,
+            "gemini-3.8-flash-low"
+        );
+        assert_eq!(derived.get("integrator").unwrap().effort, "low");
+
+        // Implementation role gets -medium model and medium effort
         assert_eq!(
             derived.get("smith").unwrap().model,
             "gemini-3.8-flash-medium"
         );
-        assert_eq!(
-            derived.get("foreman").unwrap().model,
-            "gemini-3.8-flash-medium"
-        );
-        assert_eq!(
-            derived.get("integrator").unwrap().model,
-            "gemini-3.8-flash-medium"
-        );
+        assert_eq!(derived.get("smith").unwrap().effort, "medium");
 
         // High effort roles should get -high models (and Opus over Sonnet for compliance/inspection)
         assert_eq!(
             derived.get("inspector").unwrap().model,
             "claude-opus-5-5-high"
         );
+        assert_eq!(derived.get("inspector").unwrap().effort, "high");
         assert_eq!(
             derived.get("auditor").unwrap().model,
             "claude-opus-5-5-high"
         );
+        assert_eq!(derived.get("auditor").unwrap().effort, "high");
         assert_eq!(derived.get("chief").unwrap().model, "claude-opus-5-5-high");
+        assert_eq!(derived.get("chief").unwrap().effort, "high");
         assert_eq!(
             derived.get("analyst").unwrap().model,
             "gemini-3.8-flash-high"
         );
+        assert_eq!(derived.get("analyst").unwrap().effort, "high");
         assert_eq!(
             derived.get("planner").unwrap().model,
+            "gemini-3.8-flash-high"
+        );
+        assert_eq!(derived.get("planner").unwrap().effort, "high");
+    }
+
+    #[test]
+    fn should_select_gemini_4_argon_for_high_effort_when_not_exhausted() {
+        let available_models = vec![
+            "gemini-3.8-flash-low".to_string(),
+            "gemini-3.8-flash-medium".to_string(),
+            "gemini-3.8-flash-high".to_string(),
+            "gemini-4-argon-high".to_string(),
+            "claude-opus-5-5-high".to_string(),
+        ];
+        let quotas = vec![
+            ModelQuotaInfo {
+                category: "Gemini Models".to_string(),
+                limit_type: "Weekly".to_string(),
+                percentage_remaining: Some(80),
+                is_exhausted: false,
+                reset_time: None,
+            },
+            ModelQuotaInfo {
+                category: "Gemini 4 Argon".to_string(),
+                limit_type: "Weekly".to_string(),
+                percentage_remaining: Some(50),
+                is_exhausted: false,
+                reset_time: None,
+            },
+            ModelQuotaInfo {
+                category: "Claude and GPT models".to_string(),
+                limit_type: "Weekly".to_string(),
+                percentage_remaining: Some(100),
+                is_exhausted: false,
+                reset_time: None,
+            },
+        ];
+
+        let derived = derive_persona_matrix(&available_models, &quotas).expect("matrix derived");
+        assert_eq!(derived.get("analyst").unwrap().model, "gemini-4-argon-high");
+        assert_eq!(derived.get("planner").unwrap().model, "gemini-4-argon-high");
+
+        // When Gemini 4 Argon is exhausted, it falls back to gemini-3.8-flash-high
+        let exhausted_argon_quotas = vec![
+            ModelQuotaInfo {
+                category: "Gemini Models".to_string(),
+                limit_type: "Weekly".to_string(),
+                percentage_remaining: Some(80),
+                is_exhausted: false,
+                reset_time: None,
+            },
+            ModelQuotaInfo {
+                category: "Gemini 4 Argon".to_string(),
+                limit_type: "Weekly".to_string(),
+                percentage_remaining: Some(0),
+                is_exhausted: true,
+                reset_time: None,
+            },
+            ModelQuotaInfo {
+                category: "Claude and GPT models".to_string(),
+                limit_type: "Weekly".to_string(),
+                percentage_remaining: Some(100),
+                is_exhausted: false,
+                reset_time: None,
+            },
+        ];
+
+        let derived_fallback = derive_persona_matrix(&available_models, &exhausted_argon_quotas)
+            .expect("matrix derived");
+        assert_eq!(
+            derived_fallback.get("analyst").unwrap().model,
+            "gemini-3.8-flash-high"
+        );
+        assert_eq!(
+            derived_fallback.get("planner").unwrap().model,
             "gemini-3.8-flash-high"
         );
     }
