@@ -29,6 +29,93 @@ pub const MANDATORY_PERSONAS: &[&str] = &[
     "integrator",
 ];
 
+fn select_high_effort_model<'a>(models: &[&'a str]) -> Option<&'a str> {
+    let high_models: Vec<&'a str> = models
+        .iter()
+        .copied()
+        .filter(|&id| {
+            let lower = id.to_lowercase();
+            lower.contains("-high") || lower.ends_with("high") || lower.contains("_high")
+        })
+        .collect();
+
+    if let Some(&m) = high_models
+        .iter()
+        .find(|id| id.to_lowercase().contains("opus"))
+        .or_else(|| {
+            high_models
+                .iter()
+                .find(|id| id.to_lowercase().contains("pro"))
+        })
+        .or_else(|| {
+            high_models
+                .iter()
+                .find(|id| id.to_lowercase().contains("sonnet"))
+        })
+        .or_else(|| high_models.first())
+    {
+        return Some(m);
+    }
+
+    if let Some(&m) = models.iter().find(|&id| {
+        let lower = id.to_lowercase();
+        (lower.contains("opus") || lower.contains("pro"))
+            && !lower.contains("-low")
+            && !lower.contains("-medium")
+    }) {
+        return Some(m);
+    }
+
+    if let Some(&m) = models.iter().find(|&id| {
+        let lower = id.to_lowercase();
+        !lower.contains("-low") && (lower.contains("sonnet") || lower.contains("flash"))
+    }) {
+        return Some(m);
+    }
+
+    models.first().copied()
+}
+
+fn select_medium_effort_model<'a>(models: &[&'a str]) -> Option<&'a str> {
+    let medium_models: Vec<&'a str> = models
+        .iter()
+        .copied()
+        .filter(|&id| {
+            let lower = id.to_lowercase();
+            lower.contains("-medium") || lower.ends_with("medium") || lower.contains("_medium")
+        })
+        .collect();
+
+    if let Some(&m) = medium_models
+        .iter()
+        .find(|id| id.to_lowercase().contains("flash"))
+        .or_else(|| {
+            medium_models
+                .iter()
+                .find(|id| id.to_lowercase().contains("sonnet"))
+        })
+        .or_else(|| {
+            medium_models
+                .iter()
+                .find(|id| id.to_lowercase().contains("haiku"))
+        })
+        .or_else(|| medium_models.first())
+    {
+        return Some(m);
+    }
+
+    if let Some(&m) = models.iter().find(|&id| {
+        let lower = id.to_lowercase();
+        (lower.contains("flash") || lower.contains("haiku"))
+            && !lower.contains("-high")
+            && !lower.contains("-low")
+    }) {
+        return Some(m);
+    }
+
+    models.first().copied()
+}
+
 #[must_use]
 pub fn derive_persona_matrix(
     available_model_ids: &[String],
@@ -66,30 +153,8 @@ pub fn derive_persona_matrix(
         })
         .collect();
 
-    let gemini_fast = gemini_models
-        .iter()
-        .copied()
-        .find(|&id| {
-            let lower = id.to_lowercase();
-            lower.contains("flash") && lower.contains("medium")
-        })
-        .or_else(|| {
-            gemini_models
-                .iter()
-                .copied()
-                .find(|&id| id.to_lowercase().contains("flash"))
-        })
-        .or_else(|| gemini_models.first().copied());
-
-    let gemini_high = gemini_models
-        .iter()
-        .copied()
-        .find(|&id| {
-            let lower = id.to_lowercase();
-            lower.contains("high") || lower.contains("pro")
-        })
-        .or_else(|| gemini_models.last().copied())
-        .or(gemini_fast);
+    let gemini_fast = select_medium_effort_model(&gemini_models);
+    let gemini_high = select_high_effort_model(&gemini_models).or(gemini_fast);
 
     let alt_models: Vec<&str> = non_exhausted
         .iter()
@@ -100,24 +165,8 @@ pub fn derive_persona_matrix(
         })
         .collect();
 
-    let alt_fast = alt_models
-        .iter()
-        .copied()
-        .find(|&id| {
-            let lower = id.to_lowercase();
-            lower.contains("medium") || lower.contains("haiku")
-        })
-        .or_else(|| alt_models.first().copied());
-
-    let alt_high = alt_models
-        .iter()
-        .copied()
-        .find(|&id| {
-            let lower = id.to_lowercase();
-            lower.contains("high") || lower.contains("opus") || lower.contains("sonnet")
-        })
-        .or_else(|| alt_models.last().copied())
-        .or(alt_fast);
+    let alt_fast = select_medium_effort_model(&alt_models);
+    let alt_high = select_high_effort_model(&alt_models).or(alt_fast);
 
     let mut assignments = HashMap::new();
     let adversarial_pairing_active = gemini_fast.is_some() && alt_high.is_some();

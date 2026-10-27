@@ -1013,6 +1013,72 @@ mod when_testing_pure_core_edge_cases {
     }
 
     #[test]
+    fn should_respect_effort_tiers_when_multiple_model_tiers_exist() {
+        let available_models = vec![
+            "gemini-3.8-flash-low".to_string(),
+            "gemini-3.8-flash-medium".to_string(),
+            "gemini-3.8-flash-high".to_string(),
+            "claude-opus-5-5-low".to_string(),
+            "claude-opus-5-5-medium".to_string(),
+            "claude-opus-5-5-high".to_string(),
+            "claude-sonnet-5-5-low".to_string(),
+            "claude-sonnet-5-5-medium".to_string(),
+            "claude-sonnet-5-5-high".to_string(),
+        ];
+        let quotas = vec![
+            ModelQuotaInfo {
+                category: "Gemini Models".to_string(),
+                limit_type: "Weekly".to_string(),
+                percentage_remaining: Some(80),
+                is_exhausted: false,
+                reset_time: None,
+            },
+            ModelQuotaInfo {
+                category: "Claude and GPT models".to_string(),
+                limit_type: "Weekly".to_string(),
+                percentage_remaining: Some(100),
+                is_exhausted: false,
+                reset_time: None,
+            },
+        ];
+
+        let derived = derive_persona_matrix(&available_models, &quotas).expect("matrix derived");
+        assert!(derived.adversarial_pairing_active);
+        // Medium effort roles should get -medium models
+        assert_eq!(
+            derived.get("smith").unwrap().model,
+            "gemini-3.8-flash-medium"
+        );
+        assert_eq!(
+            derived.get("foreman").unwrap().model,
+            "gemini-3.8-flash-medium"
+        );
+        assert_eq!(
+            derived.get("integrator").unwrap().model,
+            "gemini-3.8-flash-medium"
+        );
+
+        // High effort roles should get -high models (and Opus over Sonnet for compliance/inspection)
+        assert_eq!(
+            derived.get("inspector").unwrap().model,
+            "claude-opus-5-5-high"
+        );
+        assert_eq!(
+            derived.get("auditor").unwrap().model,
+            "claude-opus-5-5-high"
+        );
+        assert_eq!(derived.get("chief").unwrap().model, "claude-opus-5-5-high");
+        assert_eq!(
+            derived.get("analyst").unwrap().model,
+            "gemini-3.8-flash-high"
+        );
+        assert_eq!(
+            derived.get("planner").unwrap().model,
+            "gemini-3.8-flash-high"
+        );
+    }
+
+    #[test]
     fn should_return_none_when_all_models_are_exhausted() {
         let available_models = vec!["gemini-3.8-flash-medium".to_string()];
         let quotas = vec![ModelQuotaInfo {

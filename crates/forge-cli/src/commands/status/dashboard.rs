@@ -15,7 +15,15 @@ pub struct CachedStatusState {
 #[must_use]
 pub fn load_cached_status(runtime_dir: &Path) -> CachedStatusState {
     let quota_cache = QuotaCache::read_from_file(runtime_dir);
-    let persona_matrix = PersonaMatrix::read_from_file(runtime_dir).unwrap_or_default();
+    let mut persona_matrix = PersonaMatrix::read_from_file(runtime_dir).unwrap_or_default();
+    if persona_matrix.assignments.is_empty()
+        && let Some(ref cache) = quota_cache
+        && let Some(derived) =
+            forge_core::pure::model_resolution::derive_persona_matrix(&[], &cache.quotas)
+    {
+        let _ = derived.write_to_file(runtime_dir);
+        persona_matrix = derived;
+    }
     CachedStatusState {
         quota_cache,
         persona_matrix,
