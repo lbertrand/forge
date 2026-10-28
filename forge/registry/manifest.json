@@ -6,6 +6,7 @@
     "status": "APPROVED"
   },
   "production_schedule": [
+    "S0024",
     "S0023",
     "S0022",
     "S0004",
@@ -2674,6 +2675,37 @@
               "depends_on": [
                 "T02",
                 "T03"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S0024",
+      "title": "Furnace MCP Parameter Uniformity & Stream Logging Observability",
+      "blueprints": [
+        {
+          "id": "B001",
+          "title": "Modern Stream Processor Formatting & Furnace MCP Identity Alignment",
+          "tasks": [
+            {
+              "id": "T01",
+              "title": "Native File Tool Formatting & Option C Path Normalization",
+              "status": "READY"
+            },
+            {
+              "id": "T02",
+              "title": "Furnace MCP Parameter Hard Cut & Persona Prompt Alignment",
+              "depends_on": [
+                "T01"
+              ]
+            },
+            {
+              "id": "T03",
+              "title": "MCP Stream Telemetry, Search Tools & Closed-Loop Verification",
+              "depends_on": [
+                "T02"
               ]
             }
           ]
