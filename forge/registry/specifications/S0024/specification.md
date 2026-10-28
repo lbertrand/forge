@@ -1,10 +1,10 @@
 # S0024: Furnace MCP Parameter Uniformity & Stream Logging Observability
 
 ## 1. STATEMENT OF INTENT
-- INTENT: Standardize all Furnace MCP tool schemas and implementations on exact 1, 2, or 3 hierarchical parameters (`specification_id`, `blueprint_id`, `task_id`), completely removing `global_id` from MCP tool inputs and agent persona prompt contexts, while upgrading the CLI stream processor to format modern Antigravity native file tools (`read_file`, `write_file`, `edit_file`) with full workspace-relative paths (Option C) and enriched MCP telemetry.
-- SCOPE: Covers `crates/furnace-mcp` tool schemas and handlers (`registry.rs`, `system.rs`, `system_list.rs`, `verification.rs`), `crates/forge-cli` worker prompt construction (`types.rs`), and `crates/forge-cli` stream processor (`stream_processor.rs`).
+- INTENT: Standardize all Furnace MCP tool schemas and implementations on exact 1, 2, or 3 hierarchical parameters (`specification_id`, `blueprint_id`, `task_id`) via a pure `FacilityIdentity` domain abstraction, completely removing `global_id` from MCP tool inputs and agent persona prompt contexts, while upgrading the CLI stream processor to format modern Antigravity native file tools (`read_file`, `write_file`, `edit_file`) with full workspace-relative paths (Option C) and enriched MCP telemetry.
+- SCOPE: Covers `crates/forge-core/src/pure/identity.rs`, `crates/furnace-mcp` tool schemas and handlers (`registry.rs`, `system.rs`, `system_list.rs`, `verification.rs`), `crates/forge-cli` worker prompt construction (`types.rs`), and `crates/forge-cli` stream processor (`stream_processor.rs`).
 - GOAL: Eliminate agent schema confusion by enforcing a strict 1/2/3 parameter contract across all Furnace tools, purge `global_id` from agent operational prompts, and provide clear file-level and MCP-level visibility during agent runs.
-- CLOSED LOOP (RE-79): Agent executes native file or Furnace MCP tool -> Furnace validates 1/2/3 parameters without global_id parsing errors -> Stream processor intercepts NDJSON stream event -> Formats full workspace-relative path and canonical ID -> Developer observes real-time high-signal terminal feedback.
+- CLOSED LOOP (RE-79): Agent executes native file or Furnace MCP tool -> Furnace validates 1/2/3 parameters via `FacilityIdentity` without global_id parsing errors -> Stream processor intercepts NDJSON stream event -> Formats full workspace-relative path and canonical ID -> Developer observes real-time high-signal terminal feedback.
 
 ## 2. FUNCTIONAL REQUIREMENTS (EARS) (RE-19)
 
@@ -13,6 +13,7 @@
 - Ubiquitous: The Furnace MCP server SHALL require exactly two identifier parameters (`specification_id`, `blueprint_id`) for blueprint tools (`read_blueprint`, `write_blueprint`).
 - Ubiquitous: The Furnace MCP server SHALL require exactly three identifier parameters (`specification_id`, `blueprint_id`, `task_id`) for task tools (`read_task_definition`, `write_task_definition`, `transition_task`, `industrial_merge`, `read_pulse`, `patch_pulse`, `transition_pulse_phase`, `read_crisis`, `patch_crisis`, `read_findings`, `append_finding`, `read_audit_log`, `append_audit`), optionally defaulting to the active task pulse scope when executed within an authenticated worker session.
 - Unwanted: IF an agent passes a `global_id` parameter to any Furnace MCP tool, the system SHALL reject the invocation with an informative error stating that `global_id` has been removed in favor of `specification_id`, `blueprint_id`, and `task_id`.
+- Ubiquitous: The Pure Core in `crates/forge-core/src/pure/identity.rs` SHALL provide a side-effect-free `FacilityIdentity` struct supporting validation for 1, 2, or 3 identifiers, conversion to canonical display strings (`Sxxxx-Byyy-Tzz`, `Sxxxx-Byyy`, `Sxxxx`), and conversion to relative filesystem paths.
 - Ubiquitous: The orchestrator prompt builder in `crates/forge-cli/src/commands/work/worker/executor/types.rs` SHALL NOT include `global_id` in the persona's `# FORGE OPERATIONAL CONTEXT` or tool usage instructions.
 - Event-driven: WHEN the stream processor encounters a `read_file` or `view_file` tool event, the system SHALL format the output as `🔍 Read: <path>` (or `🔍 Read: <path> (L<start>-<end>)` when line numbers are present).
 - Event-driven: WHEN the stream processor encounters a `write_file` or `write_to_file` tool event, the system SHALL format the output as `✎ Write: <path>` (or `✎ Append: <path>` when append is true).
@@ -63,6 +64,7 @@
 - Step Output Inspection: GIVEN a tool reading `.system_generated/steps/14/output.txt` WHEN formatted THEN output displays `🔍 Read Output: step 14`.
 - Rejection of Global ID: GIVEN an agent invoking `read_task_definition` with `{"global_id": "S0001-B001-T01"}` WHEN validated by Furnace THEN the tool returns an error requiring `specification_id`, `blueprint_id`, and `task_id`.
 - Scoped Fallback in Live Pulse: GIVEN a worker executing within pulse scope `S0024-B001-T01` invoking `read_pulse` with `{}` WHEN processed THEN Furnace infers the task identity from scope.
+- FacilityIdentity Hierarchy Validation: GIVEN a `FacilityIdentity` with only `specification_id` WHEN `validate_task()` is called THEN an error is returned indicating missing `blueprint_id` and `task_id`.
 
 ### 3.2 Provable Properties (Invariants)
 - P-1 (Zero Global ID in Schemas): Zero tools in Furnace MCP declare a `global_id` property in their inputSchema.

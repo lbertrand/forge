@@ -1,34 +1,40 @@
 # B001: Modern Stream Processor Formatting & Furnace MCP Identity Alignment
 
 ## 1. OBJECTIVE
-- INTENT: Satisfies S0024 by enforcing a strict 1/2/3 parameter contract across all Furnace MCP tools, purging `global_id` from agent persona prompts, and upgrading `stream_processor.rs` with Option C workspace-relative paths, line bounds, and rich MCP telemetry.
+- INTENT: Satisfies S0024 by introducing a pure `FacilityIdentity` domain abstraction in `crates/forge-core/src/pure/identity.rs`, enforcing a strict 1/2/3 parameter contract across all Furnace MCP tools, purging `global_id` from agent persona prompts, and upgrading `stream_processor.rs` with Option C workspace-relative paths, line bounds, and rich MCP telemetry.
 - GOAL: Achieve 100% parameter predictability across Furnace tools, eliminate agent parameter confusion, and provide clear file-level and MCP-level terminal visibility during worker execution.
 
 ## 2. TECHNICAL DESIGN (RE-28, RE-29)
 
 ### 2.1 Architecture Overview
-The system refactors two architectural boundaries:
-1. **MCP Parameter Boundary (`crates/furnace-mcp`)**:
-   - `crates/furnace-mcp/src/tools/identity.rs`: Introduces `TaskIdentity` and `BlueprintIdentity` parsing utilities that strictly require explicit hierarchical components (`specification_id`, `blueprint_id`, `task_id`).
+The system refactors three architectural boundaries:
+1. **Pure Identity Core (`crates/forge-core/src/pure/identity.rs`)**:
+   - `FacilityIdentity`: Pure struct containing `specification_id: String`, `blueprint_id: Option<String>`, `task_id: Option<String>`.
+   - Parsing: `FacilityIdentity::from_json(&serde_json::Value)` extracts fields and explicitly returns `Err(IdentityError::DeprecatedGlobalId)` if `global_id` is supplied.
+   - Validation: `validate_specification()`, `validate_blueprint()`, and `validate_task()` enforce the exact 1, 2, or 3 identifier levels.
+   - String Formatting: `to_canonical_id()` / `Display` formats `Sxxxx-Byyy-Tzz`, `Sxxxx-Byyy`, or `Sxxxx` for logs and telemetry.
+   - Path Derivation: `to_registry_path()` and `to_workspace_path(project_root)` derive relative and root-scoped paths without hardcoding formatting strings across caller crates.
+2. **MCP Parameter Boundary (`crates/furnace-mcp`)**:
    - `crates/furnace-mcp/src/tools/system_list.rs` & `registry.rs`: Removes all `global_id` fields from tool schemas. Tools accept either the explicit 1, 2, or 3 parameters, or infer task identity from authenticated worker scope.
-   - Any payload containing a `global_id` key is actively rejected with an informative migration error.
-2. **Stream Telemetry Boundary (`crates/forge-cli`)**:
+   - Handlers utilize `FacilityIdentity` to validate incoming requests. Any payload containing `global_id` is rejected.
+3. **Agent Prompt Generation (`crates/forge-cli`)**:
+   - `crates/forge-cli/src/commands/work/worker/executor/types.rs`: Purges `global_id` from `# FORGE OPERATIONAL CONTEXT` and instructs agents exclusively on the 1, 2, or 3 parameter conventions.
+4. **Stream Telemetry Boundary (`crates/forge-cli`)**:
    - `crates/forge-cli/src/commands/work/worker/stream_processor.rs`: Introduces `format_workspace_path` (Option C) which detects and strips `_runtime/workspaces/<gid>/` prefixes.
    - Handles modern native tools: `read_file` (with line ranges `(L{start}-{end})` / `(L{start}+)` and step output detection `output.txt` -> `🔍 Read Output: step <N>`), `write_file` (with append support), and `edit_file`.
    - Formats Furnace MCP tools with composed canonical IDs (`Sxxxx-Byyy-Tzz`, `Sxxxx-Byyy`, `Sxxxx`).
    - Attributes failing tool names in tool failure events: `⚠ Tool Failed (<tool_name>): <err_detail>`.
    - Keeps source files under 500 lines by maintaining tests in a sibling test submodule (`crates/forge-cli/src/commands/work/worker/stream_processor/tests.rs` or `#[cfg(test)]`).
-3. **Agent Prompt Generation (`crates/forge-cli`)**:
-   - `crates/forge-cli/src/commands/work/worker/executor/types.rs`: Purges `global_id` from `# FORGE OPERATIONAL CONTEXT` and instructs agents exclusively on the 1, 2, or 3 parameter conventions.
 
 ### 2.2 Interface Contracts (RE-29)
+- **`FacilityIdentity` Pure Struct**:
+  - `pub specification_id: String`
+  - `pub blueprint_id: Option<String>`
+  - `pub task_id: Option<String>`
+  - Methods: `from_json(&Value) -> Result<Self>`, `validate_task(&self) -> Result<(&str, &str, &str)>`, `validate_blueprint(&self) -> Result<(&str, &str)>`, `validate_specification(&self) -> Result<&str>`, `to_canonical_id(&self) -> String`, `to_registry_path(&self) -> PathBuf`.
 - **Furnace Task Tool Contract**:
   - Arguments: `specification_id: String`, `blueprint_id: String`, `task_id: String` (all three required if outside worker pulse scope).
   - Rejection: Returns error if `global_id` is passed.
-- **Furnace Blueprint Tool Contract**:
-  - Arguments: `specification_id: String`, `blueprint_id: String`.
-- **Furnace Specification Tool Contract**:
-  - Arguments: `specification_id: String`.
 - **Path Normalization Contract**:
   - `format_workspace_path(path_str: &str) -> String`: If `path_str` contains `_runtime/workspaces/<gid>/`, returns the substring after that prefix. If path is `.system_generated/steps/<step>/output.txt`, returns `output.txt (step <step>)`. Otherwise, returns the relative or normalized path unchanged.
 
@@ -37,6 +43,10 @@ The system refactors two architectural boundaries:
 - Stream Output Writer: Trait: `StreamSink` / standard stdout | Real impl: `stream_processor::print_line` | Test double: `StreamContext` memory buffers
 
 ### 2.4 Integration, Mounting & Routing Architecture (RE-81, RE-82, RE-83, RE-84)
+- Pure Identity Integration:
+  - Parent Mount File: `crates/forge-core/src/pure/mod.rs`
+  - Mount Point / Shell: Pure Core module tree
+  - Call-Chain Trace: Domain Call -> `forge_core::pure::identity::FacilityIdentity`
 - Stream Processor Integration:
   - Parent Mount File: `crates/forge-cli/src/commands/work/worker/spawner.rs`
   - Mount Point / Shell: `spawn_agent` worker line-processing loop
@@ -66,7 +76,8 @@ The system refactors two architectural boundaries:
 - Line Number Combinations: GIVEN `read_file` with both `StartLine` and `EndLine` WHEN formatted THEN output includes `(L<start>-<end>)`; GIVEN only `StartLine` THEN output includes `(L<start>+)`.
 - Step Output Inspection: GIVEN a tool reading `.system_generated/steps/14/output.txt` WHEN formatted THEN output displays `🔍 Read Output: step 14`.
 - Rejection of Global ID: GIVEN an agent invoking `read_task_definition` with `{"global_id": "S0001-B001-T01"}` WHEN validated by Furnace THEN the tool returns an error requiring `specification_id`, `blueprint_id`, and `task_id`.
-- Scoped Fallback in Live Pulse: GIVEN a worker executing within pulse scope `S0024-B001-T01` invoking `read_pulse` with `{}` WHEN processed THEN Furnace infers the task identity from scope.
+- Scoped Fallback in Live Pulse: GIVEN a worker executing within pulse scope `S0024-B001-T02` invoking `read_pulse` with `{}` WHEN processed THEN Furnace infers the task identity from scope.
+- FacilityIdentity Hierarchy Validation: GIVEN a `FacilityIdentity` with only `specification_id` WHEN `validate_task()` is called THEN an error is returned indicating missing `blueprint_id` and `task_id`.
 - Tool Failure Attribution: GIVEN a failed tool call for `manage_task` with error message `task not found` WHEN processed THEN output formats as `⚠ Tool Failed (manage_task): task not found`.
 
 ### 3.2 Provable Properties (Invariants)
