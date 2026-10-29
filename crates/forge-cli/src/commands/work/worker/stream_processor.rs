@@ -869,4 +869,29 @@ mod tests {
             Some("🔍 Read: crates/forge-cli/src/lib.rs")
         );
     }
+
+    #[test]
+    fn should_format_read_file_and_view_file_step_output() {
+        let line = r#"{"event":"step_update","step_update":{"step_index":7,"state":"ACTIVE","step_type":"tool","tool_name":"read_file","tool_info":{"name":"read_file","parameters":{"Path":".system_generated/steps/14/output.txt"}}}}"#;
+        let mut critical_error = None;
+        let mut last_line = None;
+        let mut text_buffer = String::new();
+        let mut ctx = StreamContext {
+            agent_tag: "SMITH",
+            global_id: "S0024-B001-T01",
+            critical_error: &mut critical_error,
+            last_line: &mut last_line,
+            text_buffer: &mut text_buffer,
+        };
+
+        let handled = process_stream_line(line, &mut None, &mut ctx);
+        assert!(handled);
+        assert_eq!(ctx.last_line.as_deref(), Some("🔍 Read Output: step 14"));
+
+        // Absolute path with view_file
+        let line_view = r#"{"event":"step_update","step_update":{"step_index":8,"state":"ACTIVE","step_type":"tool","tool_name":"view_file","tool_info":{"name":"view_file","parameters":{"AbsolutePath":"/Users/someone/forge/_runtime/workspaces/S0024-B001-T01/.system_generated/steps/42/output.txt"}}}}"#;
+        let handled2 = process_stream_line(line_view, &mut None, &mut ctx);
+        assert!(handled2);
+        assert_eq!(ctx.last_line.as_deref(), Some("🔍 Read Output: step 42"));
+    }
 }
