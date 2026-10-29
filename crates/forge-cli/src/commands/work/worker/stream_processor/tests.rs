@@ -85,10 +85,7 @@ mod when_normalizing_paths {
             format_workspace_path(path, Some("S0024-B001-T01")),
             "crates/x.rs"
         );
-        assert_eq!(
-            format_workspace_path(path, None),
-            "crates/x.rs"
-        );
+        assert_eq!(format_workspace_path(path, None), "crates/x.rs");
     }
 
     #[test]
@@ -643,10 +640,7 @@ mod when_handling_other_stream_events {
         let line = r#"{"event":"result","result":{"status":"ERROR","error":"Quota exceeded: 429","duration_seconds":1.2}}"#;
         let handled = process_stream_line(line, &mut None, &mut ctx);
         assert!(handled);
-        assert_eq!(
-            ctx.critical_error.as_deref(),
-            Some("Quota exceeded: 429")
-        );
+        assert_eq!(ctx.critical_error.as_deref(), Some("Quota exceeded: 429"));
         assert_eq!(
             ctx.last_line.as_deref(),
             Some("❌ Engine Error: Quota exceeded: 429")

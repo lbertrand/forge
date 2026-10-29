@@ -144,8 +144,7 @@ fn handle_step_update(payload: StepUpdatePayload, context: &mut StreamContext<'_
                         .tool_info
                         .as_ref()
                         .and_then(|info| info.get("parameters"));
-                    let summary =
-                        format_tool_call(tool_name, tool_params, Some(context.global_id));
+                    let summary = format_tool_call(tool_name, tool_params, Some(context.global_id));
                     print_line(context, &summary);
                 }
             } else if state == "ERROR" {
