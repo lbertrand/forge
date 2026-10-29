@@ -238,6 +238,74 @@ pub fn format_workspace_path(path: &str) -> String {
     trimmed.strip_prefix("./").unwrap_or(trimmed).to_string()
 }
 
+fn extract_path_param<'a>(params: Option<&'a serde_json::Value>) -> &'a str {
+    params
+        .and_then(|p| {
+            p.get("Path")
+                .or_else(|| p.get("path"))
+                .or_else(|| p.get("file_path"))
+                .or_else(|| p.get("FilePath"))
+                .or_else(|| p.get("AbsolutePath"))
+                .or_else(|| p.get("TargetFile"))
+                .or_else(|| p.get("target_file"))
+                .or_else(|| p.get("Target"))
+                .or_else(|| p.get("target"))
+        })
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+}
+
+fn extract_step_output_number(raw_path: &str) -> Option<String> {
+    let p = std::path::Path::new(raw_path);
+    if p.file_name()?.to_str()? == "output.txt" {
+        let parent = p.parent()?;
+        let step_name = parent.file_name()?.to_str()?;
+        if let Some(grandparent) = parent.parent() {
+            if grandparent.file_name()?.to_str()? == "steps" {
+                return Some(step_name.to_string());
+            }
+        }
+        if raw_path.contains("steps/") {
+            return Some(step_name.to_string());
+        }
+    }
+    None
+}
+
+fn extract_line_bounds(params: Option<&serde_json::Value>) -> Option<String> {
+    let p = params?;
+    let start = p
+        .get("StartLine")
+        .or_else(|| p.get("start_line"))
+        .or_else(|| p.get("start"))
+        .and_then(|v| v.as_u64().or_else(|| v.as_str().and_then(|s| s.parse().ok())));
+    let end = p
+        .get("EndLine")
+        .or_else(|| p.get("end_line"))
+        .or_else(|| p.get("end"))
+        .and_then(|v| v.as_u64().or_else(|| v.as_str().and_then(|s| s.parse().ok())));
+
+    match (start, end) {
+        (Some(s), Some(e)) => Some(format!("(L{s}-{e})")),
+        (Some(s), None) => Some(format!("(L{s})")),
+        (None, Some(e)) => Some(format!("(L1-{e})")),
+        (None, None) => None,
+    }
+}
+
+fn format_read_file(params: Option<&serde_json::Value>) -> String {
+    let raw_path = extract_path_param(params);
+    if let Some(step_num) = extract_step_output_number(raw_path) {
+        return format!("🔍 Read Output: step {step_num}");
+    }
+    let norm = format_workspace_path(raw_path);
+    if let Some(b) = extract_line_bounds(params) {
+        format!("🔍 Read: {norm} {b}")
+    } else {
+        format!("🔍 Read: {norm}")
+    }
+}
+
 fn truncate_error_detail(err: &str) -> String {
     let first_line = err.lines().next().unwrap_or(err).trim();
     if first_line.len() > 120 {
@@ -312,7 +380,7 @@ fn format_append_finding(args: Option<&serde_json::Value>) -> String {
     }
 }
 
-fn format_tool_call(tool_name: &str, params: Option<&serde_json::Value>) -> String {
+pub fn format_tool_call(tool_name: &str, params: Option<&serde_json::Value>) -> String {
     if tool_name == "call_mcp_tool" {
         if let Some(p) = params {
             let server = p.get("ServerName").and_then(|s| s.as_str()).unwrap_or("");
@@ -347,6 +415,7 @@ fn format_tool_call(tool_name: &str, params: Option<&serde_json::Value>) -> Stri
             };
             format!("$ {preview}")
         }
+        "read_file" | "view_file" => format_read_file(params),
         "write_to_file" => {
             let target = params
                 .and_then(|p| p.get("TargetFile"))
@@ -368,27 +437,6 @@ fn format_tool_call(tool_name: &str, params: Option<&serde_json::Value>) -> Stri
                 .and_then(|n| n.to_str())
                 .unwrap_or(target);
             format!("✎ Edit: {file_name}")
-        }
-        "view_file" => {
-            let target = params
-                .and_then(|p| p.get("AbsolutePath"))
-                .and_then(|t| t.as_str())
-                .unwrap_or("");
-            let path = std::path::Path::new(target);
-            let file_name = path.file_name().and_then(|n| n.to_str()).unwrap_or(target);
-            if file_name == "output.txt" {
-                if let Some(parent) = path.parent() {
-                    if let Some(step_name) = parent.file_name().and_then(|s| s.to_str()) {
-                        format!("🔍 View Output: step {step_name}")
-                    } else {
-                        format!("🔍 View: {file_name}")
-                    }
-                } else {
-                    format!("🔍 View: {file_name}")
-                }
-            } else {
-                format!("🔍 View: {file_name}")
-            }
         }
         "list_dir" => {
             let target = params
@@ -788,6 +836,37 @@ mod tests {
         assert_eq!(
             format_workspace_path("./crates/forge-cli/src/lib.rs"),
             "crates/forge-cli/src/lib.rs"
+        );
+    }
+
+    #[test]
+    fn should_format_read_file_tool_call_with_line_bounds_and_workspace_relative_path() {
+        let line = r#"{"event":"step_update","step_update":{"step_index":5,"state":"ACTIVE","step_type":"tool","tool_name":"read_file","tool_info":{"name":"read_file","parameters":{"Path":"/Users/someone/forge/_runtime/workspaces/S0024-B001-T01/crates/forge-cli/src/lib.rs","StartLine":25,"EndLine":60}}}}"#;
+        let mut critical_error = None;
+        let mut last_line = None;
+        let mut text_buffer = String::new();
+        let mut ctx = StreamContext {
+            agent_tag: "SMITH",
+            global_id: "S0024-B001-T01",
+            critical_error: &mut critical_error,
+            last_line: &mut last_line,
+            text_buffer: &mut text_buffer,
+        };
+
+        let handled = process_stream_line(line, &mut None, &mut ctx);
+        assert!(handled);
+        assert_eq!(
+            ctx.last_line.as_deref(),
+            Some("🔍 Read: crates/forge-cli/src/lib.rs (L25-60)")
+        );
+
+        // Also test without line numbers
+        let line_no_bounds = r#"{"event":"step_update","step_update":{"step_index":6,"state":"ACTIVE","step_type":"tool","tool_name":"read_file","tool_info":{"name":"read_file","parameters":{"Path":"crates/forge-cli/src/lib.rs"}}}}"#;
+        let handled2 = process_stream_line(line_no_bounds, &mut None, &mut ctx);
+        assert!(handled2);
+        assert_eq!(
+            ctx.last_line.as_deref(),
+            Some("🔍 Read: crates/forge-cli/src/lib.rs")
         );
     }
 }
