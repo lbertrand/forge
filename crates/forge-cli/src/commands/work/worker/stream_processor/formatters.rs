@@ -9,7 +9,7 @@ pub fn format_workspace_path(path: &str) -> String {
     trimmed.strip_prefix("./").unwrap_or(trimmed).to_string()
 }
 
-fn extract_path_param<'a>(params: Option<&'a serde_json::Value>) -> &'a str {
+fn extract_path_param(params: Option<&serde_json::Value>) -> &str {
     params
         .and_then(|p| {
             p.get("Path")
@@ -31,10 +31,10 @@ fn extract_step_output_number(raw_path: &str) -> Option<String> {
     if p.file_name()?.to_str()? == "output.txt" {
         let parent = p.parent()?;
         let step_name = parent.file_name()?.to_str()?;
-        if let Some(grandparent) = parent.parent() {
-            if grandparent.file_name()?.to_str()? == "steps" {
-                return Some(step_name.to_string());
-            }
+        if let Some(grandparent) = parent.parent()
+            && grandparent.file_name()?.to_str()? == "steps"
+        {
+            return Some(step_name.to_string());
         }
         if raw_path.contains("steps/") {
             return Some(step_name.to_string());
@@ -86,13 +86,10 @@ fn format_read_file(params: Option<&serde_json::Value>) -> String {
 fn is_append_param(params: Option<&serde_json::Value>) -> bool {
     params
         .and_then(|p| p.get("Append").or_else(|| p.get("append")))
-        .map(|v| {
+        .is_some_and(|v| {
             v.as_bool().unwrap_or(false)
-                || v.as_str()
-                    .map(|s| s.eq_ignore_ascii_case("true"))
-                    .unwrap_or(false)
+                || v.as_str().is_some_and(|s| s.eq_ignore_ascii_case("true"))
         })
-        .unwrap_or(false)
 }
 
 fn format_write_file(params: Option<&serde_json::Value>) -> String {
