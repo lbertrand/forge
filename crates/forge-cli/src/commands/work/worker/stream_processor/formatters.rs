@@ -1,0 +1,371 @@
+pub fn format_workspace_path(path: &str) -> String {
+    let trimmed = path.trim();
+    if let Some(idx) = trimmed.find("workspaces/") {
+        let after = &trimmed[idx + "workspaces/".len()..];
+        if let Some((_gid, rel)) = after.split_once('/') {
+            return rel.trim_start_matches('/').to_string();
+        }
+    }
+    trimmed.strip_prefix("./").unwrap_or(trimmed).to_string()
+}
+
+fn extract_path_param<'a>(params: Option<&'a serde_json::Value>) -> &'a str {
+    params
+        .and_then(|p| {
+            p.get("Path")
+                .or_else(|| p.get("path"))
+                .or_else(|| p.get("file_path"))
+                .or_else(|| p.get("FilePath"))
+                .or_else(|| p.get("AbsolutePath"))
+                .or_else(|| p.get("TargetFile"))
+                .or_else(|| p.get("target_file"))
+                .or_else(|| p.get("Target"))
+                .or_else(|| p.get("target"))
+        })
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+}
+
+fn extract_step_output_number(raw_path: &str) -> Option<String> {
+    let p = std::path::Path::new(raw_path);
+    if p.file_name()?.to_str()? == "output.txt" {
+        let parent = p.parent()?;
+        let step_name = parent.file_name()?.to_str()?;
+        if let Some(grandparent) = parent.parent() {
+            if grandparent.file_name()?.to_str()? == "steps" {
+                return Some(step_name.to_string());
+            }
+        }
+        if raw_path.contains("steps/") {
+            return Some(step_name.to_string());
+        }
+    }
+    None
+}
+
+fn extract_line_bounds(params: Option<&serde_json::Value>) -> Option<String> {
+    let p = params?;
+    let start = p
+        .get("StartLine")
+        .or_else(|| p.get("start_line"))
+        .or_else(|| p.get("start"))
+        .and_then(|v| v.as_u64().or_else(|| v.as_str().and_then(|s| s.parse().ok())));
+    let end = p
+        .get("EndLine")
+        .or_else(|| p.get("end_line"))
+        .or_else(|| p.get("end"))
+        .and_then(|v| v.as_u64().or_else(|| v.as_str().and_then(|s| s.parse().ok())));
+
+    match (start, end) {
+        (Some(s), Some(e)) => Some(format!("(L{s}-{e})")),
+        (Some(s), None) => Some(format!("(L{s})")),
+        (None, Some(e)) => Some(format!("(L1-{e})")),
+        (None, None) => None,
+    }
+}
+
+fn format_read_file(params: Option<&serde_json::Value>) -> String {
+    let raw_path = extract_path_param(params);
+    if let Some(step_num) = extract_step_output_number(raw_path) {
+        return format!("🔍 Read Output: step {step_num}");
+    }
+    let norm = format_workspace_path(raw_path);
+    if let Some(b) = extract_line_bounds(params) {
+        format!("🔍 Read: {norm} {b}")
+    } else {
+        format!("🔍 Read: {norm}")
+    }
+}
+
+fn is_append_param(params: Option<&serde_json::Value>) -> bool {
+    params
+        .and_then(|p| p.get("Append").or_else(|| p.get("append")))
+        .map(|v| {
+            v.as_bool().unwrap_or(false)
+                || v.as_str().map(|s| s.eq_ignore_ascii_case("true")).unwrap_or(false)
+        })
+        .unwrap_or(false)
+}
+
+fn format_write_file(params: Option<&serde_json::Value>) -> String {
+    let raw_path = extract_path_param(params);
+    let norm = format_workspace_path(raw_path);
+    if is_append_param(params) {
+        format!("✎ Append: {norm}")
+    } else {
+        format!("✎ Write: {norm}")
+    }
+}
+
+fn format_edit_file(params: Option<&serde_json::Value>) -> String {
+    let raw_path = extract_path_param(params);
+    let norm = format_workspace_path(raw_path);
+    format!("✎ Edit: {norm}")
+}
+
+fn format_transition_task(args: Option<&serde_json::Value>) -> String {
+    let from = args
+        .and_then(|p| {
+            p.get("from_status")
+                .or_else(|| p.get("from"))
+                .or_else(|| p.get("current_status"))
+        })
+        .and_then(|s| s.as_str())
+        .unwrap_or("?");
+    let to = args
+        .and_then(|p| {
+            p.get("to_status")
+                .or_else(|| p.get("to"))
+                .or_else(|| p.get("status"))
+        })
+        .and_then(|s| s.as_str())
+        .unwrap_or("?");
+    let to_phase = args
+        .and_then(|p| p.get("to_phase").or_else(|| p.get("phase")))
+        .and_then(|s| s.as_str());
+
+    if let Some(phase) = to_phase {
+        format!("⚡ State Transition: {from} -> {to} (Phase: {phase})")
+    } else {
+        format!("⚡ State Transition: {from} -> {to}")
+    }
+}
+
+fn format_transition_pulse_phase(args: Option<&serde_json::Value>) -> String {
+    let from = args
+        .and_then(|p| p.get("from_phase").or_else(|| p.get("from")))
+        .and_then(|s| s.as_str());
+    let to = args
+        .and_then(|p| {
+            p.get("to_phase")
+                .or_else(|| p.get("phase"))
+                .or_else(|| p.get("target_phase"))
+        })
+        .and_then(|s| s.as_str())
+        .unwrap_or("?");
+
+    if let Some(from_p) = from {
+        format!("⚡ Phase Transition: {from_p} -> {to}")
+    } else {
+        format!("⚡ Phase Transition: -> {to}")
+    }
+}
+
+fn format_append_finding(args: Option<&serde_json::Value>) -> String {
+    let verdict = args
+        .and_then(|p| p.get("verdict"))
+        .and_then(|v| v.as_str())
+        .unwrap_or("");
+    let finding_type = args
+        .and_then(|p| p.get("type").or_else(|| p.get("entry_type")))
+        .and_then(|t| t.as_str())
+        .unwrap_or("FINDING");
+    if !verdict.is_empty() {
+        format!("📋 Verdict Recorded: {verdict}")
+    } else {
+        format!("📋 {finding_type} Recorded")
+    }
+}
+
+pub fn format_tool_call(tool_name: &str, params: Option<&serde_json::Value>) -> String {
+    if tool_name == "call_mcp_tool" {
+        if let Some(p) = params {
+            let server = p.get("ServerName").and_then(|s| s.as_str()).unwrap_or("");
+            let mcp_tool = p.get("ToolName").and_then(|t| t.as_str()).unwrap_or("");
+            let args = p.get("Arguments");
+
+            return format_mcp_tool_call(server, mcp_tool, args);
+        }
+        return "⚡ Tool: call_mcp_tool".to_string();
+    }
+
+    if let Some(stripped) = tool_name.strip_prefix("mcp_")
+        && let Some((server, mcp_tool)) = stripped.split_once('_')
+    {
+        return format_mcp_tool_call(server, mcp_tool, params);
+    }
+
+    match tool_name {
+        "transition_task" => format_transition_task(params),
+        "transition_pulse_phase" => format_transition_pulse_phase(params),
+        "append_finding" => format_append_finding(params),
+        "run_command" => {
+            let cmd = params
+                .and_then(|p| p.get("CommandLine"))
+                .and_then(|c| c.as_str())
+                .unwrap_or("");
+            let preview = if cmd.len() > 80 {
+                let prefix: String = cmd.chars().take(80).collect();
+                format!("{prefix}...")
+            } else {
+                cmd.to_string()
+            };
+            format!("$ {preview}")
+        }
+        "read_file" | "view_file" => format_read_file(params),
+        "write_file" | "write_to_file" => format_write_file(params),
+        "edit_file" | "replace_file_content" => format_edit_file(params),
+        "list_dir" => {
+            let target = params
+                .and_then(|p| p.get("DirectoryPath"))
+                .and_then(|t| t.as_str())
+                .unwrap_or("");
+            let dir_name = std::path::Path::new(target)
+                .file_name()
+                .and_then(|n| n.to_str())
+                .unwrap_or(target);
+            format!("🔍 List: {dir_name}")
+        }
+        "grep_search" => {
+            let query = params
+                .and_then(|p| p.get("Query"))
+                .and_then(|q| q.as_str())
+                .unwrap_or("");
+            format!("🔍 Grep: {query}")
+        }
+        "find_by_name" => {
+            let pattern = params
+                .and_then(|p| p.get("Pattern"))
+                .and_then(|p| p.as_str())
+                .unwrap_or("");
+            format!("🔍 Find: {pattern}")
+        }
+        "manage_task" => {
+            let action = params
+                .and_then(|p| p.get("Action").or_else(|| p.get("action")))
+                .and_then(|a| a.as_str())
+                .unwrap_or("task");
+            let task_id = params
+                .and_then(|p| p.get("TaskId").or_else(|| p.get("task_id")))
+                .and_then(|t| t.as_str())
+                .unwrap_or("");
+            let short_task_id = task_id.split('/').next_back().unwrap_or(task_id);
+            if !short_task_id.is_empty() {
+                format!("⚙ Task Manager: {action} ({short_task_id})")
+            } else {
+                format!("⚙ Task Manager: {action}")
+            }
+        }
+        "schedule" => {
+            let prompt = params
+                .and_then(|p| p.get("Prompt").or_else(|| p.get("prompt")))
+                .and_then(|s| s.as_str())
+                .unwrap_or("");
+            if prompt.len() > 60 {
+                let prefix: String = prompt.chars().take(60).collect();
+                format!("⏱ Schedule: {prefix}...")
+            } else if !prompt.is_empty() {
+                format!("⏱ Schedule: {prompt}")
+            } else {
+                "⏱ Schedule Timer".to_string()
+            }
+        }
+        "send_message" => {
+            let recipient = params
+                .and_then(|p| p.get("Recipient").or_else(|| p.get("recipient")))
+                .and_then(|r| r.as_str())
+                .unwrap_or("agent");
+            format!("✉ Message: -> {recipient}")
+        }
+        "invoke_subagent" => "🤖 Subagent Invoked".to_string(),
+        _ => format!("● Tool: {tool_name}"),
+    }
+}
+
+fn format_mcp_tool_call(server: &str, tool: &str, args: Option<&serde_json::Value>) -> String {
+    if server == "furnace" {
+        match tool {
+            "transition_task" => format_transition_task(args),
+            "transition_pulse_phase" => format_transition_pulse_phase(args),
+            "append_finding" => format_append_finding(args),
+            "append_audit" => "📝 Furnace Audit Logged".to_string(),
+            "industrial_merge" => {
+                let id = args
+                    .and_then(|p| p.get("global_id"))
+                    .and_then(|s| s.as_str())
+                    .unwrap_or("");
+                if !id.is_empty() {
+                    format!("🔀 Merge: {id}")
+                } else {
+                    "🔀 Merge".to_string()
+                }
+            }
+            "read_pulse" => "📊 Read Pulse".to_string(),
+            "read_task_definition" => {
+                let task_id = args
+                    .and_then(|p| p.get("task_id").or_else(|| p.get("global_id")))
+                    .and_then(|s| s.as_str())
+                    .unwrap_or("");
+                if !task_id.is_empty() {
+                    format!("📖 Read Task: {task_id}")
+                } else {
+                    "📖 Read Task".to_string()
+                }
+            }
+            "read_specification" => {
+                let spec_id = args
+                    .and_then(|p| p.get("specification_id").or_else(|| p.get("global_id")))
+                    .and_then(|s| s.as_str())
+                    .unwrap_or("");
+                if !spec_id.is_empty() {
+                    format!("📖 Read Specification: {spec_id}")
+                } else {
+                    "📖 Read Specification".to_string()
+                }
+            }
+            "read_blueprint" => {
+                let bp_id = args
+                    .and_then(|p| p.get("blueprint_id").or_else(|| p.get("global_id")))
+                    .and_then(|s| s.as_str())
+                    .unwrap_or("");
+                if !bp_id.is_empty() {
+                    format!("📖 Read Blueprint: {bp_id}")
+                } else {
+                    "📖 Read Blueprint".to_string()
+                }
+            }
+            "read_findings" => "🔍 Read Findings".to_string(),
+            "read_audit_log" => "🔍 Read Audit Log".to_string(),
+            "read_gates" => "🔍 Read Gates".to_string(),
+            "read_manifest" => "🔍 Read Manifest".to_string(),
+            "patch_pulse" => "📝 Patch Pulse".to_string(),
+            "patch_crisis" => "🚨 Patch Crisis".to_string(),
+            "verify_coverage" => {
+                let path = args
+                    .and_then(|p| p.get("path"))
+                    .and_then(|s| s.as_str())
+                    .unwrap_or("");
+                let file_name = std::path::Path::new(path)
+                    .file_name()
+                    .and_then(|n| n.to_str())
+                    .unwrap_or(path);
+                if !file_name.is_empty() {
+                    format!("🛡 Verify Coverage: {file_name}")
+                } else {
+                    "🛡 Verify Coverage".to_string()
+                }
+            }
+            "verify_modularity" => {
+                let path = args
+                    .and_then(|p| p.get("path"))
+                    .and_then(|s| s.as_str())
+                    .unwrap_or("");
+                let file_name = std::path::Path::new(path)
+                    .file_name()
+                    .and_then(|n| n.to_str())
+                    .unwrap_or(path);
+                if !file_name.is_empty() {
+                    format!("🛡 Verify Modularity: {file_name}")
+                } else {
+                    "🛡 Verify Modularity".to_string()
+                }
+            }
+            "verify_purity" => "🛡 Verify Purity".to_string(),
+            "verify_ears" => "🛡 Verify EARS".to_string(),
+            "verify_bdd" => "🛡 Verify BDD".to_string(),
+            _ => format!("⚡ Furnace: {tool}"),
+        }
+    } else {
+        format!("⚡ MCP ({server}): {tool}")
+    }
+}
