@@ -227,6 +227,17 @@ fn extract_tool_error(payload: &StepUpdatePayload) -> String {
     "Tool execution failed".to_string()
 }
 
+pub fn format_workspace_path(path: &str) -> String {
+    let trimmed = path.trim();
+    if let Some(idx) = trimmed.find("workspaces/") {
+        let after = &trimmed[idx + "workspaces/".len()..];
+        if let Some((_gid, rel)) = after.split_once('/') {
+            return rel.trim_start_matches('/').to_string();
+        }
+    }
+    trimmed.strip_prefix("./").unwrap_or(trimmed).to_string()
+}
+
 fn truncate_error_detail(err: &str) -> String {
     let first_line = err.lines().next().unwrap_or(err).trim();
     if first_line.len() > 120 {
@@ -753,6 +764,30 @@ mod tests {
         assert_eq!(
             last_line.as_deref(),
             Some("⚡ State Transition: REVIEW -> PROPOSED")
+        );
+    }
+
+    #[test]
+    fn should_strip_workspace_prefix_with_option_c_normalization() {
+        assert_eq!(
+            format_workspace_path(
+                "/Users/l.bertrand/dev/personal/forge/forge/_runtime/workspaces/S0024-B001-T01/crates/forge-cli/src/lib.rs"
+            ),
+            "crates/forge-cli/src/lib.rs"
+        );
+        assert_eq!(
+            format_workspace_path(
+                "/Users/someone/workspaces/S0024-B001-T01/crates/forge-core/src/pure.rs"
+            ),
+            "crates/forge-core/src/pure.rs"
+        );
+        assert_eq!(
+            format_workspace_path("crates/forge-cli/src/lib.rs"),
+            "crates/forge-cli/src/lib.rs"
+        );
+        assert_eq!(
+            format_workspace_path("./crates/forge-cli/src/lib.rs"),
+            "crates/forge-cli/src/lib.rs"
         );
     }
 }
