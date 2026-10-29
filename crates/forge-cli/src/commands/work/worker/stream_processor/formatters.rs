@@ -1,11 +1,51 @@
-pub fn format_workspace_path(path: &str) -> String {
+pub fn format_workspace_path(path: &str, global_id: Option<&str>) -> String {
     let trimmed = path.trim();
-    if let Some(idx) = trimmed.find("workspaces/") {
-        let after = &trimmed[idx + "workspaces/".len()..];
-        if let Some((_gid, rel)) = after.split_once('/') {
+    if trimmed.is_empty() {
+        return String::new();
+    }
+
+    let find_segment = |haystack: &str, needle: &str| -> Option<usize> {
+        let mut start = 0;
+        while let Some(idx) = haystack[start..].find(needle) {
+            let absolute_idx = start + idx;
+            if absolute_idx == 0 || haystack.as_bytes()[absolute_idx - 1] == b'/' {
+                return Some(absolute_idx);
+            }
+            start = absolute_idx + 1;
+        }
+        None
+    };
+
+    if let Some(gid) = global_id.filter(|g| !g.is_empty()) {
+        let runtime_pat = format!("_runtime/workspaces/{gid}/");
+        if let Some(idx) = find_segment(trimmed, &runtime_pat) {
+            let rel = &trimmed[idx + runtime_pat.len()..];
             return rel.trim_start_matches('/').to_string();
         }
+
+        let ws_pat = format!("workspaces/{gid}/");
+        if let Some(idx) = find_segment(trimmed, &ws_pat) {
+            let rel = &trimmed[idx + ws_pat.len()..];
+            return rel.trim_start_matches('/').to_string();
+        }
+    } else {
+        let runtime_prefix = "_runtime/workspaces/";
+        if let Some(idx) = find_segment(trimmed, runtime_prefix) {
+            let after = &trimmed[idx + runtime_prefix.len()..];
+            if let Some((_gid, rel)) = after.split_once('/') {
+                return rel.trim_start_matches('/').to_string();
+            }
+        }
+
+        let ws_prefix = "workspaces/";
+        if let Some(idx) = find_segment(trimmed, ws_prefix) {
+            let after = &trimmed[idx + ws_prefix.len()..];
+            if let Some((_gid, rel)) = after.split_once('/') {
+                return rel.trim_start_matches('/').to_string();
+            }
+        }
     }
+
     trimmed.strip_prefix("./").unwrap_or(trimmed).to_string()
 }
 
@@ -19,8 +59,6 @@ fn extract_path_param(params: Option<&serde_json::Value>) -> &str {
                 .or_else(|| p.get("AbsolutePath"))
                 .or_else(|| p.get("TargetFile"))
                 .or_else(|| p.get("target_file"))
-                .or_else(|| p.get("Target"))
-                .or_else(|| p.get("target"))
         })
         .and_then(|v| v.as_str())
         .unwrap_or("")
@@ -31,12 +69,15 @@ fn extract_step_output_number(raw_path: &str) -> Option<String> {
     if p.file_name()?.to_str()? == "output.txt" {
         let parent = p.parent()?;
         let step_name = parent.file_name()?.to_str()?;
-        if let Some(grandparent) = parent.parent()
-            && grandparent.file_name()?.to_str()? == "steps"
-        {
-            return Some(step_name.to_string());
+        if step_name.is_empty() {
+            return None;
         }
-        if raw_path.contains("steps/") {
+        let grandparent = parent.parent()?;
+        if grandparent.file_name()?.to_str()? != "steps" {
+            return None;
+        }
+        let great_grandparent = grandparent.parent()?;
+        if great_grandparent.file_name()?.to_str()? == ".system_generated" {
             return Some(step_name.to_string());
         }
     }
@@ -70,12 +111,12 @@ fn extract_line_bounds(params: Option<&serde_json::Value>) -> Option<String> {
     }
 }
 
-fn format_read_file(params: Option<&serde_json::Value>) -> String {
+fn format_read_file(params: Option<&serde_json::Value>, global_id: Option<&str>) -> String {
     let raw_path = extract_path_param(params);
     if let Some(step_num) = extract_step_output_number(raw_path) {
         return format!("🔍 Read Output: step {step_num}");
     }
-    let norm = format_workspace_path(raw_path);
+    let norm = format_workspace_path(raw_path, global_id);
     if let Some(b) = extract_line_bounds(params) {
         format!("🔍 Read: {norm} {b}")
     } else {
@@ -92,9 +133,9 @@ fn is_append_param(params: Option<&serde_json::Value>) -> bool {
         })
 }
 
-fn format_write_file(params: Option<&serde_json::Value>) -> String {
+fn format_write_file(params: Option<&serde_json::Value>, global_id: Option<&str>) -> String {
     let raw_path = extract_path_param(params);
-    let norm = format_workspace_path(raw_path);
+    let norm = format_workspace_path(raw_path, global_id);
     if is_append_param(params) {
         format!("✎ Append: {norm}")
     } else {
@@ -102,9 +143,9 @@ fn format_write_file(params: Option<&serde_json::Value>) -> String {
     }
 }
 
-fn format_edit_file(params: Option<&serde_json::Value>) -> String {
+fn format_edit_file(params: Option<&serde_json::Value>, global_id: Option<&str>) -> String {
     let raw_path = extract_path_param(params);
-    let norm = format_workspace_path(raw_path);
+    let norm = format_workspace_path(raw_path, global_id);
     format!("✎ Edit: {norm}")
 }
 
@@ -172,7 +213,11 @@ fn format_append_finding(args: Option<&serde_json::Value>) -> String {
     }
 }
 
-pub fn format_tool_call(tool_name: &str, params: Option<&serde_json::Value>) -> String {
+pub fn format_tool_call(
+    tool_name: &str,
+    params: Option<&serde_json::Value>,
+    global_id: Option<&str>,
+) -> String {
     if tool_name == "call_mcp_tool" {
         if let Some(p) = params {
             let server = p.get("ServerName").and_then(|s| s.as_str()).unwrap_or("");
@@ -207,9 +252,9 @@ pub fn format_tool_call(tool_name: &str, params: Option<&serde_json::Value>) -> 
             };
             format!("$ {preview}")
         }
-        "read_file" | "view_file" => format_read_file(params),
-        "write_file" | "write_to_file" => format_write_file(params),
-        "edit_file" | "replace_file_content" => format_edit_file(params),
+        "read_file" | "view_file" => format_read_file(params, global_id),
+        "write_file" | "write_to_file" => format_write_file(params, global_id),
+        "edit_file" | "replace_file_content" => format_edit_file(params, global_id),
         "list_dir" => {
             let target = params
                 .and_then(|p| p.get("DirectoryPath"))

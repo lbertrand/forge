@@ -144,7 +144,8 @@ fn handle_step_update(payload: StepUpdatePayload, context: &mut StreamContext<'_
                         .tool_info
                         .as_ref()
                         .and_then(|info| info.get("parameters"));
-                    let summary = format_tool_call(tool_name, tool_params);
+                    let summary =
+                        format_tool_call(tool_name, tool_params, Some(context.global_id));
                     print_line(context, &summary);
                 }
             } else if state == "ERROR" {
@@ -194,8 +195,6 @@ pub fn extract_tool_error(payload: &StepUpdatePayload) -> String {
         if let Some(msg) = err_val
             .get("message")
             .or_else(|| err_val.get("error"))
-            .or_else(|| err_val.get("detail"))
-            .or_else(|| err_val.get("msg"))
             .and_then(|m| m.as_str())
         {
             return truncate_error_detail(msg.trim());
