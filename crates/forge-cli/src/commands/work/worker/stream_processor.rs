@@ -326,6 +326,12 @@ fn format_write_file(params: Option<&serde_json::Value>) -> String {
     }
 }
 
+fn format_edit_file(params: Option<&serde_json::Value>) -> String {
+    let raw_path = extract_path_param(params);
+    let norm = format_workspace_path(raw_path);
+    format!("✎ Edit: {norm}")
+}
+
 fn truncate_error_detail(err: &str) -> String {
     let first_line = err.lines().next().unwrap_or(err).trim();
     if first_line.len() > 120 {
@@ -437,17 +443,7 @@ pub fn format_tool_call(tool_name: &str, params: Option<&serde_json::Value>) -> 
         }
         "read_file" | "view_file" => format_read_file(params),
         "write_file" | "write_to_file" => format_write_file(params),
-        "replace_file_content" => {
-            let target = params
-                .and_then(|p| p.get("TargetFile"))
-                .and_then(|t| t.as_str())
-                .unwrap_or("");
-            let file_name = std::path::Path::new(target)
-                .file_name()
-                .and_then(|n| n.to_str())
-                .unwrap_or(target);
-            format!("✎ Edit: {file_name}")
-        }
+        "edit_file" | "replace_file_content" => format_edit_file(params),
         "list_dir" => {
             let target = params
                 .and_then(|p| p.get("DirectoryPath"))
@@ -940,6 +936,36 @@ mod tests {
         assert_eq!(
             ctx.last_line.as_deref(),
             Some("✎ Write: crates/forge-core/src/lib.rs")
+        );
+    }
+
+    #[test]
+    fn should_format_edit_file_and_replace_file_content_with_workspace_path() {
+        let line_edit = r#"{"event":"step_update","step_update":{"step_index":12,"state":"ACTIVE","step_type":"tool","tool_name":"edit_file","tool_info":{"name":"edit_file","parameters":{"Path":"/Users/someone/workspaces/S0024-B001-T01/crates/forge-core/src/pure.rs"}}}}"#;
+        let mut critical_error = None;
+        let mut last_line = None;
+        let mut text_buffer = String::new();
+        let mut ctx = StreamContext {
+            agent_tag: "SMITH",
+            global_id: "S0024-B001-T01",
+            critical_error: &mut critical_error,
+            last_line: &mut last_line,
+            text_buffer: &mut text_buffer,
+        };
+
+        let handled = process_stream_line(line_edit, &mut None, &mut ctx);
+        assert!(handled);
+        assert_eq!(
+            ctx.last_line.as_deref(),
+            Some("✎ Edit: crates/forge-core/src/pure.rs")
+        );
+
+        let line_replace = r#"{"event":"step_update","step_update":{"step_index":13,"state":"ACTIVE","step_type":"tool","tool_name":"replace_file_content","tool_info":{"name":"replace_file_content","parameters":{"TargetFile":"/Users/someone/forge/_runtime/workspaces/S0024-B001-T01/crates/forge-cli/src/main.rs"}}}}"#;
+        let handled2 = process_stream_line(line_replace, &mut None, &mut ctx);
+        assert!(handled2);
+        assert_eq!(
+            ctx.last_line.as_deref(),
+            Some("✎ Edit: crates/forge-cli/src/main.rs")
         );
     }
 }
