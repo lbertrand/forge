@@ -146,7 +146,11 @@ fn handle_step_update(payload: StepUpdatePayload, context: &mut StreamContext<'_
                 }
             } else if state == "ERROR" {
                 let err_detail = extract_tool_error(&payload);
-                print_line(context, &format!("⚠ Tool Failed: {err_detail}"));
+                if let Some(tool_name) = payload.tool_name.as_deref().filter(|s| !s.is_empty()) {
+                    print_line(context, &format!("⚠ Tool Failed ({tool_name}): {err_detail}"));
+                } else {
+                    print_line(context, &format!("⚠ Tool Failed: {err_detail}"));
+                }
             }
         }
         "agent_response" => {
@@ -179,7 +183,7 @@ fn handle_step_update(payload: StepUpdatePayload, context: &mut StreamContext<'_
     }
 }
 
-fn extract_tool_error(payload: &StepUpdatePayload) -> String {
+pub fn extract_tool_error(payload: &StepUpdatePayload) -> String {
     if let Some(err_val) = &payload.error {
         if let Some(msg) = err_val.get("message").and_then(|m| m.as_str()) {
             return truncate_error_detail(msg.trim());
@@ -753,8 +757,26 @@ mod tests {
         let handled = process_stream_line(line, &mut None, &mut ctx);
         assert!(handled);
         assert_eq!(
-            last_line.as_deref(),
-            Some("⚠ Tool Failed: cannot kill task \"task-14\": task is not running")
+            ctx.last_line.as_deref(),
+            Some("⚠ Tool Failed (manage_task): cannot kill task \"task-14\": task is not running")
+        );
+
+        // BDD scenario: manage_task with message task not running
+        let line_bdd = r#"{"event":"step_update","step_update":{"step_index":23,"state":"ERROR","step_type":"tool","tool_name":"manage_task","error":{"message":"task not running"}}}"#;
+        let handled2 = process_stream_line(line_bdd, &mut None, &mut ctx);
+        assert!(handled2);
+        assert_eq!(
+            ctx.last_line.as_deref(),
+            Some("⚠ Tool Failed (manage_task): task not running")
+        );
+
+        // Without tool_name
+        let line_no_tool = r#"{"event":"step_update","step_update":{"step_index":24,"state":"ERROR","step_type":"tool","error":{"message":"unknown error"}}}"#;
+        let handled3 = process_stream_line(line_no_tool, &mut None, &mut ctx);
+        assert!(handled3);
+        assert_eq!(
+            ctx.last_line.as_deref(),
+            Some("⚠ Tool Failed: unknown error")
         );
     }
 
