@@ -49,12 +49,18 @@ fn extract_line_bounds(params: Option<&serde_json::Value>) -> Option<String> {
         .get("StartLine")
         .or_else(|| p.get("start_line"))
         .or_else(|| p.get("start"))
-        .and_then(|v| v.as_u64().or_else(|| v.as_str().and_then(|s| s.parse().ok())));
+        .and_then(|v| {
+            v.as_u64()
+                .or_else(|| v.as_str().and_then(|s| s.parse().ok()))
+        });
     let end = p
         .get("EndLine")
         .or_else(|| p.get("end_line"))
         .or_else(|| p.get("end"))
-        .and_then(|v| v.as_u64().or_else(|| v.as_str().and_then(|s| s.parse().ok())));
+        .and_then(|v| {
+            v.as_u64()
+                .or_else(|| v.as_str().and_then(|s| s.parse().ok()))
+        });
 
     match (start, end) {
         (Some(s), Some(e)) => Some(format!("(L{s}-{e})")),
@@ -82,7 +88,9 @@ fn is_append_param(params: Option<&serde_json::Value>) -> bool {
         .and_then(|p| p.get("Append").or_else(|| p.get("append")))
         .map(|v| {
             v.as_bool().unwrap_or(false)
-                || v.as_str().map(|s| s.eq_ignore_ascii_case("true")).unwrap_or(false)
+                || v.as_str()
+                    .map(|s| s.eq_ignore_ascii_case("true"))
+                    .unwrap_or(false)
         })
         .unwrap_or(false)
 }

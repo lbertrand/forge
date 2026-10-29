@@ -150,7 +150,10 @@ fn handle_step_update(payload: StepUpdatePayload, context: &mut StreamContext<'_
             } else if state == "ERROR" {
                 let err_detail = extract_tool_error(&payload);
                 if let Some(tool_name) = payload.tool_name.as_deref().filter(|s| !s.is_empty()) {
-                    print_line(context, &format!("⚠ Tool Failed ({tool_name}): {err_detail}"));
+                    print_line(
+                        context,
+                        &format!("⚠ Tool Failed ({tool_name}): {err_detail}"),
+                    );
                 } else {
                     print_line(context, &format!("⚠ Tool Failed: {err_detail}"));
                 }
