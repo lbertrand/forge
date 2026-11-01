@@ -9,18 +9,13 @@ pub trait ExplorerPrompter {
     fn select(&mut self, prompt: &str, items: &[String], default: usize) -> Result<Option<usize>>;
 }
 
+#[derive(Default)]
 pub struct DialoguerPrompter;
 
 impl DialoguerPrompter {
     #[must_use]
     pub fn new() -> Self {
         Self
-    }
-}
-
-impl Default for DialoguerPrompter {
-    fn default() -> Self {
-        Self::new()
     }
 }
 
@@ -51,10 +46,6 @@ impl ScriptedPrompter {
             recorded_items: Vec::new(),
         }
     }
-
-    pub fn push(&mut self, response: Option<usize>) {
-        self.responses.push_back(response);
-    }
 }
 
 impl ExplorerPrompter for ScriptedPrompter {
@@ -63,10 +54,6 @@ impl ExplorerPrompter for ScriptedPrompter {
         self.recorded_items.push(items.to_vec());
         Ok(self.responses.pop_front().unwrap_or(None))
     }
-}
-
-pub async fn run(cwd: PathBuf, specification_id: Option<String>, show_all: bool) -> Result<()> {
-    run_with_writer(cwd, specification_id, show_all, &mut std::io::stdout()).await
 }
 
 pub async fn run_with_writer<W: std::io::Write + Send + 'static>(
@@ -104,7 +91,11 @@ pub fn run_with_writer_and_prompter<W: std::io::Write, P: ExplorerPrompter>(
     let manifest = forge_core::registry::read_manifest(&manifest_path, None)?;
 
     if let Some(ref spec_id) = specification_id {
-        if !manifest.specifications.iter().any(|s| &s.id == spec_id) {
+        if !manifest
+            .specifications
+            .iter()
+            .any(|spec| &spec.id == spec_id)
+        {
             return Err(anyhow!("Specification '{spec_id}' not found in manifest"));
         }
         // Direct inspection entry point (T02 Level 2 drill-down target)
@@ -126,11 +117,11 @@ pub fn run_with_writer_and_prompter<W: std::io::Write, P: ExplorerPrompter>(
         let verified_count = manifest
             .specifications
             .iter()
-            .filter(|s| {
-                let status = if s.computed_status != SpecificationStatus::default() {
-                    s.computed_status
+            .filter(|spec| {
+                let status = if spec.computed_status != SpecificationStatus::default() {
+                    spec.computed_status
                 } else {
-                    s.compute_status()
+                    spec.compute_status()
                 };
                 !model::is_active_specification_status(status)
             })
@@ -140,7 +131,7 @@ pub fn run_with_writer_and_prompter<W: std::io::Write, P: ExplorerPrompter>(
         for choice in &choices {
             match choice {
                 model::Level1Choice::SelectSpec(id) => {
-                    let entry = manifest.specifications.iter().find(|s| &s.id == id);
+                    let entry = manifest.specifications.iter().find(|spec| &spec.id == id);
                     if let Some(spec) = entry {
                         let summary = model::SpecSummary::from_entry(spec);
                         items.push(render::format_level1_spec_label(&summary));

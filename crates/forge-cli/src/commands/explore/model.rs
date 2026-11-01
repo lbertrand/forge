@@ -18,16 +18,6 @@ pub enum Level1Choice {
     Exit,
 }
 
-impl std::fmt::Display for Level1Choice {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Level1Choice::SelectSpec(id) => write!(f, "SelectSpec({id})"),
-            Level1Choice::ToggleShowAll => write!(f, "Show Verified / Archived Specifications"),
-            Level1Choice::Exit => write!(f, "Exit"),
-        }
-    }
-}
-
 #[derive(Debug, Clone, PartialEq)]
 pub struct SpecSummary {
     pub id: String,
@@ -42,13 +32,17 @@ impl SpecSummary {
         let mut task_counts = TaskCounts::default();
         let mut blueprint_count = 0;
 
-        for bp in &entry.blueprints {
+        for blueprint in &entry.blueprints {
             blueprint_count += 1;
-            for task in &bp.tasks {
+            for task in &blueprint.tasks {
                 task_counts.total += 1;
                 let status = match (task.computed_status, task.status) {
-                    (TaskStatus::Pending, s) if s != TaskStatus::Pending => s,
-                    (c, _) => c,
+                    (TaskStatus::Pending, explicit_status)
+                        if explicit_status != TaskStatus::Pending =>
+                    {
+                        explicit_status
+                    }
+                    (computed_status, _) => computed_status,
                 };
 
                 match status {
@@ -134,24 +128,24 @@ pub fn build_level1_catalog(manifest: &Manifest, show_all: bool) -> Vec<Level1Ch
     let mut specs: Vec<&SpecificationEntry> = manifest
         .specifications
         .iter()
-        .filter(|s| {
-            let status = if s.computed_status != SpecificationStatus::default() {
-                s.computed_status
+        .filter(|spec| {
+            let status = if spec.computed_status != SpecificationStatus::default() {
+                spec.computed_status
             } else {
-                s.compute_status()
+                spec.compute_status()
             };
             show_all || is_active_specification_status(status)
         })
         .collect();
 
     specs.sort_by(|a, b| {
-        let pos_a = schedule
+        let schedule_pos_a = schedule
             .iter()
-            .position(|s| s == &a.id)
+            .position(|scheduled_id| scheduled_id == &a.id)
             .unwrap_or(usize::MAX);
-        let pos_b = schedule
+        let schedule_pos_b = schedule
             .iter()
-            .position(|s| s == &b.id)
+            .position(|scheduled_id| scheduled_id == &b.id)
             .unwrap_or(usize::MAX);
 
         let status_a = if a.computed_status != SpecificationStatus::default() {
@@ -168,8 +162,8 @@ pub fn build_level1_catalog(manifest: &Manifest, show_all: bool) -> Vec<Level1Ch
         let active_a = is_active_specification_status(status_a);
         let active_b = is_active_specification_status(status_b);
 
-        if pos_a != pos_b {
-            pos_a.cmp(&pos_b)
+        if schedule_pos_a != schedule_pos_b {
+            schedule_pos_a.cmp(&schedule_pos_b)
         } else if active_a != active_b {
             active_b.cmp(&active_a)
         } else {
@@ -179,7 +173,7 @@ pub fn build_level1_catalog(manifest: &Manifest, show_all: bool) -> Vec<Level1Ch
 
     let mut choices: Vec<Level1Choice> = specs
         .into_iter()
-        .map(|s| Level1Choice::SelectSpec(s.id.clone()))
+        .map(|spec| Level1Choice::SelectSpec(spec.id.clone()))
         .collect();
 
     choices.push(Level1Choice::ToggleShowAll);

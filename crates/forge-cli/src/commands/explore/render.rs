@@ -8,11 +8,11 @@ pub fn render_level1_header(manifest: &Manifest, show_all: bool) -> String {
     let mut active_count = 0;
     let mut verified_count = 0;
 
-    for s in &manifest.specifications {
-        let status = if s.computed_status != SpecificationStatus::default() {
-            s.computed_status
+    for spec in &manifest.specifications {
+        let status = if spec.computed_status != SpecificationStatus::default() {
+            spec.computed_status
         } else {
-            s.compute_status()
+            spec.compute_status()
         };
         if is_active_specification_status(status) {
             active_count += 1;
@@ -54,13 +54,13 @@ pub fn format_level1_spec_label(summary: &SpecSummary) -> String {
         ("[□□□□□□□□□□]".to_string(), 0)
     } else {
         let done = completed.min(total);
-        let pct = (done as f64 / total as f64 * 100.0) as usize;
+        let percentage = (done as f64 / total as f64 * 100.0) as usize;
         let width = 10;
         let filled = (done * width) / total;
         let empty = width - filled;
         (
             format!("[{}{}]", "■".repeat(filled), "□".repeat(empty)),
-            pct,
+            percentage,
         )
     };
 
