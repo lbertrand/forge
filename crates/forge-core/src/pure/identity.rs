@@ -3,7 +3,9 @@ use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum IdentityError {
-    #[error("global_id is deprecated and removed. Use specification_id, blueprint_id, and/or task_id.")]
+    #[error(
+        "global_id is deprecated and removed. Use specification_id, blueprint_id, and/or task_id."
+    )]
     DeprecatedGlobalId,
     #[error("Missing specification_id")]
     MissingSpecificationId,
@@ -54,10 +56,7 @@ impl FacilityIdentity {
     }
 
     #[must_use]
-    pub fn blueprint(
-        specification_id: impl Into<String>,
-        blueprint_id: impl Into<String>,
-    ) -> Self {
+    pub fn blueprint(specification_id: impl Into<String>, blueprint_id: impl Into<String>) -> Self {
         Self {
             specification_id: specification_id.into(),
             blueprint_id: Some(blueprint_id.into()),
@@ -221,9 +220,7 @@ impl FacilityIdentity {
             }
             (Some(b), None) => {
                 let b_clean = b.strip_suffix(".md").unwrap_or(b);
-                base.join("blueprints")
-                    .join(b_clean)
-                    .join("blueprint.md")
+                base.join("blueprints").join(b_clean).join("blueprint.md")
             }
             (None, _) => base.join("specification.md"),
         }
@@ -293,10 +290,12 @@ mod tests {
         let spec_only = FacilityIdentity::specification("S0001");
         let task_err = spec_only.validate_task().unwrap_err();
         assert_eq!(task_err, IdentityError::MissingBlueprintAndTaskId);
-        assert!(task_err
-            .to_string()
-            .to_lowercase()
-            .contains("missing blueprint_id and task_id"));
+        assert!(
+            task_err
+                .to_string()
+                .to_lowercase()
+                .contains("missing blueprint_id and task_id")
+        );
 
         let bp_err = spec_only.validate_blueprint().unwrap_err();
         assert_eq!(bp_err, IdentityError::MissingBlueprintId);
@@ -395,10 +394,7 @@ mod tests {
 
         let from_scope =
             FacilityIdentity::from_json_or_scope(&empty_json, Some("S0024-B001-T02")).unwrap();
-        assert_eq!(
-            from_scope,
-            FacilityIdentity::task("S0024", "B001", "T02")
-        );
+        assert_eq!(from_scope, FacilityIdentity::task("S0024", "B001", "T02"));
 
         assert_eq!(
             FacilityIdentity::from_json_or_scope(&empty_json, None).unwrap_err(),

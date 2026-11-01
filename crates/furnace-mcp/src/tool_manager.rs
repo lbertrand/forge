@@ -116,11 +116,12 @@ pub async fn call_tool(
         let target_bp = arguments["blueprint_id"].as_str();
         let target_task = arguments["task_id"].as_str();
 
-        let target_global_id = if let (Some(ts), Some(tb), Some(tt)) = (target_spec, target_bp, target_task) {
-            Some(format!("{ts}-{tb}-{tt}"))
-        } else {
-            None
-        };
+        let target_global_id =
+            if let (Some(ts), Some(tb), Some(tt)) = (target_spec, target_bp, target_task) {
+                Some(format!("{ts}-{tb}-{tt}"))
+            } else {
+                None
+            };
 
         if let Some(target) = target_global_id
             && target != *scope

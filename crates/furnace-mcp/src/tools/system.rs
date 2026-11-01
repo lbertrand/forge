@@ -35,12 +35,11 @@ fn handle_read_pulse(
     project_root: &std::path::Path,
     scope: Option<&str>,
 ) -> serde_json::Value {
-    let identity = match forge_core::pure::identity::FacilityIdentity::from_json_or_scope(
-        arguments, scope,
-    ) {
-        Ok(id) => id,
-        Err(e) => return crate::tools::tool_error(e.to_string()),
-    };
+    let identity =
+        match forge_core::pure::identity::FacilityIdentity::from_json_or_scope(arguments, scope) {
+            Ok(id) => id,
+            Err(e) => return crate::tools::tool_error(e.to_string()),
+        };
     if let Err(e) = identity.validate_task() {
         return crate::tools::tool_error(e.to_string());
     }
@@ -57,12 +56,11 @@ fn handle_patch_pulse(
     role: Option<forge_core::pure::task_machine::role::AgentRole>,
     scope: Option<&str>,
 ) -> serde_json::Value {
-    let identity = match forge_core::pure::identity::FacilityIdentity::from_json_or_scope(
-        arguments, scope,
-    ) {
-        Ok(id) => id,
-        Err(e) => return crate::tools::tool_error(e.to_string()),
-    };
+    let identity =
+        match forge_core::pure::identity::FacilityIdentity::from_json_or_scope(arguments, scope) {
+            Ok(id) => id,
+            Err(e) => return crate::tools::tool_error(e.to_string()),
+        };
     if let Err(e) = identity.validate_task() {
         return crate::tools::tool_error(e.to_string());
     }
@@ -81,12 +79,11 @@ fn handle_transition_pulse_phase(
     role: Option<forge_core::pure::task_machine::role::AgentRole>,
     scope: Option<&str>,
 ) -> serde_json::Value {
-    let identity = match forge_core::pure::identity::FacilityIdentity::from_json_or_scope(
-        arguments, scope,
-    ) {
-        Ok(id) => id,
-        Err(e) => return crate::tools::tool_error(e.to_string()),
-    };
+    let identity =
+        match forge_core::pure::identity::FacilityIdentity::from_json_or_scope(arguments, scope) {
+            Ok(id) => id,
+            Err(e) => return crate::tools::tool_error(e.to_string()),
+        };
     if let Err(e) = identity.validate_task() {
         return crate::tools::tool_error(e.to_string());
     }
@@ -120,12 +117,11 @@ fn handle_read_crisis(
     project_root: &std::path::Path,
     scope: Option<&str>,
 ) -> serde_json::Value {
-    let identity = match forge_core::pure::identity::FacilityIdentity::from_json_or_scope(
-        arguments, scope,
-    ) {
-        Ok(id) => id,
-        Err(e) => return crate::tools::tool_error(e.to_string()),
-    };
+    let identity =
+        match forge_core::pure::identity::FacilityIdentity::from_json_or_scope(arguments, scope) {
+            Ok(id) => id,
+            Err(e) => return crate::tools::tool_error(e.to_string()),
+        };
     if let Err(e) = identity.validate_task() {
         return crate::tools::tool_error(e.to_string());
     }
@@ -141,12 +137,11 @@ fn handle_patch_crisis(
     project_root: &std::path::Path,
     scope: Option<&str>,
 ) -> serde_json::Value {
-    let identity = match forge_core::pure::identity::FacilityIdentity::from_json_or_scope(
-        arguments, scope,
-    ) {
-        Ok(id) => id,
-        Err(e) => return crate::tools::tool_error(e.to_string()),
-    };
+    let identity =
+        match forge_core::pure::identity::FacilityIdentity::from_json_or_scope(arguments, scope) {
+            Ok(id) => id,
+            Err(e) => return crate::tools::tool_error(e.to_string()),
+        };
     if let Err(e) = identity.validate_task() {
         return crate::tools::tool_error(e.to_string());
     }
@@ -244,12 +239,11 @@ fn handle_read_findings(
     project_root: &std::path::Path,
     scope: Option<&str>,
 ) -> serde_json::Value {
-    let identity = match forge_core::pure::identity::FacilityIdentity::from_json_or_scope(
-        arguments, scope,
-    ) {
-        Ok(id) => id,
-        Err(e) => return crate::tools::tool_error(e.to_string()),
-    };
+    let identity =
+        match forge_core::pure::identity::FacilityIdentity::from_json_or_scope(arguments, scope) {
+            Ok(id) => id,
+            Err(e) => return crate::tools::tool_error(e.to_string()),
+        };
     if let Err(e) = identity.validate_task() {
         return crate::tools::tool_error(e.to_string());
     }
@@ -269,12 +263,11 @@ fn handle_append_finding(
     role: Option<forge_core::pure::task_machine::role::AgentRole>,
     scope: Option<&str>,
 ) -> serde_json::Value {
-    let identity = match forge_core::pure::identity::FacilityIdentity::from_json_or_scope(
-        arguments, scope,
-    ) {
-        Ok(id) => id,
-        Err(e) => return crate::tools::tool_error(e.to_string()),
-    };
+    let identity =
+        match forge_core::pure::identity::FacilityIdentity::from_json_or_scope(arguments, scope) {
+            Ok(id) => id,
+            Err(e) => return crate::tools::tool_error(e.to_string()),
+        };
     if let Err(e) = identity.validate_task() {
         return crate::tools::tool_error(e.to_string());
     }
@@ -346,12 +339,11 @@ fn handle_append_audit(
     role: Option<forge_core::pure::task_machine::role::AgentRole>,
     scope: Option<&str>,
 ) -> serde_json::Value {
-    let identity = match forge_core::pure::identity::FacilityIdentity::from_json_or_scope(
-        arguments, scope,
-    ) {
-        Ok(id) => id,
-        Err(e) => return crate::tools::tool_error(e.to_string()),
-    };
+    let identity =
+        match forge_core::pure::identity::FacilityIdentity::from_json_or_scope(arguments, scope) {
+            Ok(id) => id,
+            Err(e) => return crate::tools::tool_error(e.to_string()),
+        };
     if let Err(e) = identity.validate_task() {
         return crate::tools::tool_error(e.to_string());
     }

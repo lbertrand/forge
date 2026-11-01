@@ -140,9 +140,7 @@ impl<'a> SpawnConfig<'a> {
         // Generate ephemeral context content for the prompt
         let mut context_content = String::new();
 
-        if self.task_id.is_some()
-            || self.blueprint_id.is_some()
-            || self.specification_id.is_some()
+        if self.task_id.is_some() || self.blueprint_id.is_some() || self.specification_id.is_some()
         {
             context_content.push_str("# FORGE OPERATIONAL CONTEXT\n\n## Identifiers\n");
             if let Some(id) = self.task_id {

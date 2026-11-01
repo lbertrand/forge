@@ -176,9 +176,7 @@ pub async fn call_tool(
         "transition_task" => {
             handle_transition_task(arguments, project_root, role, scope.as_deref())
         }
-        "industrial_merge" => {
-            handle_industrial_merge(arguments, project_root, scope.as_deref())
-        }
+        "industrial_merge" => handle_industrial_merge(arguments, project_root, scope.as_deref()),
         _ => crate::tools::tool_error(format!("Unknown registry tool: {name}")),
     }
 }
@@ -188,12 +186,11 @@ fn handle_industrial_merge(
     project_root: &std::path::Path,
     scope: Option<&str>,
 ) -> serde_json::Value {
-    let identity = match forge_core::pure::identity::FacilityIdentity::from_json_or_scope(
-        arguments, scope,
-    ) {
-        Ok(id) => id,
-        Err(e) => return crate::tools::tool_error(e.to_string()),
-    };
+    let identity =
+        match forge_core::pure::identity::FacilityIdentity::from_json_or_scope(arguments, scope) {
+            Ok(id) => id,
+            Err(e) => return crate::tools::tool_error(e.to_string()),
+        };
     if let Err(e) = identity.validate_task() {
         return crate::tools::tool_error(e.to_string());
     }
@@ -335,12 +332,11 @@ fn handle_transition_task(
     role: Option<forge_core::pure::task_machine::role::AgentRole>,
     scope: Option<&str>,
 ) -> serde_json::Value {
-    let identity = match forge_core::pure::identity::FacilityIdentity::from_json_or_scope(
-        arguments, scope,
-    ) {
-        Ok(id) => id,
-        Err(e) => return crate::tools::tool_error(e.to_string()),
-    };
+    let identity =
+        match forge_core::pure::identity::FacilityIdentity::from_json_or_scope(arguments, scope) {
+            Ok(id) => id,
+            Err(e) => return crate::tools::tool_error(e.to_string()),
+        };
     let (s_id, b_id, t_id) = match identity.validate_task() {
         Ok((s, b, t)) => (s.to_string(), b.to_string(), t.to_string()),
         Err(e) => return crate::tools::tool_error(e.to_string()),
