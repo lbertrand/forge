@@ -47,6 +47,12 @@ pub async fn call_tool(
     role: Option<AgentRole>,
     scope: Option<String>,
 ) -> serde_json::Value {
+    if arguments.get("global_id").is_some() {
+        return tool_error(
+            "global_id is deprecated and removed. Use specification_id, blueprint_id, and/or task_id.",
+        );
+    }
+
     match name {
         // Registry Tools
         "read_manifest"

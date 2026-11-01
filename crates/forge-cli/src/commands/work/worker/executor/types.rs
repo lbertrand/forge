@@ -140,10 +140,7 @@ impl<'a> SpawnConfig<'a> {
         // Generate ephemeral context content for the prompt
         let mut context_content = String::new();
 
-        if self.task_id.is_some()
-            || self.blueprint_id.is_some()
-            || self.specification_id.is_some()
-            || self.global_id.is_some()
+        if self.task_id.is_some() || self.blueprint_id.is_some() || self.specification_id.is_some()
         {
             context_content.push_str("# FORGE OPERATIONAL CONTEXT\n\n## Identifiers\n");
             if let Some(id) = self.task_id {
@@ -154,9 +151,6 @@ impl<'a> SpawnConfig<'a> {
             }
             if let Some(id) = self.specification_id {
                 context_content.push_str(&format!("specification_id: {id}\n"));
-            }
-            if let Some(id) = self.global_id {
-                context_content.push_str(&format!("global_id: {id}\n"));
             }
         }
 
@@ -175,65 +169,65 @@ impl<'a> SpawnConfig<'a> {
 
         let tools_content = match self.persona_name {
             "smith" => {
-                "- `read_pulse`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"read_pulse\", Arguments={\"global_id\": \"<global_id>\"})`\n\
+                "- `read_pulse`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"read_pulse\", Arguments={\"specification_id\": \"<spec_id>\", \"blueprint_id\": \"<bp_id>\", \"task_id\": \"<task_id>\"})`\n\
 - `read_task_definition`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"read_task_definition\", Arguments={\"specification_id\": \"<id>\", \"blueprint_id\": \"<id>\", \"task_id\": \"<id>\"})`\n\
 - `read_gates`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"read_gates\", Arguments={})`\n\
-- `patch_pulse`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"patch_pulse\", Arguments={\"global_id\": \"<global_id>\", \"patch\": [{\"op\": \"replace\", \"path\": \"/context/...\", \"value\": ...}]})`\n\
-- `append_finding`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"append_finding\", Arguments={\"global_id\": \"<global_id>\", \"type\": \"VERDICT|CHECKPOINT|LESSON|STATE_CHANGE\", \"details\": \"...\", \"verdict\": \"PASS|FAIL|REWORK\"})`\n\
+- `patch_pulse`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"patch_pulse\", Arguments={\"specification_id\": \"<spec_id>\", \"blueprint_id\": \"<bp_id>\", \"task_id\": \"<task_id>\", \"patch\": [{\"op\": \"replace\", \"path\": \"/context/...\", \"value\": ...}]})`\n\
+- `append_finding`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"append_finding\", Arguments={\"specification_id\": \"<spec_id>\", \"blueprint_id\": \"<bp_id>\", \"task_id\": \"<task_id>\", \"type\": \"VERDICT|CHECKPOINT|LESSON|STATE_CHANGE\", \"details\": \"...\", \"verdict\": \"PASS|FAIL|REWORK\"})`\n\
 - `verify_purity`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"verify_purity\", Arguments={})`\n\
 - `verify_modularity`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"verify_modularity\", Arguments={\"path\": \"<crates/.../file.rs>\"})` *(path relative to repository root)*\n\
-- `transition_pulse_phase`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"transition_pulse_phase\", Arguments={\"global_id\": \"<global_id>\", \"from_phase\": \"<FROM>\", \"to_phase\": \"<TO>\"})`\n"
+- `transition_pulse_phase`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"transition_pulse_phase\", Arguments={\"specification_id\": \"<spec_id>\", \"blueprint_id\": \"<bp_id>\", \"task_id\": \"<task_id>\", \"from_phase\": \"<FROM>\", \"to_phase\": \"<TO>\"})`\n"
             }
             "inspector" => {
-                "- `read_pulse`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"read_pulse\", Arguments={\"global_id\": \"<global_id>\"})`\n\
+                "- `read_pulse`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"read_pulse\", Arguments={\"specification_id\": \"<spec_id>\", \"blueprint_id\": \"<bp_id>\", \"task_id\": \"<task_id>\"})`\n\
 - `read_task_definition`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"read_task_definition\", Arguments={\"specification_id\": \"<id>\", \"blueprint_id\": \"<id>\", \"task_id\": \"<id>\"})`\n\
-- `read_findings`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"read_findings\", Arguments={\"global_id\": \"<global_id>\"})`\n\
+- `read_findings`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"read_findings\", Arguments={\"specification_id\": \"<spec_id>\", \"blueprint_id\": \"<bp_id>\", \"task_id\": \"<task_id>\"})`\n\
 - `read_gates`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"read_gates\", Arguments={})`\n\
-- `patch_pulse`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"patch_pulse\", Arguments={\"global_id\": \"<global_id>\", \"patch\": [{\"op\": \"replace\", \"path\": \"/context/...\", \"value\": ...}]})`\n\
-- `append_finding`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"append_finding\", Arguments={\"global_id\": \"<global_id>\", \"type\": \"VERDICT|CHECKPOINT|LESSON|STATE_CHANGE\", \"details\": \"...\", \"verdict\": \"PASS|FAIL|REWORK\"})`\n\
+- `patch_pulse`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"patch_pulse\", Arguments={\"specification_id\": \"<spec_id>\", \"blueprint_id\": \"<bp_id>\", \"task_id\": \"<task_id>\", \"patch\": [{\"op\": \"replace\", \"path\": \"/context/...\", \"value\": ...}]})`\n\
+- `append_finding`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"append_finding\", Arguments={\"specification_id\": \"<spec_id>\", \"blueprint_id\": \"<bp_id>\", \"task_id\": \"<task_id>\", \"type\": \"VERDICT|CHECKPOINT|LESSON|STATE_CHANGE\", \"details\": \"...\", \"verdict\": \"PASS|FAIL|REWORK\"})`\n\
 - `verify_ears`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"verify_ears\", Arguments={\"specification_id\": \"<id>\"})` *(or `{\"path\": \"<path>\"}` or `{\"text\": \"Ubiquitous: The system SHALL ...\"}`)*\n\
 - `verify_bdd`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"verify_bdd\", Arguments={\"specification_id\": \"<id>\"})` *(or `{\"path\": \"<path>\"}` or `{\"text\": \"GIVEN ... WHEN ... THEN ...\"}`)*\n\
-- `transition_pulse_phase`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"transition_pulse_phase\", Arguments={\"global_id\": \"<global_id>\", \"from_phase\": \"<FROM>\", \"to_phase\": \"<TO>\"})`\n"
+- `transition_pulse_phase`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"transition_pulse_phase\", Arguments={\"specification_id\": \"<spec_id>\", \"blueprint_id\": \"<bp_id>\", \"task_id\": \"<task_id>\", \"from_phase\": \"<FROM>\", \"to_phase\": \"<TO>\"})`\n"
             }
             "auditor" => {
-                "- `read_pulse`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"read_pulse\", Arguments={\"global_id\": \"<global_id>\"})`\n\
+                "- `read_pulse`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"read_pulse\", Arguments={\"specification_id\": \"<spec_id>\", \"blueprint_id\": \"<bp_id>\", \"task_id\": \"<task_id>\"})`\n\
 - `read_task_definition`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"read_task_definition\", Arguments={\"specification_id\": \"<id>\", \"blueprint_id\": \"<id>\", \"task_id\": \"<id>\"})`\n\
-- `read_findings`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"read_findings\", Arguments={\"global_id\": \"<global_id>\"})`\n\
+- `read_findings`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"read_findings\", Arguments={\"specification_id\": \"<spec_id>\", \"blueprint_id\": \"<bp_id>\", \"task_id\": \"<task_id>\"})`\n\
 - `read_gates`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"read_gates\", Arguments={})`\n\
-- `patch_pulse`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"patch_pulse\", Arguments={\"global_id\": \"<global_id>\", \"patch\": [{\"op\": \"replace\", \"path\": \"/context/...\", \"value\": ...}]})`\n\
-- `append_finding`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"append_finding\", Arguments={\"global_id\": \"<global_id>\", \"type\": \"VERDICT|CHECKPOINT|LESSON|STATE_CHANGE\", \"details\": \"...\", \"verdict\": \"PASS|FAIL|REWORK\"})`\n\
+- `patch_pulse`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"patch_pulse\", Arguments={\"specification_id\": \"<spec_id>\", \"blueprint_id\": \"<bp_id>\", \"task_id\": \"<task_id>\", \"patch\": [{\"op\": \"replace\", \"path\": \"/context/...\", \"value\": ...}]})`\n\
+- `append_finding`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"append_finding\", Arguments={\"specification_id\": \"<spec_id>\", \"blueprint_id\": \"<bp_id>\", \"task_id\": \"<task_id>\", \"type\": \"VERDICT|CHECKPOINT|LESSON|STATE_CHANGE\", \"details\": \"...\", \"verdict\": \"PASS|FAIL|REWORK\"})`\n\
 - `verify_purity`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"verify_purity\", Arguments={})`\n\
 - `verify_modularity`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"verify_modularity\", Arguments={\"path\": \"<crates/.../file.rs>\"})` *(path relative to repository root)*\n\
 - `verify_coverage`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"verify_coverage\", Arguments={\"path\": \"<target/coverage/lcov.info>\"})` *(path relative to repository root)*\n\
-- `transition_pulse_phase`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"transition_pulse_phase\", Arguments={\"global_id\": \"<global_id>\", \"from_phase\": \"<FROM>\", \"to_phase\": \"<TO>\"})`\n"
+- `transition_pulse_phase`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"transition_pulse_phase\", Arguments={\"specification_id\": \"<spec_id>\", \"blueprint_id\": \"<bp_id>\", \"task_id\": \"<task_id>\", \"from_phase\": \"<FROM>\", \"to_phase\": \"<TO>\"})`\n"
             }
             "foreman" => {
-                "- `read_pulse`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"read_pulse\", Arguments={\"global_id\": \"<global_id>\"})`\n\
+                "- `read_pulse`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"read_pulse\", Arguments={\"specification_id\": \"<spec_id>\", \"blueprint_id\": \"<bp_id>\", \"task_id\": \"<task_id>\"})`\n\
 - `read_task_definition`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"read_task_definition\", Arguments={\"specification_id\": \"<id>\", \"blueprint_id\": \"<id>\", \"task_id\": \"<id>\"})`\n\
 - `read_specification`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"read_specification\", Arguments={\"specification_id\": \"<id>\"})`\n\
 - `read_manifest`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"read_manifest\", Arguments={})`\n\
-- `read_findings`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"read_findings\", Arguments={\"global_id\": \"<global_id>\"})`\n\
+- `read_findings`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"read_findings\", Arguments={\"specification_id\": \"<spec_id>\", \"blueprint_id\": \"<bp_id>\", \"task_id\": \"<task_id>\"})`\n\
 - `read_gates`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"read_gates\", Arguments={})`\n\
-- `patch_pulse`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"patch_pulse\", Arguments={\"global_id\": \"<global_id>\", \"patch\": [{\"op\": \"replace\", \"path\": \"/context/...\", \"value\": ...}]})`\n\
-- `append_finding`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"append_finding\", Arguments={\"global_id\": \"<global_id>\", \"type\": \"VERDICT|CHECKPOINT|LESSON|STATE_CHANGE\", \"details\": \"...\", \"verdict\": \"PASS|FAIL|REWORK\"})`\n\
-- `transition_pulse_phase`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"transition_pulse_phase\", Arguments={\"global_id\": \"<global_id>\", \"from_phase\": \"<FROM>\", \"to_phase\": \"<TO>\"})`\n\
+- `patch_pulse`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"patch_pulse\", Arguments={\"specification_id\": \"<spec_id>\", \"blueprint_id\": \"<bp_id>\", \"task_id\": \"<task_id>\", \"patch\": [{\"op\": \"replace\", \"path\": \"/context/...\", \"value\": ...}]})`\n\
+- `append_finding`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"append_finding\", Arguments={\"specification_id\": \"<spec_id>\", \"blueprint_id\": \"<bp_id>\", \"task_id\": \"<task_id>\", \"type\": \"VERDICT|CHECKPOINT|LESSON|STATE_CHANGE\", \"details\": \"...\", \"verdict\": \"PASS|FAIL|REWORK\"})`\n\
+- `transition_pulse_phase`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"transition_pulse_phase\", Arguments={\"specification_id\": \"<spec_id>\", \"blueprint_id\": \"<bp_id>\", \"task_id\": \"<task_id>\", \"from_phase\": \"<FROM>\", \"to_phase\": \"<TO>\"})`\n\
 - `transition_task`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"transition_task\", Arguments={\"specification_id\": \"<id>\", \"blueprint_id\": \"<id>\", \"task_id\": \"<id>\", \"from_status\": \"<READY|IN_PROGRESS>\", \"to_status\": \"<IN_PROGRESS|REVIEW>\"})`\n\
 *(Note: Use for initialization (`READY -> IN_PROGRESS`, automatically sets phase to `IMPLEMENTATION`) or review handoff (`IN_PROGRESS -> REVIEW`, automatically sets phase to `REVIEW` and activates Chief).)*\n"
             }
             "integrator" => {
                 "- `read_manifest`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"read_manifest\", Arguments={})`\n\
-- `read_pulse`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"read_pulse\", Arguments={\"global_id\": \"<global_id>\"})`\n\
-- `read_findings`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"read_findings\", Arguments={\"global_id\": \"<global_id>\"})`\n\
-- `industrial_merge`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"industrial_merge\", Arguments={\"global_id\": \"<global_id>\"})`\n\
-- `append_finding`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"append_finding\", Arguments={\"global_id\": \"<global_id>\", \"type\": \"LESSON\", \"details\": \"...\", \"verdict\": \"FAIL\"})`\n"
+- `read_pulse`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"read_pulse\", Arguments={\"specification_id\": \"<spec_id>\", \"blueprint_id\": \"<bp_id>\", \"task_id\": \"<task_id>\"})`\n\
+- `read_findings`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"read_findings\", Arguments={\"specification_id\": \"<spec_id>\", \"blueprint_id\": \"<bp_id>\", \"task_id\": \"<task_id>\"})`\n\
+- `industrial_merge`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"industrial_merge\", Arguments={\"specification_id\": \"<spec_id>\", \"blueprint_id\": \"<bp_id>\", \"task_id\": \"<task_id>\"})`\n\
+- `append_finding`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"append_finding\", Arguments={\"specification_id\": \"<spec_id>\", \"blueprint_id\": \"<bp_id>\", \"task_id\": \"<task_id>\", \"type\": \"LESSON\", \"details\": \"...\", \"verdict\": \"FAIL\"})`\n"
             }
             "chief" => {
-                "- `read_pulse`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"read_pulse\", Arguments={\"global_id\": \"<global_id>\"})`\n\
+                "- `read_pulse`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"read_pulse\", Arguments={\"specification_id\": \"<spec_id>\", \"blueprint_id\": \"<bp_id>\", \"task_id\": \"<task_id>\"})`\n\
 - `read_task_definition`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"read_task_definition\", Arguments={\"specification_id\": \"<id>\", \"blueprint_id\": \"<id>\", \"task_id\": \"<id>\"})`\n\
 - `read_manifest`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"read_manifest\", Arguments={})`\n\
 - `read_gates`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"read_gates\", Arguments={})`\n\
-- `read_findings`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"read_findings\", Arguments={\"global_id\": \"<global_id>\"})`\n\
-- `read_audit_log`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"read_audit_log\", Arguments={\"global_id\": \"<global_id>\"})`\n\
+- `read_findings`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"read_findings\", Arguments={\"specification_id\": \"<spec_id>\", \"blueprint_id\": \"<bp_id>\", \"task_id\": \"<task_id>\"})`\n\
+- `read_audit_log`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"read_audit_log\", Arguments={\"specification_id\": \"<spec_id>\", \"blueprint_id\": \"<bp_id>\", \"task_id\": \"<task_id>\"})`\n\
 - `transition_task`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"transition_task\", Arguments={\"specification_id\": \"<id>\", \"blueprint_id\": \"<id>\", \"task_id\": \"<id>\", \"from_status\": \"REVIEW\", \"to_status\": \"PROPOSED\"})`\n\
 *(Note: To approve review, call `transition_task` with `from_status=\"REVIEW\"` and `to_status=\"PROPOSED\"`. This automatically synchronizes the pulse phase to `PROPOSED`.)*\n"
             }
@@ -248,9 +242,9 @@ impl<'a> SpawnConfig<'a> {
 - `patch_manifest`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"patch_manifest\", Arguments={\"patch\": [{\"op\": \"add\", \"path\": \"/specifications/...\", \"value\": ...}]})`\n\
 - `verify_ears`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"verify_ears\", Arguments={\"specification_id\": \"<id>\", \"blueprint_id\": \"<id>\", \"task_id\": \"<id>\"})` *(or `{\"specification_id\": \"<id>\"}`)*\n\
 - `verify_bdd`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"verify_bdd\", Arguments={\"specification_id\": \"<id>\", \"blueprint_id\": \"<id>\"})` *(or `{\"specification_id\": \"<id>\", \"blueprint_id\": \"<id>\", \"task_id\": \"<id>\"}`)*\n\
-- `patch_pulse`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"patch_pulse\", Arguments={\"global_id\": \"<global_id>\", \"patch\": [{\"op\": \"add\", \"path\": \"/context/extra/distillate\", \"value\": ...}]})`\n\
+- `patch_pulse`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"patch_pulse\", Arguments={\"specification_id\": \"<spec_id>\", \"blueprint_id\": \"<bp_id>\", \"task_id\": \"<task_id>\", \"patch\": [{\"op\": \"add\", \"path\": \"/context/extra/distillate\", \"value\": ...}]})`\n\
 - `transition_task`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"transition_task\", Arguments={\"specification_id\": \"<id>\", \"blueprint_id\": \"<id>\", \"task_id\": \"<id>\", \"from_status\": \"<FROM>\", \"to_status\": \"READY\"})`\n\
-- `transition_pulse_phase`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"transition_pulse_phase\", Arguments={\"global_id\": \"<global_id>\", \"from_phase\": \"<FROM>\", \"to_phase\": \"IDLE\"})`\n"
+- `transition_pulse_phase`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"transition_pulse_phase\", Arguments={\"specification_id\": \"<spec_id>\", \"blueprint_id\": \"<bp_id>\", \"task_id\": \"<task_id>\", \"from_phase\": \"<FROM>\", \"to_phase\": \"IDLE\"})`\n"
             }
             "analyst" => {
                 "- `read_manifest`:\n  `call_mcp_tool(ServerName=\"furnace\", ToolName=\"read_manifest\", Arguments={})`\n\
@@ -326,6 +320,54 @@ mod tests {
             assert!(prompt.contains("# FORGE OPERATIONAL CONTEXT"));
             assert!(prompt.contains("## Furnace MCP Tools (`call_mcp_tool`)"));
             assert!(prompt.contains("ServerName=\"furnace\""));
+        }
+
+        #[test]
+        fn should_omit_global_id_completely_from_prompt_context_and_tool_templates_across_all_personas()
+         {
+            let temp_dir = tempdir().unwrap();
+            let project_path = temp_dir.path();
+            let provider = CLIProvider::new("agy".to_string());
+            let personas = [
+                "smith",
+                "inspector",
+                "auditor",
+                "foreman",
+                "integrator",
+                "chief",
+                "planner",
+                "analyst",
+            ];
+
+            for persona in personas {
+                let mut config = create_test_config(project_path);
+                config.persona_name = persona;
+                let prompt = config.build_prompt(&provider);
+
+                let op_context = prompt
+                    .split("# FORGE OPERATIONAL CONTEXT")
+                    .nth(1)
+                    .unwrap_or_else(|| {
+                        panic!("prompt for {persona} should have operational context")
+                    });
+
+                assert!(
+                    op_context.contains("task_id: T01"),
+                    "Persona {persona} operational context should contain task_id: T01"
+                );
+                assert!(
+                    op_context.contains("blueprint_id: B001"),
+                    "Persona {persona} operational context should contain blueprint_id: B001"
+                );
+                assert!(
+                    op_context.contains("specification_id: S0001"),
+                    "Persona {persona} operational context should contain specification_id: S0001"
+                );
+                assert!(
+                    !op_context.contains("global_id"),
+                    "Operational context and tool templates for {persona} should contain zero occurrences of global_id, but got: {op_context}"
+                );
+            }
         }
 
         #[test]

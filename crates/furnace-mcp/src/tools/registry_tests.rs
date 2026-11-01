@@ -277,6 +277,27 @@ mod when_using_registry_tools {
                 .contains("transitioned from READY to IN_PROGRESS")
         );
 
+        // Reject global_id in transition_task
+        let res_gid = call_tool(
+            "transition_task",
+            &json!({
+                "global_id": "S0001-B001-T01",
+                "from_status": "READY",
+                "to_status": "IN_PROGRESS"
+            }),
+            temp.path(),
+            None,
+            None,
+        )
+        .await;
+        assert!(res_gid["isError"].as_bool().unwrap());
+        assert!(
+            res_gid["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("global_id is deprecated and removed")
+        );
+
         // Verify status via read_task_definition (Note: status is in pulse/manifest, not definition anymore)
         let read_res = call_tool(
             "read_task_definition",

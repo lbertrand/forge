@@ -179,7 +179,9 @@ async fn test_call_tool_transition_task_scope_violation() {
 async fn test_call_tool_patch_pulse_scope_violation() {
     let temp = tempdir().unwrap();
     let args = serde_json::json!({
-        "global_id": "S0014-B014-T09",
+        "specification_id": "S0014",
+        "blueprint_id": "B014",
+        "task_id": "T09",
         "patch": {"context": {"failure_count": 1}}
     });
     let scope = Some("S0003-B001-T07".to_string());
@@ -203,7 +205,9 @@ async fn test_call_tool_patch_pulse_scope_violation() {
 async fn test_call_tool_append_finding_scope_violation() {
     let temp = tempdir().unwrap();
     let args = serde_json::json!({
-        "global_id": "S0014-B014-T09",
+        "specification_id": "S0014",
+        "blueprint_id": "B014",
+        "task_id": "T09",
         "agent": "INSPECTOR",
         "type": "CHECKPOINT",
         "details": "test"
@@ -229,7 +233,9 @@ async fn test_call_tool_append_finding_scope_violation() {
 async fn test_call_tool_patch_crisis_scope_violation() {
     let temp = tempdir().unwrap();
     let args = serde_json::json!({
-        "global_id": "S0014-B014-T09",
+        "specification_id": "S0014",
+        "blueprint_id": "B014",
+        "task_id": "T09",
         "patch": {"status": "STUCK"}
     });
     let scope = Some("S0003-B001-T07".to_string());
@@ -344,7 +350,9 @@ async fn test_call_tool_transition_limit() {
     .unwrap();
 
     let args = serde_json::json!({
-        "global_id": "S0003-B001-T07",
+        "specification_id": "S0003",
+        "blueprint_id": "B001",
+        "task_id": "T07",
         "from_phase": "IDLE",
         "to_phase": "IMPLEMENTATION"
     });
@@ -385,7 +393,9 @@ async fn test_call_tool_transition_limit() {
 
     // Third call to a non-transition mutating tool should also fail due to post-transition lock
     let args_finding = serde_json::json!({
-        "global_id": "S0003-B001-T07",
+        "specification_id": "S0003",
+        "blueprint_id": "B001",
+        "task_id": "T07",
         "type": "VERDICT",
         "verdict": "PASS",
         "details": "Test finding"
@@ -424,4 +434,24 @@ fn test_list_tools_filtering() {
         .iter()
         .any(|t| t["name"] == "read_task_definition");
     assert!(has_read_task);
+}
+
+mod when_calling_tools_with_deprecated_parameters {
+    use super::*;
+
+    #[tokio::test]
+    async fn should_reject_global_id_with_deprecation_error() {
+        let temp = tempdir().unwrap();
+        let args = serde_json::json!({
+            "global_id": "S0001-B001-T01"
+        });
+        let res = call_tool("read_pulse", &args, temp.path(), None).await;
+        assert!(res["isError"].as_bool().unwrap());
+        assert!(
+            res["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("global_id is deprecated and removed")
+        );
+    }
 }

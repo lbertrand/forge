@@ -3,11 +3,13 @@ pub fn list_tools() -> serde_json::Value {
         "tools": [
             {
                 "name": "read_pulse",
-                "description": "Get the transient operational state for a task (context, checkpoints, memory). Use global_id (e.g., S0001-B001-T01, defaults to task scope if omitted).",
+                "description": "Get the transient operational state for a task (context, checkpoints, memory). Use (specification_id, blueprint_id, task_id) (defaults to task scope if omitted).",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
-                        "global_id": { "type": "string", "description": "The global ID of the task (defaults to current task scope if omitted)." }
+                        "specification_id": { "type": "string", "description": "The specification ID of the task (defaults to current task scope if omitted)." },
+                        "blueprint_id": { "type": "string", "description": "The blueprint ID of the task (defaults to current task scope if omitted)." },
+                        "task_id": { "type": "string", "description": "The task ID (defaults to current task scope if omitted)." }
                     }
                 }
             },
@@ -17,7 +19,9 @@ pub fn list_tools() -> serde_json::Value {
                 "inputSchema": {
                     "type": "object",
                     "properties": {
-                        "global_id": { "type": "string", "description": "The global ID of the task (defaults to current task scope if omitted)." },
+                        "specification_id": { "type": "string", "description": "The specification ID of the task (defaults to current task scope if omitted)." },
+                        "blueprint_id": { "type": "string", "description": "The blueprint ID of the task (defaults to current task scope if omitted)." },
+                        "task_id": { "type": "string", "description": "The task ID (defaults to current task scope if omitted)." },
                         "patch": {
                            "anyOf": [
                                 { "type": "object" },
@@ -34,7 +38,9 @@ pub fn list_tools() -> serde_json::Value {
                 "inputSchema": {
                     "type": "object",
                     "properties": {
-                        "global_id": { "type": "string", "description": "The global ID of the task (defaults to current task scope if omitted)." },
+                        "specification_id": { "type": "string", "description": "The specification ID of the task (defaults to current task scope if omitted)." },
+                        "blueprint_id": { "type": "string", "description": "The blueprint ID of the task (defaults to current task scope if omitted)." },
+                        "task_id": { "type": "string", "description": "The task ID (defaults to current task scope if omitted)." },
                         "from_phase": { "enum": ["IDLE", "IMPLEMENTATION", "INSPECTION_PENDING", "INSPECTION", "AUDIT_PENDING", "AUDIT", "REVIEW_PENDING", "REVIEW", "REWORK_REQUIRED", "PROPOSED"] },
                         "to_phase": { "enum": ["IDLE", "IMPLEMENTATION", "INSPECTION_PENDING", "INSPECTION", "AUDIT_PENDING", "AUDIT", "REVIEW_PENDING", "REVIEW", "REWORK_REQUIRED", "PROPOSED"] }
                     },
@@ -43,11 +49,13 @@ pub fn list_tools() -> serde_json::Value {
             },
             {
                 "name": "read_crisis",
-                "description": "Read the crisis report for a task. Use global_id (e.g., S0001-B001-T01, defaults to task scope if omitted).",
+                "description": "Read the crisis report for a task. Use (specification_id, blueprint_id, task_id) (defaults to task scope if omitted).",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
-                        "global_id": { "type": "string", "description": "The global ID of the task (defaults to current task scope if omitted)." }
+                        "specification_id": { "type": "string", "description": "The specification ID of the task (defaults to current task scope if omitted)." },
+                        "blueprint_id": { "type": "string", "description": "The blueprint ID of the task (defaults to current task scope if omitted)." },
+                        "task_id": { "type": "string", "description": "The task ID (defaults to current task scope if omitted)." }
                     }
                 }
             },
@@ -57,7 +65,9 @@ pub fn list_tools() -> serde_json::Value {
                 "inputSchema": {
                     "type": "object",
                     "properties": {
-                        "global_id": { "type": "string", "description": "The global ID of the task (defaults to current task scope if omitted)." },
+                        "specification_id": { "type": "string", "description": "The specification ID of the task (defaults to current task scope if omitted)." },
+                        "blueprint_id": { "type": "string", "description": "The blueprint ID of the task (defaults to current task scope if omitted)." },
+                        "task_id": { "type": "string", "description": "The task ID (defaults to current task scope if omitted)." },
                         "patch": {
                             "anyOf": [
                                 { "type": "object" },
@@ -70,11 +80,13 @@ pub fn list_tools() -> serde_json::Value {
             },
             {
                 "name": "read_audit_log",
-                "description": "Read and filter the facility audit log. Filtering by global_id or agent is recommended.",
+                "description": "Read and filter the facility audit log.",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
-                        "global_id": { "type": "string", "description": "Filter by task global ID (defaults to current task scope if omitted)." },
+                        "specification_id": { "type": "string", "description": "Filter by task specification ID." },
+                        "blueprint_id": { "type": "string", "description": "Filter by task blueprint ID." },
+                        "task_id": { "type": "string", "description": "Filter by task ID." },
                         "agent": {
                             "enum": ["FOREMAN", "SMITH", "INSPECTOR", "AUDITOR", "ANALYST", "PLANNER", "CHIEF", "GOVERNOR", "INTEGRATOR"],
                             "description": "Filter by the agent role that performed the action."
@@ -85,11 +97,13 @@ pub fn list_tools() -> serde_json::Value {
             },
             {
                 "name": "read_findings",
-                "description": "Read the findings log for a task. Use global_id (e.g., S0001-B001-T01, defaults to task scope if omitted).",
+                "description": "Read the findings log for a task. Use (specification_id, blueprint_id, task_id) (defaults to task scope if omitted).",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
-                        "global_id": { "type": "string", "description": "The global ID of the task (defaults to current task scope if omitted)." }
+                        "specification_id": { "type": "string", "description": "The specification ID of the task (defaults to current task scope if omitted)." },
+                        "blueprint_id": { "type": "string", "description": "The blueprint ID of the task (defaults to current task scope if omitted)." },
+                        "task_id": { "type": "string", "description": "The task ID (defaults to current task scope if omitted)." }
                     }
                 }
             },
@@ -99,7 +113,9 @@ pub fn list_tools() -> serde_json::Value {
                 "inputSchema": {
                     "type": "object",
                     "properties": {
-                        "global_id": { "type": "string", "description": "The global ID of the task (defaults to current task scope if omitted)." },
+                        "specification_id": { "type": "string", "description": "The specification ID of the task (defaults to current task scope if omitted)." },
+                        "blueprint_id": { "type": "string", "description": "The blueprint ID of the task (defaults to current task scope if omitted)." },
+                        "task_id": { "type": "string", "description": "The task ID (defaults to current task scope if omitted)." },
                         "agent": { "enum": ["FOREMAN", "SMITH", "INSPECTOR", "AUDITOR", "ANALYST", "PLANNER", "CHIEF", "GOVERNOR", "INTEGRATOR"] },
                         "type": { "enum": ["VERDICT", "CHECKPOINT", "LESSON", "STATE_CHANGE"] },
                         "verdict": { "enum": ["PASS", "FAIL", "REWORK"] },
@@ -115,7 +131,9 @@ pub fn list_tools() -> serde_json::Value {
                 "inputSchema": {
                     "type": "object",
                     "properties": {
-                        "global_id": { "type": "string", "description": "The task global ID (defaults to current task scope if omitted)." },
+                        "specification_id": { "type": "string", "description": "The specification ID of the task (defaults to current task scope if omitted)." },
+                        "blueprint_id": { "type": "string", "description": "The blueprint ID of the task (defaults to current task scope if omitted)." },
+                        "task_id": { "type": "string", "description": "The task ID (defaults to current task scope if omitted)." },
                         "agent": { "enum": ["FOREMAN", "SMITH", "INSPECTOR", "AUDITOR", "ANALYST", "PLANNER", "CHIEF", "GOVERNOR", "INTEGRATOR"] },
                         "details": { "type": "string", "description": "The audit message." },
                         "type": { "type": "string", "default": "AUDIT" }

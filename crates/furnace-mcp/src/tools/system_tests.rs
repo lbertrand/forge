@@ -59,7 +59,11 @@ mod when_reading_pulses {
         let temp = tempdir().unwrap();
         let res = call_tool(
             "read_pulse",
-            &json!({"global_id": "S1-B1-T1"}),
+            &json!({
+                "specification_id": "S1",
+                "blueprint_id": "B1",
+                "task_id": "T1"
+            }),
             temp.path(),
             None,
             None,
@@ -73,7 +77,7 @@ mod when_reading_pulses {
     }
 
     #[tokio::test]
-    async fn should_fail_when_global_id_is_missing() {
+    async fn should_fail_when_task_identity_is_missing() {
         let temp = tempdir().unwrap();
         let res = call_tool("read_pulse", &json!({}), temp.path(), None, None).await;
         assert!(res["isError"].as_bool().unwrap());
@@ -81,12 +85,32 @@ mod when_reading_pulses {
             res["content"][0]["text"]
                 .as_str()
                 .unwrap()
-                .contains("Missing required parameter: global_id")
+                .contains("Missing specification_id")
         );
     }
 
     #[tokio::test]
-    async fn should_fallback_to_scope_when_global_id_is_missing() {
+    async fn should_reject_deprecated_global_id() {
+        let temp = tempdir().unwrap();
+        let res = call_tool(
+            "read_pulse",
+            &json!({"global_id": "S1-B1-T1"}),
+            temp.path(),
+            None,
+            None,
+        )
+        .await;
+        assert!(res["isError"].as_bool().unwrap());
+        assert!(
+            res["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("global_id is deprecated and removed")
+        );
+    }
+
+    #[tokio::test]
+    async fn should_fallback_to_scope_when_task_identity_is_missing() {
         let temp = tempdir().unwrap();
         let root = temp.path();
         let runtime_dir = root.join("forge/_runtime/tasks/S1-B1-T1");
@@ -139,7 +163,9 @@ mod when_patching_pulses {
         .unwrap();
 
         let patch = json!({
-            "global_id": "S1-B1-T1",
+            "specification_id": "S1",
+            "blueprint_id": "B1",
+            "task_id": "T1",
             "patch": [
                 { "op": "replace", "path": "/context/failure_count", "value": 5 }
             ]
@@ -168,7 +194,9 @@ mod when_patching_pulses {
         .unwrap();
 
         let patch = json!({
-            "global_id": "S1-B1-T1",
+            "specification_id": "S1",
+            "blueprint_id": "B1",
+            "task_id": "T1",
             "patch": [
                 { "op": "invalid_op", "path": "/status", "value": "STUCK" }
             ]
@@ -183,7 +211,12 @@ mod when_patching_pulses {
         let temp = tempdir().unwrap();
         let res = call_tool(
             "patch_pulse",
-            &json!({"global_id": "S1", "patch": "not an array"}),
+            &json!({
+                "specification_id": "S1",
+                "blueprint_id": "B1",
+                "task_id": "T1",
+                "patch": "not an array"
+            }),
             temp.path(),
             None,
             None,
@@ -193,7 +226,7 @@ mod when_patching_pulses {
     }
 
     #[tokio::test]
-    async fn should_fail_when_global_id_is_missing() {
+    async fn should_fail_when_task_identity_is_missing() {
         let temp = tempdir().unwrap();
         let res = call_tool("patch_pulse", &json!({}), temp.path(), None, None).await;
         assert!(res["isError"].as_bool().unwrap());
@@ -201,7 +234,30 @@ mod when_patching_pulses {
             res["content"][0]["text"]
                 .as_str()
                 .unwrap()
-                .contains("Missing required parameter: global_id")
+                .contains("Missing specification_id")
+        );
+    }
+
+    #[tokio::test]
+    async fn should_reject_deprecated_global_id() {
+        let temp = tempdir().unwrap();
+        let res = call_tool(
+            "patch_pulse",
+            &json!({
+                "global_id": "S1-B1-T1",
+                "patch": []
+            }),
+            temp.path(),
+            None,
+            None,
+        )
+        .await;
+        assert!(res["isError"].as_bool().unwrap());
+        assert!(
+            res["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("global_id is deprecated and removed")
         );
     }
 }
@@ -225,7 +281,11 @@ mod when_reading_crises {
 
         let res = call_tool(
             "read_crisis",
-            &json!({"global_id": "S1-B1-T1"}),
+            &json!({
+                "specification_id": "S1",
+                "blueprint_id": "B1",
+                "task_id": "T1"
+            }),
             root,
             None,
             None,
@@ -259,7 +319,9 @@ mod when_patching_crises {
         .unwrap();
 
         let patch = json!({
-            "global_id": "S1-B1-T1",
+            "specification_id": "S1",
+            "blueprint_id": "B1",
+            "task_id": "T1",
             "patch": [
                 { "op": "replace", "path": "/reason", "value": "New reason" }
             ]
@@ -306,18 +368,22 @@ mod when_patching_pulses_and_crises {
 
         // Patch Pulse (using GOVERNOR to bypass status lock)
         let patch = json!({
+            "specification_id": "S1",
+            "blueprint_id": "B1",
+            "task_id": "T1",
             "patch": [
                 { "op": "replace", "path": "/context/status", "value": "STUCK" }
-            ],
-            "global_id": "S1-B1-T1"
+            ]
         });
         let res = call_tool("patch_pulse", &patch, root, Some(AgentRole::Governor), None).await;
         assert!(!res["isError"].as_bool().unwrap());
 
         // Patch Crisis (Strategic merge)
         let crisis_patch = json!({
-            "patch": { "reason": "Updated reason" },
-            "global_id": "S1-B1-T1"
+            "specification_id": "S1",
+            "blueprint_id": "B1",
+            "task_id": "T1",
+            "patch": { "reason": "Updated reason" }
         });
         let res = call_tool("patch_crisis", &crisis_patch, root, None, None).await;
         assert!(!res["isError"].as_bool().unwrap());
@@ -399,7 +465,7 @@ mod when_reading_audit_logs {
     }
 
     #[tokio::test]
-    async fn should_support_filtering_by_global_id_and_timestamp() {
+    async fn should_support_filtering_by_task_identity_and_timestamp() {
         let temp = tempdir().unwrap();
         let root = temp.path();
 
@@ -408,8 +474,8 @@ mod when_reading_audit_logs {
         fs::create_dir_all(&audit_dir).unwrap();
 
         let entries_raw = [
-            json!({"ts": 100, "tool": "t1", "params": {}, "res": {}, "dur_ms": 1, "global_id": "S1", "agent": "SMITH", "type": "TOOL"}),
-            json!({"ts": 200, "tool": "t2", "params": {}, "res": {}, "dur_ms": 1, "global_id": "S2", "agent": "AUDITOR", "type": "TOOL"}),
+            json!({"ts": 100, "tool": "t1", "params": {}, "res": {}, "dur_ms": 1, "global_id": "S1-B1-T1", "agent": "SMITH", "type": "TOOL"}),
+            json!({"ts": 200, "tool": "t2", "params": {}, "res": {}, "dur_ms": 1, "global_id": "S2-B2-T2", "agent": "AUDITOR", "type": "TOOL"}),
         ];
         let log_content = entries_raw
             .iter()
@@ -420,7 +486,7 @@ mod when_reading_audit_logs {
         fs::write(audit_dir.join("audit.log"), log_content).unwrap();
 
         // Create task-specific log
-        let task_dir = root.join("forge/_runtime/tasks/S1");
+        let task_dir = root.join("forge/_runtime/tasks/S1-B1-T1");
         fs::create_dir_all(&task_dir).unwrap();
         fs::write(
             task_dir.join("audit.log"),
@@ -428,10 +494,14 @@ mod when_reading_audit_logs {
         )
         .unwrap();
 
-        // Filter by gid (should look in task-specific log)
+        // Filter by task identity (should look in task-specific log)
         let res = call_tool(
             "read_audit_log",
-            &json!({"global_id": "S1"}),
+            &json!({
+                "specification_id": "S1",
+                "blueprint_id": "B1",
+                "task_id": "T1"
+            }),
             root,
             None,
             None,
@@ -441,9 +511,9 @@ mod when_reading_audit_logs {
         let val: serde_json::Value = serde_json::from_str(text).unwrap();
         let filtered = val["entries"].as_array().unwrap();
         assert_eq!(filtered.len(), 1);
-        assert_eq!(filtered[0]["global_id"], "S1");
+        assert_eq!(filtered[0]["global_id"], "S1-B1-T1");
 
-        // Filter by since_secs (looks in global log if no gid provided)
+        // Filter by since_secs (looks in global log if no task identity provided)
         let res = call_tool(
             "read_audit_log",
             &json!({"since_secs": 150}),
@@ -481,7 +551,11 @@ mod when_reading_findings {
 
         let res = call_tool(
             "read_findings",
-            &json!({"global_id": "S1-B1-T1"}),
+            &json!({
+                "specification_id": "S1",
+                "blueprint_id": "B1",
+                "task_id": "T1"
+            }),
             root,
             None,
             None,
@@ -507,7 +581,9 @@ mod when_appending_findings {
         fs::create_dir_all(&task_dir).unwrap();
 
         let params = json!({
-            "global_id": "S1-B1-T1",
+            "specification_id": "S1",
+            "blueprint_id": "B1",
+            "task_id": "T1",
             "type": "CHECKPOINT",
             "details": "Saved state",
             "agent": "FOREMAN"
@@ -530,7 +606,9 @@ mod when_appending_audit_entries {
         let root = temp.path();
 
         let params = json!({
-            "global_id": "S1-B1-T1",
+            "specification_id": "S1",
+            "blueprint_id": "B1",
+            "task_id": "T1",
             "details": "Manual audit entry",
             "agent": "CHIEF"
         });
@@ -563,7 +641,9 @@ mod when_transitioning_pulse_phases {
         .unwrap();
 
         let params = json!({
-            "global_id": "S1-B1-T1",
+            "specification_id": "S1",
+            "blueprint_id": "B1",
+            "task_id": "T1",
             "from_phase": "IDLE",
             "to_phase": "IMPLEMENTATION"
         });
@@ -590,7 +670,13 @@ mod when_transitioning_pulse_phases {
         let root = temp.path();
         let res = call_tool(
             "transition_pulse_phase",
-            &json!({"global_id": "S1", "from_phase": "INVALID", "to_phase": "IDLE"}),
+            &json!({
+                "specification_id": "S1",
+                "blueprint_id": "B1",
+                "task_id": "T1",
+                "from_phase": "INVALID",
+                "to_phase": "IDLE"
+            }),
             root,
             None,
             None,
@@ -611,7 +697,13 @@ mod when_transitioning_pulse_phases {
         let root = temp.path();
         let res = call_tool(
             "transition_pulse_phase",
-            &json!({"global_id": "S1", "from_phase": "IDLE", "to_phase": "INVALID"}),
+            &json!({
+                "specification_id": "S1",
+                "blueprint_id": "B1",
+                "task_id": "T1",
+                "from_phase": "IDLE",
+                "to_phase": "INVALID"
+            }),
             root,
             None,
             None,

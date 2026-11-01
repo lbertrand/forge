@@ -31,6 +31,23 @@ mod when_listing_available_tools {
         assert!(names.contains(&"verify_modularity"));
         assert!(names.contains(&"read_audit_log"));
     }
+
+    #[tokio::test]
+    async fn should_contain_zero_occurrences_of_global_id_in_any_tool_schema() {
+        let _guard = TEST_MUTEX
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let tools = list_tools(None);
+        let tool_list = tools["tools"].as_array().unwrap();
+        for tool in tool_list {
+            let schema_str = serde_json::to_string(tool).unwrap();
+            let tool_name = tool["name"].as_str().unwrap();
+            assert!(
+                !schema_str.contains("\"global_id\""),
+                "Tool '{tool_name}' schema still contains global_id: {schema_str}"
+            );
+        }
+    }
 }
 
 mod when_calling_unknown_tools {

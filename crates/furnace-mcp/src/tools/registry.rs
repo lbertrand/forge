@@ -129,9 +129,11 @@ pub fn list_tools() -> serde_json::Value {
                 "inputSchema": {
                     "type": "object",
                     "properties": {
-                        "global_id": { "type": "string", "description": "The global ID of the task to merge (e.g., S0001-B001-T01)." }
+                        "specification_id": { "type": "string", "description": "The specification ID of the task." },
+                        "blueprint_id": { "type": "string", "description": "The blueprint ID of the task." },
+                        "task_id": { "type": "string", "description": "The task ID." }
                     },
-                    "required": ["global_id"]
+                    "required": ["specification_id", "blueprint_id", "task_id"]
                 }
             }
         ]
@@ -145,6 +147,12 @@ pub async fn call_tool(
     role: Option<forge_core::pure::task_machine::role::AgentRole>,
     scope: Option<String>,
 ) -> serde_json::Value {
+    if arguments.get("global_id").is_some() {
+        return crate::tools::tool_error(
+            "global_id is deprecated and removed. Use specification_id, blueprint_id, and/or task_id.",
+        );
+    }
+
     match name {
         "read_gates" => handle_read_gates(project_root, scope),
         "read_manifest" => handle_read_manifest(project_root, scope),
@@ -165,8 +173,10 @@ pub async fn call_tool(
             super::spec_task_tools::handle_write_task_definition(arguments, project_root)
         }
         "patch_manifest" => handle_patch_manifest(arguments, project_root, role, scope),
-        "transition_task" => handle_transition_task(arguments, project_root, role),
-        "industrial_merge" => handle_industrial_merge(arguments, project_root),
+        "transition_task" => {
+            handle_transition_task(arguments, project_root, role, scope.as_deref())
+        }
+        "industrial_merge" => handle_industrial_merge(arguments, project_root, scope.as_deref()),
         _ => crate::tools::tool_error(format!("Unknown registry tool: {name}")),
     }
 }
@@ -174,14 +184,21 @@ pub async fn call_tool(
 fn handle_industrial_merge(
     arguments: &serde_json::Value,
     project_root: &std::path::Path,
+    scope: Option<&str>,
 ) -> serde_json::Value {
-    let Some(global_id) = arguments["global_id"].as_str() else {
-        return crate::tools::tool_error("Missing required parameter: global_id");
-    };
+    let identity =
+        match forge_core::pure::identity::FacilityIdentity::from_json_or_scope(arguments, scope) {
+            Ok(id) => id,
+            Err(e) => return crate::tools::tool_error(e.to_string()),
+        };
+    if let Err(e) = identity.validate_task() {
+        return crate::tools::tool_error(e.to_string());
+    }
+    let global_id = identity.to_canonical_id();
 
     let service =
         forge_core::industrial::merge::IndustrialMergeService::new(project_root.to_path_buf());
-    match service.perform_industrial_merge(global_id) {
+    match service.perform_industrial_merge(&global_id) {
         Ok(()) => crate::tools::tool_result(format!("Task {global_id} integrated successfully")),
         Err(e) => crate::tools::tool_error(format!("Error merging task {global_id}: {e}")),
     }
@@ -313,28 +330,16 @@ fn handle_transition_task(
     arguments: &serde_json::Value,
     project_root: &std::path::Path,
     role: Option<forge_core::pure::task_machine::role::AgentRole>,
+    scope: Option<&str>,
 ) -> serde_json::Value {
-    let spec_id = arguments["specification_id"].as_str();
-    let bp_id = arguments["blueprint_id"].as_str();
-    let task_id = arguments["task_id"].as_str();
-    let gid_param = arguments["global_id"].as_str();
-
-    // Support both explicit IDs OR a global_id string (S0001-B001-T01)
-    let (s_id, b_id, t_id) = if let (Some(s), Some(b), Some(t)) = (spec_id, bp_id, task_id) {
-        (s.to_string(), b.to_string(), t.to_string())
-    } else if let Some(gid) = gid_param {
-        let mut parts = gid.split('-');
-        let (Some(s), Some(b), Some(t)) = (parts.next(), parts.next(), parts.next()) else {
-            return crate::tools::tool_error(format!(
-                "Invalid global_id format: {gid}. Expected Sxxx-Bxxx-Txxx"
-            ));
+    let identity =
+        match forge_core::pure::identity::FacilityIdentity::from_json_or_scope(arguments, scope) {
+            Ok(id) => id,
+            Err(e) => return crate::tools::tool_error(e.to_string()),
         };
-        (s.to_string(), b.to_string(), t.to_string())
-    } else {
-        return crate::tools::tool_error(
-            "Missing task identification: provide (specification_id, blueprint_id, task_id) OR (global_id)",
-        );
-    };
+    if let Err(e) = identity.validate_task() {
+        return crate::tools::tool_error(e.to_string());
+    }
 
     let Some(from_status_str) = arguments["from_status"].as_str() else {
         return crate::tools::tool_error("Missing required parameter: from_status");
@@ -384,17 +389,14 @@ fn handle_transition_task(
         None
     };
 
-    let task_dir = project_root
-        .join("forge/registry/specifications")
-        .join(&s_id)
-        .join("blueprints")
-        .join(&b_id)
-        .join("tasks");
-    let path_json = task_dir.join(format!("{t_id}.json"));
-    let path_md = task_dir.join(format!("{t_id}.md"));
-    let path = if path_md.exists() { path_md } else { path_json };
+    let path_md = identity.to_workspace_path(project_root);
+    let path = if path_md.exists() {
+        path_md
+    } else {
+        path_md.with_extension("json")
+    };
 
-    let global_id = format!("{s_id}-{b_id}-{t_id}");
+    let global_id = identity.to_canonical_id();
     match forge_core::registry::transition_task(
         &path,
         from_status,

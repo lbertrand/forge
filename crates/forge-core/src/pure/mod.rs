@@ -9,6 +9,7 @@ pub mod ears_parser;
 pub mod error_classification;
 pub mod file_system;
 pub mod graph_solver;
+pub mod identity;
 pub mod json_patch;
 pub mod merge_engine;
 #[cfg(test)]

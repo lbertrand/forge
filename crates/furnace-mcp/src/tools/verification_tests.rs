@@ -118,7 +118,7 @@ mod when_verifying_ears_syntax {
     }
 
     #[tokio::test]
-    async fn should_validate_task_file_by_ids_and_global_id() {
+    async fn should_validate_task_file_by_ids_and_reject_global_id() {
         let temp = tempdir().unwrap();
         let task_dir = temp
             .path()
@@ -156,7 +156,7 @@ mod when_verifying_ears_syntax {
                 .contains("All EARS requirements valid in S0001-B001-T01")
         );
 
-        // Validate via global_id
+        // Reject via global_id
         let res2 = call_tool(
             "verify_ears",
             &json!({
@@ -167,12 +167,12 @@ mod when_verifying_ears_syntax {
             None,
         )
         .await;
-        assert!(!res2["isError"].as_bool().unwrap());
+        assert!(res2["isError"].as_bool().unwrap());
         assert!(
             res2["content"][0]["text"]
                 .as_str()
                 .unwrap()
-                .contains("All EARS requirements valid in S0001-B001-T01")
+                .contains("global_id is deprecated and removed")
         );
     }
 
@@ -381,7 +381,8 @@ mod when_verifying_bdd_syntax {
         let res = call_tool(
             "verify_bdd",
             &json!({
-                "global_id": "S0001-B001"
+                "specification_id": "S0001",
+                "blueprint_id": "B001"
             }),
             temp.path(),
             None,
