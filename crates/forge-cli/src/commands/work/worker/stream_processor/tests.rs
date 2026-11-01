@@ -768,6 +768,59 @@ mod when_handling_other_stream_events {
         assert_eq!(ctx.last_line.as_deref(), Some("Buffered text"));
         assert!(ctx.text_buffer.is_empty());
     }
+
+    #[test]
+    fn should_verify_complete_closed_loop_synthetic_stream_sequence() {
+        let mut fixture = TestContextFixture::new();
+        let mut ctx = fixture.as_context("SMITH", "S0024-B001-T03");
+
+        let events = [
+            // 1. Session Init
+            r#"{"event":"init","conversation_id":"conv-test-123"}"#,
+            // 2. Read File
+            r#"{"event":"step_update","step_update":{"step_index":1,"state":"ACTIVE","step_type":"tool","tool_name":"read_file","tool_info":{"parameters":{"Path":"crates/forge-cli/src/main.rs","StartLine":10,"EndLine":25}}}}"#,
+            // 3. Edit File
+            r#"{"event":"step_update","step_update":{"step_index":2,"state":"ACTIVE","step_type":"tool","tool_name":"edit_file","tool_info":{"parameters":{"Path":"crates/forge-cli/src/main.rs"}}}}"#,
+            // 4. Furnace Write Task Definition
+            r#"{"event":"step_update","step_update":{"step_index":3,"state":"ACTIVE","step_type":"tool","tool_name":"call_mcp_tool","tool_info":{"parameters":{"ServerName":"furnace","ToolName":"write_task_definition","Arguments":{"specification_id":"S0024","blueprint_id":"B001","task_id":"T03"}}}}}"#,
+            // 5. Furnace Verify EARS
+            r#"{"event":"step_update","step_update":{"step_index":4,"state":"ACTIVE","step_type":"tool","tool_name":"call_mcp_tool","tool_info":{"parameters":{"ServerName":"furnace","ToolName":"verify_ears","Arguments":{"specification_id":"S0024","blueprint_id":"B001","task_id":"T01"}}}}}"#,
+            // 6. Native Grep Search with Path
+            r#"{"event":"step_update","step_update":{"step_index":5,"state":"ACTIVE","step_type":"tool","tool_name":"grep_search","tool_info":{"parameters":{"Query":"status","SearchPath":"crates/frontend"}}}}"#,
+            // 7. Tool Error Event
+            r#"{"event":"step_update","step_update":{"step_index":6,"state":"ERROR","step_type":"tool","tool_name":"run_command","error":{"message":"process returned exit code 101"}}}"#,
+            // 8. Agent response text stream
+            r#"{"event":"step_update","step_update":{"step_index":7,"state":"ACTIVE","step_type":"agent_response","text_delta":"Completed verification pulse successfully.\n"}}"#,
+            // 9. Result completion
+            r#"{"event":"result","result":{"status":"SUCCESS","duration_seconds":3.5}}"#,
+        ];
+
+        let mut captured_lines = Vec::new();
+        for event_line in events {
+            let handled = process_stream_line(event_line, &mut None, &mut ctx);
+            assert!(handled, "Stream line failed to parse: {event_line}");
+            if let Some(l) = ctx.last_line.as_deref()
+                && captured_lines.last().map(|s: &String| s.as_str()) != Some(l)
+            {
+                captured_lines.push(l.to_string());
+            }
+        }
+
+        assert_eq!(
+            captured_lines,
+            vec![
+                "Session initialized (Conversation: conv-test-123)",
+                "🔍 Read: crates/forge-cli/src/main.rs (L10-25)",
+                "✎ Edit: crates/forge-cli/src/main.rs",
+                "📖 Write Task: S0024-B001-T03",
+                "🛡 Verify EARS: S0024-B001-T01",
+                "🔍 Grep: \"status\" in crates/frontend",
+                "⚠ Tool Failed (run_command): process returned exit code 101",
+                "Completed verification pulse successfully."
+            ]
+        );
+        assert_eq!(*ctx.critical_error, None);
+    }
 }
 
 mod when_formatting_mcp_tools {
@@ -882,6 +935,23 @@ mod when_formatting_furnace_tools {
     }
 
     #[test]
+    fn should_format_furnace_write_task_definition() {
+        let params = serde_json::json!({
+            "ServerName": "furnace",
+            "ToolName": "write_task_definition",
+            "Arguments": {
+                "specification_id": "S0024",
+                "blueprint_id": "B001",
+                "task_id": "T03"
+            }
+        });
+        assert_eq!(
+            format_tool_call("call_mcp_tool", Some(&params), "S0001-B001-T01"),
+            "📖 Write Task: S0024-B001-T03"
+        );
+    }
+
+    #[test]
     fn should_format_furnace_read_task_definition() {
         let params = serde_json::json!({
             "ServerName": "furnace",
@@ -891,6 +961,23 @@ mod when_formatting_furnace_tools {
         assert_eq!(
             format_tool_call("call_mcp_tool", Some(&params), "S0001-B001-T01"),
             "📖 Read Task: T01"
+        );
+    }
+
+    #[test]
+    fn should_format_furnace_read_task_definition_with_composed_id() {
+        let params = serde_json::json!({
+            "ServerName": "furnace",
+            "ToolName": "read_task_definition",
+            "Arguments": {
+                "specification_id": "S0024",
+                "blueprint_id": "B001",
+                "task_id": "T03"
+            }
+        });
+        assert_eq!(
+            format_tool_call("call_mcp_tool", Some(&params), "S0001-B001-T01"),
+            "📖 Read Task: S0024-B001-T03"
         );
     }
 
@@ -921,6 +1008,19 @@ mod when_formatting_furnace_tools {
     }
 
     #[test]
+    fn should_format_furnace_write_specification() {
+        let params = serde_json::json!({
+            "ServerName": "furnace",
+            "ToolName": "write_specification",
+            "Arguments": {"specification_id": "S0024"}
+        });
+        assert_eq!(
+            format_tool_call("call_mcp_tool", Some(&params), "S0001-B001-T01"),
+            "📖 Write Specification: S0024"
+        );
+    }
+
+    #[test]
     fn should_format_furnace_read_specification_empty() {
         let params = serde_json::json!({
             "ServerName": "furnace",
@@ -943,6 +1043,38 @@ mod when_formatting_furnace_tools {
         assert_eq!(
             format_tool_call("call_mcp_tool", Some(&params), "S0001-B001-T01"),
             "📖 Read Blueprint: B001"
+        );
+    }
+
+    #[test]
+    fn should_format_furnace_read_blueprint_with_composed_id() {
+        let params = serde_json::json!({
+            "ServerName": "furnace",
+            "ToolName": "read_blueprint",
+            "Arguments": {
+                "specification_id": "S0024",
+                "blueprint_id": "B001"
+            }
+        });
+        assert_eq!(
+            format_tool_call("call_mcp_tool", Some(&params), "S0001-B001-T01"),
+            "📖 Read Blueprint: S0024-B001"
+        );
+    }
+
+    #[test]
+    fn should_format_furnace_write_blueprint() {
+        let params = serde_json::json!({
+            "ServerName": "furnace",
+            "ToolName": "write_blueprint",
+            "Arguments": {
+                "specification_id": "S0024",
+                "blueprint_id": "B001"
+            }
+        });
+        assert_eq!(
+            format_tool_call("call_mcp_tool", Some(&params), "S0001-B001-T01"),
+            "📖 Write Blueprint: S0024-B001"
         );
     }
 
@@ -1108,6 +1240,23 @@ mod when_formatting_furnace_tools {
     }
 
     #[test]
+    fn should_format_furnace_verify_ears_with_composed_id() {
+        let params = serde_json::json!({
+            "ServerName": "furnace",
+            "ToolName": "verify_ears",
+            "Arguments": {
+                "specification_id": "S0024",
+                "blueprint_id": "B001",
+                "task_id": "T01"
+            }
+        });
+        assert_eq!(
+            format_tool_call("call_mcp_tool", Some(&params), "S0001-B001-T01"),
+            "🛡 Verify EARS: S0024-B001-T01"
+        );
+    }
+
+    #[test]
     fn should_format_furnace_verify_bdd() {
         let params = serde_json::json!({
             "ServerName": "furnace",
@@ -1116,6 +1265,47 @@ mod when_formatting_furnace_tools {
         assert_eq!(
             format_tool_call("call_mcp_tool", Some(&params), "S0001-B001-T01"),
             "🛡 Verify BDD"
+        );
+    }
+
+    #[test]
+    fn should_format_furnace_verify_bdd_with_composed_id() {
+        let params = serde_json::json!({
+            "ServerName": "furnace",
+            "ToolName": "verify_bdd",
+            "Arguments": {
+                "specification_id": "S0024",
+                "blueprint_id": "B001",
+                "task_id": "T02"
+            }
+        });
+        assert_eq!(
+            format_tool_call("call_mcp_tool", Some(&params), "S0001-B001-T01"),
+            "🛡 Verify BDD: S0024-B001-T02"
+        );
+    }
+
+    #[test]
+    fn should_format_furnace_verify_mutation() {
+        let params = serde_json::json!({
+            "ServerName": "furnace",
+            "ToolName": "verify_mutation"
+        });
+        assert_eq!(
+            format_tool_call("call_mcp_tool", Some(&params), "S0001-B001-T01"),
+            "🛡 Verify Mutation"
+        );
+    }
+
+    #[test]
+    fn should_format_furnace_run_quality_gates() {
+        let params = serde_json::json!({
+            "ServerName": "furnace",
+            "ToolName": "run_quality_gates"
+        });
+        assert_eq!(
+            format_tool_call("call_mcp_tool", Some(&params), "S0001-B001-T01"),
+            "🛡 Run Quality Gates"
         );
     }
 
@@ -1186,11 +1376,35 @@ mod when_formatting_native_auxiliary_tools {
     }
 
     #[test]
+    fn should_format_grep_search_with_path() {
+        let params = serde_json::json!({
+            "Query": "status",
+            "SearchPath": "/Users/l.bertrand/dev/personal/forge/forge/_runtime/workspaces/S0024-B001-T03/crates/frontend"
+        });
+        assert_eq!(
+            format_tool_call("grep_search", Some(&params), "S0024-B001-T03"),
+            "🔍 Grep: \"status\" in crates/frontend"
+        );
+    }
+
+    #[test]
     fn should_format_find_by_name() {
         let params = serde_json::json!({"Pattern": "*.rs"});
         assert_eq!(
             format_tool_call("find_by_name", Some(&params), "S0001-B001-T01"),
             "🔍 Find: *.rs"
+        );
+    }
+
+    #[test]
+    fn should_format_find_by_name_with_path() {
+        let params = serde_json::json!({
+            "Pattern": "*.rs",
+            "Path": "crates/forge-cli"
+        });
+        assert_eq!(
+            format_tool_call("find_by_name", Some(&params), "S0024-B001-T03"),
+            "🔍 Find: \"*.rs\" in crates/forge-cli"
         );
     }
 

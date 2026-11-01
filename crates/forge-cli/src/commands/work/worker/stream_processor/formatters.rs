@@ -234,17 +234,46 @@ pub fn format_tool_call(
         }
         "grep_search" => {
             let query = params
-                .and_then(|p| p.get("Query"))
+                .and_then(|p| p.get("Query").or_else(|| p.get("query")))
                 .and_then(|q| q.as_str())
                 .unwrap_or("");
-            format!("🔍 Grep: {query}")
+            let search_path = params
+                .and_then(|p| {
+                    p.get("SearchPath")
+                        .or_else(|| p.get("Path"))
+                        .or_else(|| p.get("path"))
+                        .or_else(|| p.get("directory"))
+                })
+                .and_then(|p| p.as_str())
+                .unwrap_or("");
+            let norm_path = format_workspace_path(search_path, global_id);
+            if !norm_path.is_empty() {
+                format!("🔍 Grep: \"{query}\" in {norm_path}")
+            } else {
+                format!("🔍 Grep: {query}")
+            }
         }
         "find_by_name" => {
             let pattern = params
-                .and_then(|p| p.get("Pattern"))
+                .and_then(|p| p.get("Pattern").or_else(|| p.get("pattern")))
                 .and_then(|p| p.as_str())
                 .unwrap_or("");
-            format!("🔍 Find: {pattern}")
+            let search_path = params
+                .and_then(|p| {
+                    p.get("SearchPath")
+                        .or_else(|| p.get("Path"))
+                        .or_else(|| p.get("path"))
+                        .or_else(|| p.get("directory"))
+                        .or_else(|| p.get("DirectoryPath"))
+                })
+                .and_then(|p| p.as_str())
+                .unwrap_or("");
+            let norm_path = format_workspace_path(search_path, global_id);
+            if !norm_path.is_empty() {
+                format!("🔍 Find: \"{pattern}\" in {norm_path}")
+            } else {
+                format!("🔍 Find: {pattern}")
+            }
         }
         "manage_task" => {
             let action = params
@@ -288,6 +317,32 @@ pub fn format_tool_call(
     }
 }
 
+fn extract_composed_id(args: Option<&serde_json::Value>) -> Option<String> {
+    let p = args?;
+    if let Some(gid) = p.get("global_id").and_then(|v| v.as_str())
+        && !gid.is_empty()
+    {
+        return Some(gid.to_string());
+    }
+    let spec = p
+        .get("specification_id")
+        .and_then(|v| v.as_str())
+        .unwrap_or("");
+    let bp = p.get("blueprint_id").and_then(|v| v.as_str()).unwrap_or("");
+    let task = p.get("task_id").and_then(|v| v.as_str()).unwrap_or("");
+
+    match (!spec.is_empty(), !bp.is_empty(), !task.is_empty()) {
+        (true, true, true) => Some(format!("{spec}-{bp}-{task}")),
+        (true, true, false) => Some(format!("{spec}-{bp}")),
+        (true, false, true) => Some(format!("{spec}-{task}")),
+        (true, false, false) => Some(spec.to_string()),
+        (false, true, true) => Some(format!("{bp}-{task}")),
+        (false, true, false) => Some(bp.to_string()),
+        (false, false, true) => Some(task.to_string()),
+        (false, false, false) => None,
+    }
+}
+
 fn format_mcp_tool_call(server: &str, tool: &str, args: Option<&serde_json::Value>) -> String {
     if server == "furnace" {
         match tool {
@@ -308,36 +363,45 @@ fn format_mcp_tool_call(server: &str, tool: &str, args: Option<&serde_json::Valu
             }
             "read_pulse" => "📊 Read Pulse".to_string(),
             "read_task_definition" => {
-                let task_id = args
-                    .and_then(|p| p.get("task_id").or_else(|| p.get("global_id")))
-                    .and_then(|s| s.as_str())
-                    .unwrap_or("");
-                if !task_id.is_empty() {
-                    format!("📖 Read Task: {task_id}")
+                if let Some(id) = extract_composed_id(args) {
+                    format!("📖 Read Task: {id}")
                 } else {
                     "📖 Read Task".to_string()
                 }
             }
+            "write_task_definition" => {
+                if let Some(id) = extract_composed_id(args) {
+                    format!("📖 Write Task: {id}")
+                } else {
+                    "📖 Write Task".to_string()
+                }
+            }
             "read_specification" => {
-                let spec_id = args
-                    .and_then(|p| p.get("specification_id").or_else(|| p.get("global_id")))
-                    .and_then(|s| s.as_str())
-                    .unwrap_or("");
-                if !spec_id.is_empty() {
-                    format!("📖 Read Specification: {spec_id}")
+                if let Some(id) = extract_composed_id(args) {
+                    format!("📖 Read Specification: {id}")
                 } else {
                     "📖 Read Specification".to_string()
                 }
             }
+            "write_specification" => {
+                if let Some(id) = extract_composed_id(args) {
+                    format!("📖 Write Specification: {id}")
+                } else {
+                    "📖 Write Specification".to_string()
+                }
+            }
             "read_blueprint" => {
-                let bp_id = args
-                    .and_then(|p| p.get("blueprint_id").or_else(|| p.get("global_id")))
-                    .and_then(|s| s.as_str())
-                    .unwrap_or("");
-                if !bp_id.is_empty() {
-                    format!("📖 Read Blueprint: {bp_id}")
+                if let Some(id) = extract_composed_id(args) {
+                    format!("📖 Read Blueprint: {id}")
                 } else {
                     "📖 Read Blueprint".to_string()
+                }
+            }
+            "write_blueprint" => {
+                if let Some(id) = extract_composed_id(args) {
+                    format!("📖 Write Blueprint: {id}")
+                } else {
+                    "📖 Write Blueprint".to_string()
                 }
             }
             "read_findings" => "🔍 Read Findings".to_string(),
@@ -377,8 +441,44 @@ fn format_mcp_tool_call(server: &str, tool: &str, args: Option<&serde_json::Valu
                 }
             }
             "verify_purity" => "🛡 Verify Purity".to_string(),
-            "verify_ears" => "🛡 Verify EARS".to_string(),
-            "verify_bdd" => "🛡 Verify BDD".to_string(),
+            "verify_ears" => {
+                if let Some(id) = extract_composed_id(args) {
+                    format!("🛡 Verify EARS: {id}")
+                } else if let Some(path) = args.and_then(|p| p.get("path")).and_then(|s| s.as_str())
+                {
+                    let file_name = std::path::Path::new(path)
+                        .file_name()
+                        .and_then(|n| n.to_str())
+                        .unwrap_or(path);
+                    if !file_name.is_empty() {
+                        format!("🛡 Verify EARS: {file_name}")
+                    } else {
+                        "🛡 Verify EARS".to_string()
+                    }
+                } else {
+                    "🛡 Verify EARS".to_string()
+                }
+            }
+            "verify_bdd" => {
+                if let Some(id) = extract_composed_id(args) {
+                    format!("🛡 Verify BDD: {id}")
+                } else if let Some(path) = args.and_then(|p| p.get("path")).and_then(|s| s.as_str())
+                {
+                    let file_name = std::path::Path::new(path)
+                        .file_name()
+                        .and_then(|n| n.to_str())
+                        .unwrap_or(path);
+                    if !file_name.is_empty() {
+                        format!("🛡 Verify BDD: {file_name}")
+                    } else {
+                        "🛡 Verify BDD".to_string()
+                    }
+                } else {
+                    "🛡 Verify BDD".to_string()
+                }
+            }
+            "verify_mutation" => "🛡 Verify Mutation".to_string(),
+            "run_quality_gates" => "🛡 Run Quality Gates".to_string(),
             _ => format!("⚡ Furnace: {tool}"),
         }
     } else {
