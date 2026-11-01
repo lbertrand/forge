@@ -278,16 +278,19 @@ fn matches_gpt_tier(normalized_model_id: &str, normalized_category: &str) -> Opt
     if !normalized_model_id.contains("gpt") {
         return None;
     }
+    if normalized_category.contains("claude and gpt")
+        || normalized_category == "gpt models"
+        || normalized_category == "gpt"
+    {
+        return Some(true);
+    }
     let category_is_oss =
         normalized_category.contains("oss") || normalized_category.contains("120b");
     let model_is_oss = normalized_model_id.contains("oss") || normalized_model_id.contains("120b");
     if category_is_oss || model_is_oss {
         return Some(category_is_oss && model_is_oss);
     }
-    if normalized_category.contains("claude and gpt")
-        || normalized_category == "gpt models"
-        || normalized_category.contains("gpt")
-    {
+    if normalized_category.contains("gpt") {
         return Some(true);
     }
     Some(false)
