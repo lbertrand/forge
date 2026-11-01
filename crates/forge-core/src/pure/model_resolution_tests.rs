@@ -602,6 +602,8 @@ mod when_evaluating_model_exhaustion {
         }];
         assert!(is_model_exhausted("claude-sonnet-4-6", &broad_usage));
         assert!(is_model_exhausted("gpt-4o", &broad_usage));
+        assert!(is_model_exhausted("gpt-oss-120b", &broad_usage));
+        assert!(is_model_exhausted("gpt-oss-120b-medium", &broad_usage));
         assert!(!is_model_exhausted("gemini-3.8-flash-medium", &broad_usage));
     }
 }
@@ -981,6 +983,7 @@ mod when_testing_pure_core_edge_cases {
             "gemini-3.8-flash-medium".to_string(),
             "gemini-3.8-flash-high".to_string(),
             "claude-sonnet-5-5-high".to_string(),
+            "gpt-oss-120b-medium".to_string(),
         ];
         let quotas = vec![
             ModelQuotaInfo {
@@ -1014,6 +1017,64 @@ mod when_testing_pure_core_edge_cases {
             "gemini-3.8-flash-high"
         );
         assert!(has_all_mandatory_personas(&derived));
+    }
+
+    #[test]
+    fn should_not_assign_gpt_when_claude_and_gpt_quota_is_exhausted() {
+        let available_models = vec![
+            "gemini-3.8-flash-low".to_string(),
+            "gemini-3.8-flash-medium".to_string(),
+            "gemini-4-argon-high".to_string(),
+            "claude-opus-5-5-high".to_string(),
+            "gpt-oss-120b-medium".to_string(),
+        ];
+        let quotas = vec![
+            ModelQuotaInfo {
+                category: "Gemini Models".to_string(),
+                limit_type: "Weekly".to_string(),
+                percentage_remaining: Some(98),
+                is_exhausted: false,
+                reset_time: None,
+            },
+            ModelQuotaInfo {
+                category: "Gemini 4 Argon".to_string(),
+                limit_type: "Weekly".to_string(),
+                percentage_remaining: Some(100),
+                is_exhausted: false,
+                reset_time: None,
+            },
+            ModelQuotaInfo {
+                category: "Claude and GPT models".to_string(),
+                limit_type: "Weekly".to_string(),
+                percentage_remaining: Some(0),
+                is_exhausted: true,
+                reset_time: None,
+            },
+        ];
+
+        let derived = derive_persona_matrix(&available_models, &quotas).expect("matrix derived");
+        assert!(!derived.adversarial_pairing_active);
+        // All roles must use Gemini / Argon models; none should use gpt-oss-120b-medium or claude
+        assert_eq!(derived.get("analyst").unwrap().model, "gemini-4-argon-high");
+        assert_eq!(derived.get("planner").unwrap().model, "gemini-4-argon-high");
+        assert_eq!(
+            derived.get("inspector").unwrap().model,
+            "gemini-4-argon-high"
+        );
+        assert_eq!(derived.get("auditor").unwrap().model, "gemini-4-argon-high");
+        assert_eq!(derived.get("chief").unwrap().model, "gemini-4-argon-high");
+        assert_eq!(
+            derived.get("smith").unwrap().model,
+            "gemini-3.8-flash-medium"
+        );
+        assert_eq!(
+            derived.get("foreman").unwrap().model,
+            "gemini-3.8-flash-low"
+        );
+        assert_eq!(
+            derived.get("integrator").unwrap().model,
+            "gemini-3.8-flash-low"
+        );
     }
 
     #[test]
