@@ -2,7 +2,7 @@ use crate::commands::work::utils::timestamp;
 use serde::Deserialize;
 
 pub mod formatters;
-pub use formatters::{format_tool_call, format_workspace_path};
+pub use formatters::{format_mcp_tool_call, format_tool_call, format_workspace_path};
 
 #[derive(Debug, Deserialize)]
 #[serde(tag = "event")]

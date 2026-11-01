@@ -55,6 +55,35 @@ mod when_spawning_agent {
     }
 
     #[tokio::test]
+    async fn should_route_ndjson_stream_events_through_stream_processor() {
+        let temp_dir = tempdir().unwrap();
+        let project_path = temp_dir.path();
+        let global_id = "S0024-B001-T03";
+        let config = create_test_config(project_path, global_id);
+
+        let ndjson_event = r#"{"event":"step_update","step_update":{"step_index":1,"state":"ACTIVE","step_type":"tool","tool_name":"call_mcp_tool","tool_info":{"parameters":{"ServerName":"furnace","ToolName":"write_task_definition","Arguments":{"specification_id":"S0024","blueprint_id":"B001","task_id":"T03"}}}}}"#;
+        let stdout = format!("{ndjson_event}\npulse COMPLETED\n");
+
+        let executor = MockExecutor::new(true).with_stdout(&stdout);
+        let (_shutdown_sender, shutdown_receiver) = watch::channel(false);
+
+        let result = spawn_agent(&executor, config, shutdown_receiver).await;
+        assert!(result.is_ok());
+
+        let runtime_dir = project_path.join("forge/_runtime/tasks").join(global_id);
+        let logs: Vec<_> = fs::read_dir(runtime_dir)
+            .unwrap()
+            .map(|r| r.unwrap().path())
+            .filter(|p| p.extension().and_then(|s| s.to_str()) == Some("log"))
+            .collect();
+        assert!(!logs.is_empty());
+
+        let log_content = fs::read_to_string(&logs[0]).unwrap();
+        assert!(log_content.contains(ndjson_event));
+        assert!(log_content.contains("pulse COMPLETED"));
+    }
+
+    #[tokio::test]
     async fn should_fail_when_underlying_process_fails() {
         let temp_dir = tempdir().unwrap();
         let project_path = temp_dir.path();

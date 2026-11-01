@@ -952,6 +952,19 @@ mod when_formatting_furnace_tools {
     }
 
     #[test]
+    fn should_format_furnace_write_task_definition_empty() {
+        let params = serde_json::json!({
+            "ServerName": "furnace",
+            "ToolName": "write_task_definition",
+            "Arguments": {}
+        });
+        assert_eq!(
+            format_tool_call("call_mcp_tool", Some(&params), "S0001-B001-T01"),
+            "📖 Write Task"
+        );
+    }
+
+    #[test]
     fn should_format_furnace_read_task_definition() {
         let params = serde_json::json!({
             "ServerName": "furnace",
@@ -1021,6 +1034,19 @@ mod when_formatting_furnace_tools {
     }
 
     #[test]
+    fn should_format_furnace_write_specification_empty() {
+        let params = serde_json::json!({
+            "ServerName": "furnace",
+            "ToolName": "write_specification",
+            "Arguments": {}
+        });
+        assert_eq!(
+            format_tool_call("call_mcp_tool", Some(&params), "S0001-B001-T01"),
+            "📖 Write Specification"
+        );
+    }
+
+    #[test]
     fn should_format_furnace_read_specification_empty() {
         let params = serde_json::json!({
             "ServerName": "furnace",
@@ -1075,6 +1101,55 @@ mod when_formatting_furnace_tools {
         assert_eq!(
             format_tool_call("call_mcp_tool", Some(&params), "S0001-B001-T01"),
             "📖 Write Blueprint: S0024-B001"
+        );
+    }
+
+    #[test]
+    fn should_format_furnace_write_blueprint_empty() {
+        let params = serde_json::json!({
+            "ServerName": "furnace",
+            "ToolName": "write_blueprint",
+            "Arguments": {}
+        });
+        assert_eq!(
+            format_tool_call("call_mcp_tool", Some(&params), "S0001-B001-T01"),
+            "📖 Write Blueprint"
+        );
+    }
+
+    #[test]
+    fn should_cover_all_extract_composed_id_combinations_and_global_id() {
+        // global_id present
+        let params_gid = serde_json::json!({
+            "ServerName": "furnace",
+            "ToolName": "read_task_definition",
+            "Arguments": {"global_id": "S0024-B001-T03"}
+        });
+        assert_eq!(
+            format_tool_call("call_mcp_tool", Some(&params_gid), "S0001-B001-T01"),
+            "📖 Read Task: S0024-B001-T03"
+        );
+
+        // (true, false, true): spec and task
+        let params_spec_task = serde_json::json!({
+            "ServerName": "furnace",
+            "ToolName": "read_task_definition",
+            "Arguments": {"specification_id": "S0024", "task_id": "T03"}
+        });
+        assert_eq!(
+            format_tool_call("call_mcp_tool", Some(&params_spec_task), "S0001-B001-T01"),
+            "📖 Read Task: S0024-T03"
+        );
+
+        // (false, true, true): bp and task
+        let params_bp_task = serde_json::json!({
+            "ServerName": "furnace",
+            "ToolName": "read_task_definition",
+            "Arguments": {"blueprint_id": "B001", "task_id": "T03"}
+        });
+        assert_eq!(
+            format_tool_call("call_mcp_tool", Some(&params_bp_task), "S0001-B001-T01"),
+            "📖 Read Task: B001-T03"
         );
     }
 
@@ -1257,6 +1332,49 @@ mod when_formatting_furnace_tools {
     }
 
     #[test]
+    fn should_format_furnace_verify_ears_with_path_and_precedence() {
+        // Path fallback with filename
+        let params_path = serde_json::json!({
+            "ServerName": "furnace",
+            "ToolName": "verify_ears",
+            "Arguments": {
+                "path": "specs/S0024.md"
+            }
+        });
+        assert_eq!(
+            format_tool_call("call_mcp_tool", Some(&params_path), "S0001-B001-T01"),
+            "🛡 Verify EARS: S0024.md"
+        );
+
+        // Path fallback with empty path
+        let params_empty_path = serde_json::json!({
+            "ServerName": "furnace",
+            "ToolName": "verify_ears",
+            "Arguments": {
+                "path": ""
+            }
+        });
+        assert_eq!(
+            format_tool_call("call_mcp_tool", Some(&params_empty_path), "S0001-B001-T01"),
+            "🛡 Verify EARS"
+        );
+
+        // ID-over-path precedence
+        let params_both = serde_json::json!({
+            "ServerName": "furnace",
+            "ToolName": "verify_ears",
+            "Arguments": {
+                "specification_id": "S0024",
+                "path": "specs/S0024.md"
+            }
+        });
+        assert_eq!(
+            format_tool_call("call_mcp_tool", Some(&params_both), "S0001-B001-T01"),
+            "🛡 Verify EARS: S0024"
+        );
+    }
+
+    #[test]
     fn should_format_furnace_verify_bdd() {
         let params = serde_json::json!({
             "ServerName": "furnace",
@@ -1282,6 +1400,49 @@ mod when_formatting_furnace_tools {
         assert_eq!(
             format_tool_call("call_mcp_tool", Some(&params), "S0001-B001-T01"),
             "🛡 Verify BDD: S0024-B001-T02"
+        );
+    }
+
+    #[test]
+    fn should_format_furnace_verify_bdd_with_path_and_precedence() {
+        // Path fallback with filename
+        let params_path = serde_json::json!({
+            "ServerName": "furnace",
+            "ToolName": "verify_bdd",
+            "Arguments": {
+                "path": "specs/S0024.md"
+            }
+        });
+        assert_eq!(
+            format_tool_call("call_mcp_tool", Some(&params_path), "S0001-B001-T01"),
+            "🛡 Verify BDD: S0024.md"
+        );
+
+        // Path fallback with empty path
+        let params_empty_path = serde_json::json!({
+            "ServerName": "furnace",
+            "ToolName": "verify_bdd",
+            "Arguments": {
+                "path": ""
+            }
+        });
+        assert_eq!(
+            format_tool_call("call_mcp_tool", Some(&params_empty_path), "S0001-B001-T01"),
+            "🛡 Verify BDD"
+        );
+
+        // ID-over-path precedence
+        let params_both = serde_json::json!({
+            "ServerName": "furnace",
+            "ToolName": "verify_bdd",
+            "Arguments": {
+                "specification_id": "S0024",
+                "path": "specs/S0024.md"
+            }
+        });
+        assert_eq!(
+            format_tool_call("call_mcp_tool", Some(&params_both), "S0001-B001-T01"),
+            "🛡 Verify BDD: S0024"
         );
     }
 
@@ -1330,6 +1491,19 @@ mod when_formatting_furnace_tools {
         assert_eq!(
             format_tool_call("call_mcp_tool", Some(&params), "S0001-B001-T01"),
             "⚡ Furnace: custom_action"
+        );
+    }
+
+    #[test]
+    fn should_export_and_call_format_mcp_tool_call_directly() {
+        let args = serde_json::json!({
+            "specification_id": "S0024",
+            "blueprint_id": "B001",
+            "task_id": "T03"
+        });
+        assert_eq!(
+            format_mcp_tool_call("furnace", "write_task_definition", Some(&args)),
+            "📖 Write Task: S0024-B001-T03"
         );
     }
 }
@@ -1388,6 +1562,37 @@ mod when_formatting_native_auxiliary_tools {
     }
 
     #[test]
+    fn should_format_grep_search_fallback_keys() {
+        // query lowercase, Path uppercase
+        let p1 = serde_json::json!({"query": "target", "Path": "crates/core"});
+        assert_eq!(
+            format_tool_call("grep_search", Some(&p1), "S0024-B001-T03"),
+            "🔍 Grep: \"target\" in crates/core"
+        );
+
+        // path lowercase
+        let p2 = serde_json::json!({"query": "target", "path": "crates/core"});
+        assert_eq!(
+            format_tool_call("grep_search", Some(&p2), "S0024-B001-T03"),
+            "🔍 Grep: \"target\" in crates/core"
+        );
+
+        // directory key
+        let p3 = serde_json::json!({"query": "target", "directory": "crates/core"});
+        assert_eq!(
+            format_tool_call("grep_search", Some(&p3), "S0024-B001-T03"),
+            "🔍 Grep: \"target\" in crates/core"
+        );
+
+        // empty query and no path
+        let p4 = serde_json::json!({});
+        assert_eq!(
+            format_tool_call("grep_search", Some(&p4), "S0024-B001-T03"),
+            "🔍 Grep: "
+        );
+    }
+
+    #[test]
     fn should_format_find_by_name() {
         let params = serde_json::json!({"Pattern": "*.rs"});
         assert_eq!(
@@ -1405,6 +1610,44 @@ mod when_formatting_native_auxiliary_tools {
         assert_eq!(
             format_tool_call("find_by_name", Some(&params), "S0024-B001-T03"),
             "🔍 Find: \"*.rs\" in crates/forge-cli"
+        );
+    }
+
+    #[test]
+    fn should_format_find_by_name_fallback_keys() {
+        // pattern lowercase, SearchPath
+        let p1 = serde_json::json!({"pattern": "*.toml", "SearchPath": "crates/core"});
+        assert_eq!(
+            format_tool_call("find_by_name", Some(&p1), "S0024-B001-T03"),
+            "🔍 Find: \"*.toml\" in crates/core"
+        );
+
+        // path lowercase
+        let p2 = serde_json::json!({"pattern": "*.toml", "path": "crates/core"});
+        assert_eq!(
+            format_tool_call("find_by_name", Some(&p2), "S0024-B001-T03"),
+            "🔍 Find: \"*.toml\" in crates/core"
+        );
+
+        // directory
+        let p3 = serde_json::json!({"pattern": "*.toml", "directory": "crates/core"});
+        assert_eq!(
+            format_tool_call("find_by_name", Some(&p3), "S0024-B001-T03"),
+            "🔍 Find: \"*.toml\" in crates/core"
+        );
+
+        // DirectoryPath
+        let p4 = serde_json::json!({"pattern": "*.toml", "DirectoryPath": "crates/core"});
+        assert_eq!(
+            format_tool_call("find_by_name", Some(&p4), "S0024-B001-T03"),
+            "🔍 Find: \"*.toml\" in crates/core"
+        );
+
+        // empty pattern and no path
+        let p5 = serde_json::json!({});
+        assert_eq!(
+            format_tool_call("find_by_name", Some(&p5), "S0024-B001-T03"),
+            "🔍 Find: "
         );
     }
 

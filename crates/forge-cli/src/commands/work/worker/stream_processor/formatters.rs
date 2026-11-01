@@ -343,7 +343,7 @@ fn extract_composed_id(args: Option<&serde_json::Value>) -> Option<String> {
     }
 }
 
-fn format_mcp_tool_call(server: &str, tool: &str, args: Option<&serde_json::Value>) -> String {
+pub fn format_mcp_tool_call(server: &str, tool: &str, args: Option<&serde_json::Value>) -> String {
     if server == "furnace" {
         match tool {
             "transition_task" => format_transition_task(args),
