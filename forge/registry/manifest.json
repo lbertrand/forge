@@ -6,6 +6,7 @@
     "status": "APPROVED"
   },
   "production_schedule": [
+    "S0025",
     "S0024",
     "S0023",
     "S0022",
@@ -2706,6 +2707,42 @@
               "id": "T03",
               "title": "MCP Stream Telemetry, Search Tools & Closed-Loop Verification",
               "status": "COMPLETED",
+              "depends_on": [
+                "T02"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S0025",
+      "title": "Interactive Specification & Task Explorer CLI",
+      "blueprints": [
+        {
+          "id": "B001",
+          "title": "Interactive Specification & Task Explorer",
+          "tasks": [
+            {
+              "id": "T01",
+              "title": "Specification Catalog, CLI Mounting & Level-1 Interactive Picker",
+              "blocks": [
+                "T02"
+              ]
+            },
+            {
+              "id": "T02",
+              "title": "Level-2 Specification Tree Renderer & Blueprint/Task Drill-Down Menu",
+              "depends_on": [
+                "T01"
+              ],
+              "blocks": [
+                "T03"
+              ]
+            },
+            {
+              "id": "T03",
+              "title": "Level-3 Artifact Markdown Viewer & End-to-End Explorer Walkthrough",
               "depends_on": [
                 "T02"
               ]
