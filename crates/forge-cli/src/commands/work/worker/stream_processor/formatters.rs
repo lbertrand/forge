@@ -1,4 +1,4 @@
-pub fn format_workspace_path(path: &str, global_id: Option<&str>) -> String {
+pub fn format_workspace_path(path: &str, global_id: &str) -> String {
     let trimmed = path.trim();
     if trimmed.is_empty() {
         return String::new();
@@ -16,33 +16,17 @@ pub fn format_workspace_path(path: &str, global_id: Option<&str>) -> String {
         None
     };
 
-    if let Some(gid) = global_id.filter(|g| !g.is_empty()) {
-        let runtime_pat = format!("_runtime/workspaces/{gid}/");
+    if !global_id.is_empty() {
+        let runtime_pat = format!("_runtime/workspaces/{global_id}/");
         if let Some(idx) = find_segment(trimmed, &runtime_pat) {
             let rel = &trimmed[idx + runtime_pat.len()..];
             return rel.trim_start_matches('/').to_string();
         }
 
-        let ws_pat = format!("workspaces/{gid}/");
+        let ws_pat = format!("workspaces/{global_id}/");
         if let Some(idx) = find_segment(trimmed, &ws_pat) {
             let rel = &trimmed[idx + ws_pat.len()..];
             return rel.trim_start_matches('/').to_string();
-        }
-    } else {
-        let runtime_prefix = "_runtime/workspaces/";
-        if let Some(idx) = find_segment(trimmed, runtime_prefix) {
-            let after = &trimmed[idx + runtime_prefix.len()..];
-            if let Some((_gid, rel)) = after.split_once('/') {
-                return rel.trim_start_matches('/').to_string();
-            }
-        }
-
-        let ws_prefix = "workspaces/";
-        if let Some(idx) = find_segment(trimmed, ws_prefix) {
-            let after = &trimmed[idx + ws_prefix.len()..];
-            if let Some((_gid, rel)) = after.split_once('/') {
-                return rel.trim_start_matches('/').to_string();
-            }
         }
     }
 
@@ -53,12 +37,8 @@ fn extract_path_param(params: Option<&serde_json::Value>) -> &str {
     params
         .and_then(|p| {
             p.get("Path")
-                .or_else(|| p.get("path"))
-                .or_else(|| p.get("file_path"))
-                .or_else(|| p.get("FilePath"))
                 .or_else(|| p.get("AbsolutePath"))
                 .or_else(|| p.get("TargetFile"))
-                .or_else(|| p.get("target_file"))
         })
         .and_then(|v| v.as_str())
         .unwrap_or("")
@@ -69,9 +49,6 @@ fn extract_step_output_number(raw_path: &str) -> Option<String> {
     if p.file_name()?.to_str()? == "output.txt" {
         let parent = p.parent()?;
         let step_name = parent.file_name()?.to_str()?;
-        if step_name.is_empty() {
-            return None;
-        }
         let grandparent = parent.parent()?;
         if grandparent.file_name()?.to_str()? != "steps" {
             return None;
@@ -86,22 +63,14 @@ fn extract_step_output_number(raw_path: &str) -> Option<String> {
 
 fn extract_line_bounds(params: Option<&serde_json::Value>) -> Option<String> {
     let p = params?;
-    let start = p
-        .get("StartLine")
-        .or_else(|| p.get("start_line"))
-        .or_else(|| p.get("start"))
-        .and_then(|v| {
-            v.as_u64()
-                .or_else(|| v.as_str().and_then(|s| s.parse().ok()))
-        });
-    let end = p
-        .get("EndLine")
-        .or_else(|| p.get("end_line"))
-        .or_else(|| p.get("end"))
-        .and_then(|v| {
-            v.as_u64()
-                .or_else(|| v.as_str().and_then(|s| s.parse().ok()))
-        });
+    let start = p.get("StartLine").and_then(|v| {
+        v.as_u64()
+            .or_else(|| v.as_str().and_then(|s| s.parse().ok()))
+    });
+    let end = p.get("EndLine").and_then(|v| {
+        v.as_u64()
+            .or_else(|| v.as_str().and_then(|s| s.parse().ok()))
+    });
 
     match (start, end) {
         (Some(s), Some(e)) => Some(format!("(L{s}-{e})")),
@@ -111,7 +80,7 @@ fn extract_line_bounds(params: Option<&serde_json::Value>) -> Option<String> {
     }
 }
 
-fn format_read_file(params: Option<&serde_json::Value>, global_id: Option<&str>) -> String {
+fn format_read_file(params: Option<&serde_json::Value>, global_id: &str) -> String {
     let raw_path = extract_path_param(params);
     if let Some(step_num) = extract_step_output_number(raw_path) {
         return format!("🔍 Read Output: step {step_num}");
@@ -125,15 +94,12 @@ fn format_read_file(params: Option<&serde_json::Value>, global_id: Option<&str>)
 }
 
 fn is_append_param(params: Option<&serde_json::Value>) -> bool {
-    params
-        .and_then(|p| p.get("Append").or_else(|| p.get("append")))
-        .is_some_and(|v| {
-            v.as_bool().unwrap_or(false)
-                || v.as_str().is_some_and(|s| s.eq_ignore_ascii_case("true"))
-        })
+    params.and_then(|p| p.get("Append")).is_some_and(|v| {
+        v.as_bool().unwrap_or(false) || v.as_str().is_some_and(|s| s.eq_ignore_ascii_case("true"))
+    })
 }
 
-fn format_write_file(params: Option<&serde_json::Value>, global_id: Option<&str>) -> String {
+fn format_write_file(params: Option<&serde_json::Value>, global_id: &str) -> String {
     let raw_path = extract_path_param(params);
     let norm = format_workspace_path(raw_path, global_id);
     if is_append_param(params) {
@@ -143,7 +109,7 @@ fn format_write_file(params: Option<&serde_json::Value>, global_id: Option<&str>
     }
 }
 
-fn format_edit_file(params: Option<&serde_json::Value>, global_id: Option<&str>) -> String {
+fn format_edit_file(params: Option<&serde_json::Value>, global_id: &str) -> String {
     let raw_path = extract_path_param(params);
     let norm = format_workspace_path(raw_path, global_id);
     format!("✎ Edit: {norm}")
@@ -216,7 +182,7 @@ fn format_append_finding(args: Option<&serde_json::Value>) -> String {
 pub fn format_tool_call(
     tool_name: &str,
     params: Option<&serde_json::Value>,
-    global_id: Option<&str>,
+    global_id: &str,
 ) -> String {
     if tool_name == "call_mcp_tool" {
         if let Some(p) = params {

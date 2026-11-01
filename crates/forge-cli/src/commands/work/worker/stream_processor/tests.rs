@@ -33,7 +33,7 @@ mod when_normalizing_paths {
     fn should_strip_runtime_workspace_prefix() {
         let path = "/Users/l.bertrand/dev/personal/forge/forge/_runtime/workspaces/S0024-B001-T01/crates/forge-cli/src/lib.rs";
         assert_eq!(
-            format_workspace_path(path, Some("S0024-B001-T01")),
+            format_workspace_path(path, "S0024-B001-T01"),
             "crates/forge-cli/src/lib.rs"
         );
     }
@@ -42,7 +42,7 @@ mod when_normalizing_paths {
     fn should_strip_workspaces_prefix() {
         let path = "/Users/someone/workspaces/S0024-B001-T01/crates/forge-core/src/pure.rs";
         assert_eq!(
-            format_workspace_path(path, Some("S0024-B001-T01")),
+            format_workspace_path(path, "S0024-B001-T01"),
             "crates/forge-core/src/pure.rs"
         );
     }
@@ -50,7 +50,7 @@ mod when_normalizing_paths {
     #[test]
     fn should_preserve_already_relative_path() {
         assert_eq!(
-            format_workspace_path("crates/forge-cli/src/lib.rs", Some("S0024-B001-T01")),
+            format_workspace_path("crates/forge-cli/src/lib.rs", "S0024-B001-T01"),
             "crates/forge-cli/src/lib.rs"
         );
     }
@@ -58,7 +58,7 @@ mod when_normalizing_paths {
     #[test]
     fn should_strip_dot_slash_prefix() {
         assert_eq!(
-            format_workspace_path("./crates/forge-cli/src/lib.rs", Some("S0024-B001-T01")),
+            format_workspace_path("./crates/forge-cli/src/lib.rs", "S0024-B001-T01"),
             "crates/forge-cli/src/lib.rs"
         );
     }
@@ -68,11 +68,7 @@ mod when_normalizing_paths {
         // Negative test: my_workspaces is not a segment boundary match
         let path = "/Users/u/my_workspaces/repo/src/lib.rs";
         assert_eq!(
-            format_workspace_path(path, Some("S0024-B001-T01")),
-            "/Users/u/my_workspaces/repo/src/lib.rs"
-        );
-        assert_eq!(
-            format_workspace_path(path, None),
+            format_workspace_path(path, "S0024-B001-T01"),
             "/Users/u/my_workspaces/repo/src/lib.rs"
         );
     }
@@ -81,27 +77,28 @@ mod when_normalizing_paths {
     fn should_prefer_runtime_workspace_even_when_earlier_workspaces_in_path() {
         // Counter-example test: path contains workspaces/ earlier in directory tree
         let path = "/home/u/workspaces/proj/forge/_runtime/workspaces/S0024-B001-T01/crates/x.rs";
-        assert_eq!(
-            format_workspace_path(path, Some("S0024-B001-T01")),
-            "crates/x.rs"
-        );
-        assert_eq!(format_workspace_path(path, None), "crates/x.rs");
+        assert_eq!(format_workspace_path(path, "S0024-B001-T01"), "crates/x.rs");
     }
 
     #[test]
-    fn should_preserve_workspace_path_belonging_to_another_task_when_global_id_is_provided() {
+    fn should_preserve_workspace_path_belonging_to_another_task() {
         // Negative test: path targets a different workspace than the current global_id
         let path = "/Users/u/forge/_runtime/workspaces/S9999-B999-T99/crates/other.rs";
         assert_eq!(
-            format_workspace_path(path, Some("S0024-B001-T01")),
+            format_workspace_path(path, "S0024-B001-T01"),
             "/Users/u/forge/_runtime/workspaces/S9999-B999-T99/crates/other.rs"
         );
     }
 
     #[test]
     fn should_handle_empty_path() {
-        assert_eq!(format_workspace_path("", Some("S0024-B001-T01")), "");
-        assert_eq!(format_workspace_path("", None), "");
+        assert_eq!(format_workspace_path("", "S0024-B001-T01"), "");
+    }
+
+    #[test]
+    fn should_handle_empty_global_id() {
+        let path = "/Users/u/forge/_runtime/workspaces/S0024-B001-T01/crates/other.rs";
+        assert_eq!(format_workspace_path(path, ""), path);
     }
 }
 
@@ -482,6 +479,20 @@ mod when_tool_errors {
     }
 
     #[test]
+    fn should_extract_error_from_tool_info_output_without_prefix() {
+        let mut fixture = TestContextFixture::new();
+        let mut ctx = fixture.as_context("SMITH", "S0024-B001-T01");
+
+        let line = r#"{"event":"step_update","step_update":{"step_index":6,"state":"ERROR","step_type":"tool","tool_name":"run_command","tool_info":{"output":"Direct raw failure"}}}"#;
+        let handled = process_stream_line(line, &mut None, &mut ctx);
+        assert!(handled);
+        assert_eq!(
+            ctx.last_line.as_deref(),
+            Some("⚠ Tool Failed (run_command): Direct raw failure")
+        );
+    }
+
+    #[test]
     fn should_extract_error_from_tool_response_string() {
         let mut fixture = TestContextFixture::new();
         let mut ctx = fixture.as_context("SMITH", "S0024-B001-T01");
@@ -492,6 +503,20 @@ mod when_tool_errors {
         assert_eq!(
             ctx.last_line.as_deref(),
             Some("⚠ Tool Failed (run_command): exit code 1")
+        );
+    }
+
+    #[test]
+    fn should_fallback_when_tool_response_string_is_empty() {
+        let mut fixture = TestContextFixture::new();
+        let mut ctx = fixture.as_context("SMITH", "S0024-B001-T01");
+
+        let line = r#"{"event":"step_update","step_update":{"step_index":7,"state":"ERROR","step_type":"tool","tool_name":"run_command","tool_response":""}}"#;
+        let handled = process_stream_line(line, &mut None, &mut ctx);
+        assert!(handled);
+        assert_eq!(
+            ctx.last_line.as_deref(),
+            Some("⚠ Tool Failed (run_command): Tool execution failed")
         );
     }
 
@@ -534,6 +559,38 @@ mod when_tool_errors {
         assert_eq!(
             ctx.last_line.as_deref(),
             Some("⚠ Tool Failed (mcp_tool): server unreachable")
+        );
+    }
+
+    #[test]
+    fn should_skip_empty_text_items_in_tool_response_content() {
+        let mut fixture = TestContextFixture::new();
+        let mut ctx = fixture.as_context("SMITH", "S0024-B001-T01");
+
+        let line = r#"{"event":"step_update","step_update":{"step_index":10,"state":"ERROR","step_type":"tool","tool_name":"mcp_tool","tool_response":{"content":[{"type":"text","text":"  "},{"type":"text","text":"recovered error"}]}}}"#;
+        let handled = process_stream_line(line, &mut None, &mut ctx);
+        assert!(handled);
+        assert_eq!(
+            ctx.last_line.as_deref(),
+            Some("⚠ Tool Failed (mcp_tool): recovered error")
+        );
+    }
+
+    #[test]
+    fn should_truncate_error_messages_exceeding_120_chars() {
+        let mut fixture = TestContextFixture::new();
+        let mut ctx = fixture.as_context("SMITH", "S0024-B001-T01");
+
+        let long_error = "a".repeat(150);
+        let line = format!(
+            r#"{{"event":"step_update","step_update":{{"step_index":11,"state":"ERROR","step_type":"tool","tool_name":"edit_file","error":"{long_error}"}}}}"#
+        );
+        let handled = process_stream_line(&line, &mut None, &mut ctx);
+        assert!(handled);
+        let expected_prefix = "a".repeat(120);
+        assert_eq!(
+            ctx.last_line.as_deref(),
+            Some(format!("⚠ Tool Failed (edit_file): {expected_prefix}...").as_str())
         );
     }
 
@@ -655,5 +712,552 @@ mod when_handling_other_stream_events {
         let line = "Some random unformatted stdout line";
         let handled = process_stream_line(line, &mut None, &mut ctx);
         assert!(!handled);
+    }
+
+    #[test]
+    fn should_write_raw_lines_to_log_file_when_provided() {
+        let mut fixture = TestContextFixture::new();
+        let mut ctx = fixture.as_context("SMITH", "S0001-B001-T01");
+
+        let temp_dir = tempfile::tempdir().unwrap();
+        let log_path = temp_dir.path().join("audit.log");
+        let mut log_file = Some(std::fs::File::create(&log_path).unwrap());
+
+        let line = r#"{"event":"step_update","step_update":{"step_index":1,"state":"ACTIVE","step_type":"tool","tool_name":"read_file","tool_info":{"name":"read_file","parameters":{"Path":"src/lib.rs"}}}}"#;
+        let handled = process_stream_line(line, &mut log_file, &mut ctx);
+        assert!(handled);
+        drop(log_file);
+
+        let content = std::fs::read_to_string(&log_path).unwrap();
+        assert!(content.contains("read_file"));
+    }
+
+    #[test]
+    fn should_handle_empty_stream_line() {
+        let mut fixture = TestContextFixture::new();
+        let mut ctx = fixture.as_context("SMITH", "S0001-B001-T01");
+
+        let handled = process_stream_line("   ", &mut None, &mut ctx);
+        assert!(handled);
+        assert_eq!(ctx.last_line.as_deref(), None);
+    }
+
+    #[test]
+    fn should_suppress_consecutive_duplicate_lines() {
+        let mut fixture = TestContextFixture::new();
+        let mut ctx = fixture.as_context("SMITH", "S0001-B001-T01");
+
+        let line = r#"{"event":"step_update","step_update":{"step_index":1,"state":"ACTIVE","step_type":"tool","tool_name":"read_file","tool_info":{"name":"read_file","parameters":{"Path":"src/lib.rs"}}}}"#;
+        process_stream_line(line, &mut None, &mut ctx);
+        assert_eq!(ctx.last_line.as_deref(), Some("🔍 Read: src/lib.rs"));
+
+        let handled = process_stream_line(line, &mut None, &mut ctx);
+        assert!(handled);
+        assert_eq!(ctx.last_line.as_deref(), Some("🔍 Read: src/lib.rs"));
+    }
+
+    #[test]
+    fn should_flush_buffer_on_completed_state_for_other_step_types() {
+        let mut fixture = TestContextFixture::new();
+        let mut ctx = fixture.as_context("SMITH", "S0001-B001-T01");
+
+        ctx.text_buffer.push_str("Buffered text");
+        let line = r#"{"event":"step_update","step_update":{"step_index":5,"state":"COMPLETED","step_type":"custom_step"}}"#;
+        let handled = process_stream_line(line, &mut None, &mut ctx);
+        assert!(handled);
+        assert_eq!(ctx.last_line.as_deref(), Some("Buffered text"));
+        assert!(ctx.text_buffer.is_empty());
+    }
+}
+
+mod when_formatting_mcp_tools {
+    use super::*;
+
+    #[test]
+    fn should_format_call_mcp_tool_without_params() {
+        assert_eq!(
+            format_tool_call("call_mcp_tool", None, "S0001-B001-T01"),
+            "⚡ Tool: call_mcp_tool"
+        );
+    }
+
+    #[test]
+    fn should_format_external_mcp_tool_call() {
+        let params = serde_json::json!({
+            "ServerName": "other_server",
+            "ToolName": "do_something",
+            "Arguments": {}
+        });
+        assert_eq!(
+            format_tool_call("call_mcp_tool", Some(&params), "S0001-B001-T01"),
+            "⚡ MCP (other_server): do_something"
+        );
+    }
+}
+
+mod when_formatting_furnace_tools {
+    use super::*;
+
+    #[test]
+    fn should_format_transition_pulse_phase_with_from_and_to() {
+        let params = serde_json::json!({
+            "from_phase": "IMPLEMENTATION",
+            "to_phase": "INSPECTION_PENDING"
+        });
+        assert_eq!(
+            format_tool_call("transition_pulse_phase", Some(&params), "S0001-B001-T01"),
+            "⚡ Phase Transition: IMPLEMENTATION -> INSPECTION_PENDING"
+        );
+    }
+
+    #[test]
+    fn should_format_transition_pulse_phase_with_to_only() {
+        let params = serde_json::json!({
+            "to_phase": "INSPECTION_PENDING"
+        });
+        assert_eq!(
+            format_tool_call("transition_pulse_phase", Some(&params), "S0001-B001-T01"),
+            "⚡ Phase Transition: -> INSPECTION_PENDING"
+        );
+    }
+
+    #[test]
+    fn should_format_append_finding_with_verdict() {
+        let params = serde_json::json!({
+            "verdict": "PASS"
+        });
+        assert_eq!(
+            format_tool_call("append_finding", Some(&params), "S0001-B001-T01"),
+            "📋 Verdict Recorded: PASS"
+        );
+    }
+
+    #[test]
+    fn should_format_append_finding_without_verdict() {
+        let params = serde_json::json!({
+            "type": "CHECKPOINT"
+        });
+        assert_eq!(
+            format_tool_call("append_finding", Some(&params), "S0001-B001-T01"),
+            "📋 CHECKPOINT Recorded"
+        );
+    }
+
+    #[test]
+    fn should_format_furnace_industrial_merge() {
+        let params = serde_json::json!({
+            "ServerName": "furnace",
+            "ToolName": "industrial_merge",
+            "Arguments": {"global_id": "S0001-B001-T01"}
+        });
+        assert_eq!(
+            format_tool_call("call_mcp_tool", Some(&params), "S0001-B001-T01"),
+            "🔀 Merge: S0001-B001-T01"
+        );
+    }
+
+    #[test]
+    fn should_format_furnace_industrial_merge_without_args() {
+        let params = serde_json::json!({
+            "ServerName": "furnace",
+            "ToolName": "industrial_merge",
+            "Arguments": {}
+        });
+        assert_eq!(
+            format_tool_call("call_mcp_tool", Some(&params), "S0001-B001-T01"),
+            "🔀 Merge"
+        );
+    }
+
+    #[test]
+    fn should_format_furnace_read_pulse() {
+        let params = serde_json::json!({
+            "ServerName": "furnace",
+            "ToolName": "read_pulse"
+        });
+        assert_eq!(
+            format_tool_call("call_mcp_tool", Some(&params), "S0001-B001-T01"),
+            "📊 Read Pulse"
+        );
+    }
+
+    #[test]
+    fn should_format_furnace_read_task_definition() {
+        let params = serde_json::json!({
+            "ServerName": "furnace",
+            "ToolName": "read_task_definition",
+            "Arguments": {"task_id": "T01"}
+        });
+        assert_eq!(
+            format_tool_call("call_mcp_tool", Some(&params), "S0001-B001-T01"),
+            "📖 Read Task: T01"
+        );
+    }
+
+    #[test]
+    fn should_format_furnace_read_task_definition_empty() {
+        let params = serde_json::json!({
+            "ServerName": "furnace",
+            "ToolName": "read_task_definition",
+            "Arguments": {}
+        });
+        assert_eq!(
+            format_tool_call("call_mcp_tool", Some(&params), "S0001-B001-T01"),
+            "📖 Read Task"
+        );
+    }
+
+    #[test]
+    fn should_format_furnace_read_specification() {
+        let params = serde_json::json!({
+            "ServerName": "furnace",
+            "ToolName": "read_specification",
+            "Arguments": {"specification_id": "S0001"}
+        });
+        assert_eq!(
+            format_tool_call("call_mcp_tool", Some(&params), "S0001-B001-T01"),
+            "📖 Read Specification: S0001"
+        );
+    }
+
+    #[test]
+    fn should_format_furnace_read_specification_empty() {
+        let params = serde_json::json!({
+            "ServerName": "furnace",
+            "ToolName": "read_specification",
+            "Arguments": {}
+        });
+        assert_eq!(
+            format_tool_call("call_mcp_tool", Some(&params), "S0001-B001-T01"),
+            "📖 Read Specification"
+        );
+    }
+
+    #[test]
+    fn should_format_furnace_read_blueprint() {
+        let params = serde_json::json!({
+            "ServerName": "furnace",
+            "ToolName": "read_blueprint",
+            "Arguments": {"blueprint_id": "B001"}
+        });
+        assert_eq!(
+            format_tool_call("call_mcp_tool", Some(&params), "S0001-B001-T01"),
+            "📖 Read Blueprint: B001"
+        );
+    }
+
+    #[test]
+    fn should_format_furnace_read_blueprint_empty() {
+        let params = serde_json::json!({
+            "ServerName": "furnace",
+            "ToolName": "read_blueprint",
+            "Arguments": {}
+        });
+        assert_eq!(
+            format_tool_call("call_mcp_tool", Some(&params), "S0001-B001-T01"),
+            "📖 Read Blueprint"
+        );
+    }
+
+    #[test]
+    fn should_format_furnace_read_findings() {
+        let params = serde_json::json!({
+            "ServerName": "furnace",
+            "ToolName": "read_findings"
+        });
+        assert_eq!(
+            format_tool_call("call_mcp_tool", Some(&params), "S0001-B001-T01"),
+            "🔍 Read Findings"
+        );
+    }
+
+    #[test]
+    fn should_format_furnace_read_audit_log() {
+        let params = serde_json::json!({
+            "ServerName": "furnace",
+            "ToolName": "read_audit_log"
+        });
+        assert_eq!(
+            format_tool_call("call_mcp_tool", Some(&params), "S0001-B001-T01"),
+            "🔍 Read Audit Log"
+        );
+    }
+
+    #[test]
+    fn should_format_furnace_read_gates() {
+        let params = serde_json::json!({
+            "ServerName": "furnace",
+            "ToolName": "read_gates"
+        });
+        assert_eq!(
+            format_tool_call("call_mcp_tool", Some(&params), "S0001-B001-T01"),
+            "🔍 Read Gates"
+        );
+    }
+
+    #[test]
+    fn should_format_furnace_read_manifest() {
+        let params = serde_json::json!({
+            "ServerName": "furnace",
+            "ToolName": "read_manifest"
+        });
+        assert_eq!(
+            format_tool_call("call_mcp_tool", Some(&params), "S0001-B001-T01"),
+            "🔍 Read Manifest"
+        );
+    }
+
+    #[test]
+    fn should_format_furnace_patch_pulse() {
+        let params = serde_json::json!({
+            "ServerName": "furnace",
+            "ToolName": "patch_pulse"
+        });
+        assert_eq!(
+            format_tool_call("call_mcp_tool", Some(&params), "S0001-B001-T01"),
+            "📝 Patch Pulse"
+        );
+    }
+
+    #[test]
+    fn should_format_furnace_patch_crisis() {
+        let params = serde_json::json!({
+            "ServerName": "furnace",
+            "ToolName": "patch_crisis"
+        });
+        assert_eq!(
+            format_tool_call("call_mcp_tool", Some(&params), "S0001-B001-T01"),
+            "🚨 Patch Crisis"
+        );
+    }
+
+    #[test]
+    fn should_format_furnace_verify_coverage_with_path() {
+        let params = serde_json::json!({
+            "ServerName": "furnace",
+            "ToolName": "verify_coverage",
+            "Arguments": {"path": "crates/lib.rs"}
+        });
+        assert_eq!(
+            format_tool_call("call_mcp_tool", Some(&params), "S0001-B001-T01"),
+            "🛡 Verify Coverage: lib.rs"
+        );
+    }
+
+    #[test]
+    fn should_format_furnace_verify_coverage_empty() {
+        let params = serde_json::json!({
+            "ServerName": "furnace",
+            "ToolName": "verify_coverage",
+            "Arguments": {}
+        });
+        assert_eq!(
+            format_tool_call("call_mcp_tool", Some(&params), "S0001-B001-T01"),
+            "🛡 Verify Coverage"
+        );
+    }
+
+    #[test]
+    fn should_format_furnace_verify_modularity_with_path() {
+        let params = serde_json::json!({
+            "ServerName": "furnace",
+            "ToolName": "verify_modularity",
+            "Arguments": {"path": "crates/core.rs"}
+        });
+        assert_eq!(
+            format_tool_call("call_mcp_tool", Some(&params), "S0001-B001-T01"),
+            "🛡 Verify Modularity: core.rs"
+        );
+    }
+
+    #[test]
+    fn should_format_furnace_verify_modularity_empty() {
+        let params = serde_json::json!({
+            "ServerName": "furnace",
+            "ToolName": "verify_modularity",
+            "Arguments": {}
+        });
+        assert_eq!(
+            format_tool_call("call_mcp_tool", Some(&params), "S0001-B001-T01"),
+            "🛡 Verify Modularity"
+        );
+    }
+
+    #[test]
+    fn should_format_furnace_verify_purity() {
+        let params = serde_json::json!({
+            "ServerName": "furnace",
+            "ToolName": "verify_purity"
+        });
+        assert_eq!(
+            format_tool_call("call_mcp_tool", Some(&params), "S0001-B001-T01"),
+            "🛡 Verify Purity"
+        );
+    }
+
+    #[test]
+    fn should_format_furnace_verify_ears() {
+        let params = serde_json::json!({
+            "ServerName": "furnace",
+            "ToolName": "verify_ears"
+        });
+        assert_eq!(
+            format_tool_call("call_mcp_tool", Some(&params), "S0001-B001-T01"),
+            "🛡 Verify EARS"
+        );
+    }
+
+    #[test]
+    fn should_format_furnace_verify_bdd() {
+        let params = serde_json::json!({
+            "ServerName": "furnace",
+            "ToolName": "verify_bdd"
+        });
+        assert_eq!(
+            format_tool_call("call_mcp_tool", Some(&params), "S0001-B001-T01"),
+            "🛡 Verify BDD"
+        );
+    }
+
+    #[test]
+    fn should_format_furnace_append_audit() {
+        let params = serde_json::json!({
+            "ServerName": "furnace",
+            "ToolName": "append_audit"
+        });
+        assert_eq!(
+            format_tool_call("call_mcp_tool", Some(&params), "S0001-B001-T01"),
+            "📝 Furnace Audit Logged"
+        );
+    }
+
+    #[test]
+    fn should_format_furnace_unknown_tool() {
+        let params = serde_json::json!({
+            "ServerName": "furnace",
+            "ToolName": "custom_action"
+        });
+        assert_eq!(
+            format_tool_call("call_mcp_tool", Some(&params), "S0001-B001-T01"),
+            "⚡ Furnace: custom_action"
+        );
+    }
+}
+
+mod when_formatting_native_auxiliary_tools {
+    use super::*;
+
+    #[test]
+    fn should_format_run_command_short() {
+        let params = serde_json::json!({"CommandLine": "cargo check"});
+        assert_eq!(
+            format_tool_call("run_command", Some(&params), "S0001-B001-T01"),
+            "$ cargo check"
+        );
+    }
+
+    #[test]
+    fn should_format_run_command_long_truncated() {
+        let long_cmd = "a".repeat(100);
+        let params = serde_json::json!({"CommandLine": long_cmd});
+        let expected_prefix = "a".repeat(80);
+        assert_eq!(
+            format_tool_call("run_command", Some(&params), "S0001-B001-T01"),
+            format!("$ {expected_prefix}...")
+        );
+    }
+
+    #[test]
+    fn should_format_list_dir() {
+        let params = serde_json::json!({"DirectoryPath": "foo/bar/baz"});
+        assert_eq!(
+            format_tool_call("list_dir", Some(&params), "S0001-B001-T01"),
+            "🔍 List: baz"
+        );
+    }
+
+    #[test]
+    fn should_format_grep_search() {
+        let params = serde_json::json!({"Query": "hello world"});
+        assert_eq!(
+            format_tool_call("grep_search", Some(&params), "S0001-B001-T01"),
+            "🔍 Grep: hello world"
+        );
+    }
+
+    #[test]
+    fn should_format_find_by_name() {
+        let params = serde_json::json!({"Pattern": "*.rs"});
+        assert_eq!(
+            format_tool_call("find_by_name", Some(&params), "S0001-B001-T01"),
+            "🔍 Find: *.rs"
+        );
+    }
+
+    #[test]
+    fn should_format_manage_task_with_id() {
+        let params = serde_json::json!({"Action": "kill", "TaskId": "task-1"});
+        assert_eq!(
+            format_tool_call("manage_task", Some(&params), "S0001-B001-T01"),
+            "⚙ Task Manager: kill (task-1)"
+        );
+    }
+
+    #[test]
+    fn should_format_manage_task_without_id() {
+        let params = serde_json::json!({"Action": "list"});
+        assert_eq!(
+            format_tool_call("manage_task", Some(&params), "S0001-B001-T01"),
+            "⚙ Task Manager: list"
+        );
+    }
+
+    #[test]
+    fn should_format_schedule_short_prompt() {
+        let params = serde_json::json!({"Prompt": "run test"});
+        assert_eq!(
+            format_tool_call("schedule", Some(&params), "S0001-B001-T01"),
+            "⏱ Schedule: run test"
+        );
+    }
+
+    #[test]
+    fn should_format_schedule_long_prompt() {
+        let params = serde_json::json!({"Prompt": "a".repeat(80)});
+        assert!(format_tool_call("schedule", Some(&params), "S0001-B001-T01").ends_with("..."));
+    }
+
+    #[test]
+    fn should_format_schedule_empty_prompt() {
+        let params = serde_json::json!({});
+        assert_eq!(
+            format_tool_call("schedule", Some(&params), "S0001-B001-T01"),
+            "⏱ Schedule Timer"
+        );
+    }
+
+    #[test]
+    fn should_format_send_message() {
+        let params = serde_json::json!({"Recipient": "foreman"});
+        assert_eq!(
+            format_tool_call("send_message", Some(&params), "S0001-B001-T01"),
+            "✉ Message: -> foreman"
+        );
+    }
+
+    #[test]
+    fn should_format_invoke_subagent() {
+        assert_eq!(
+            format_tool_call("invoke_subagent", None, "S0001-B001-T01"),
+            "🤖 Subagent Invoked"
+        );
+    }
+
+    #[test]
+    fn should_format_unknown_tool() {
+        assert_eq!(
+            format_tool_call("unknown_tool", None, "S0001-B001-T01"),
+            "● Tool: unknown_tool"
+        );
     }
 }
