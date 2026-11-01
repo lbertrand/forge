@@ -1564,30 +1564,45 @@ mod when_formatting_native_auxiliary_tools {
     #[test]
     fn should_format_grep_search_fallback_keys() {
         // query lowercase, Path uppercase
-        let p1 = serde_json::json!({"query": "target", "Path": "crates/core"});
+        let query_with_uppercase_path_params =
+            serde_json::json!({"query": "target", "Path": "crates/core"});
         assert_eq!(
-            format_tool_call("grep_search", Some(&p1), "S0024-B001-T03"),
+            format_tool_call(
+                "grep_search",
+                Some(&query_with_uppercase_path_params),
+                "S0024-B001-T03"
+            ),
             "🔍 Grep: \"target\" in crates/core"
         );
 
         // path lowercase
-        let p2 = serde_json::json!({"query": "target", "path": "crates/core"});
+        let query_with_lowercase_path_params =
+            serde_json::json!({"query": "target", "path": "crates/core"});
         assert_eq!(
-            format_tool_call("grep_search", Some(&p2), "S0024-B001-T03"),
+            format_tool_call(
+                "grep_search",
+                Some(&query_with_lowercase_path_params),
+                "S0024-B001-T03"
+            ),
             "🔍 Grep: \"target\" in crates/core"
         );
 
         // directory key
-        let p3 = serde_json::json!({"query": "target", "directory": "crates/core"});
+        let query_with_directory_params =
+            serde_json::json!({"query": "target", "directory": "crates/core"});
         assert_eq!(
-            format_tool_call("grep_search", Some(&p3), "S0024-B001-T03"),
+            format_tool_call(
+                "grep_search",
+                Some(&query_with_directory_params),
+                "S0024-B001-T03"
+            ),
             "🔍 Grep: \"target\" in crates/core"
         );
 
         // empty query and no path
-        let p4 = serde_json::json!({});
+        let empty_params = serde_json::json!({});
         assert_eq!(
-            format_tool_call("grep_search", Some(&p4), "S0024-B001-T03"),
+            format_tool_call("grep_search", Some(&empty_params), "S0024-B001-T03"),
             "🔍 Grep: "
         );
     }
@@ -1616,37 +1631,57 @@ mod when_formatting_native_auxiliary_tools {
     #[test]
     fn should_format_find_by_name_fallback_keys() {
         // pattern lowercase, SearchPath
-        let p1 = serde_json::json!({"pattern": "*.toml", "SearchPath": "crates/core"});
+        let pattern_with_search_path_params =
+            serde_json::json!({"pattern": "*.toml", "SearchPath": "crates/core"});
         assert_eq!(
-            format_tool_call("find_by_name", Some(&p1), "S0024-B001-T03"),
+            format_tool_call(
+                "find_by_name",
+                Some(&pattern_with_search_path_params),
+                "S0024-B001-T03"
+            ),
             "🔍 Find: \"*.toml\" in crates/core"
         );
 
         // path lowercase
-        let p2 = serde_json::json!({"pattern": "*.toml", "path": "crates/core"});
+        let pattern_with_lowercase_path_params =
+            serde_json::json!({"pattern": "*.toml", "path": "crates/core"});
         assert_eq!(
-            format_tool_call("find_by_name", Some(&p2), "S0024-B001-T03"),
+            format_tool_call(
+                "find_by_name",
+                Some(&pattern_with_lowercase_path_params),
+                "S0024-B001-T03"
+            ),
             "🔍 Find: \"*.toml\" in crates/core"
         );
 
         // directory
-        let p3 = serde_json::json!({"pattern": "*.toml", "directory": "crates/core"});
+        let pattern_with_directory_params =
+            serde_json::json!({"pattern": "*.toml", "directory": "crates/core"});
         assert_eq!(
-            format_tool_call("find_by_name", Some(&p3), "S0024-B001-T03"),
+            format_tool_call(
+                "find_by_name",
+                Some(&pattern_with_directory_params),
+                "S0024-B001-T03"
+            ),
             "🔍 Find: \"*.toml\" in crates/core"
         );
 
         // DirectoryPath
-        let p4 = serde_json::json!({"pattern": "*.toml", "DirectoryPath": "crates/core"});
+        let pattern_with_directory_path_params =
+            serde_json::json!({"pattern": "*.toml", "DirectoryPath": "crates/core"});
         assert_eq!(
-            format_tool_call("find_by_name", Some(&p4), "S0024-B001-T03"),
+            format_tool_call(
+                "find_by_name",
+                Some(&pattern_with_directory_path_params),
+                "S0024-B001-T03"
+            ),
             "🔍 Find: \"*.toml\" in crates/core"
         );
 
         // empty pattern and no path
-        let p5 = serde_json::json!({});
+        let empty_params = serde_json::json!({});
         assert_eq!(
-            format_tool_call("find_by_name", Some(&p5), "S0024-B001-T03"),
+            format_tool_call("find_by_name", Some(&empty_params), "S0024-B001-T03"),
             "🔍 Find: "
         );
     }

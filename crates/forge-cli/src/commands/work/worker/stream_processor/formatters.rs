@@ -35,19 +35,20 @@ pub fn format_workspace_path(path: &str, global_id: &str) -> String {
 
 fn extract_path_param(params: Option<&serde_json::Value>) -> &str {
     params
-        .and_then(|p| {
-            p.get("Path")
-                .or_else(|| p.get("AbsolutePath"))
-                .or_else(|| p.get("TargetFile"))
+        .and_then(|param_obj| {
+            param_obj
+                .get("Path")
+                .or_else(|| param_obj.get("AbsolutePath"))
+                .or_else(|| param_obj.get("TargetFile"))
         })
-        .and_then(|v| v.as_str())
+        .and_then(|value| value.as_str())
         .unwrap_or("")
 }
 
 fn extract_step_output_number(raw_path: &str) -> Option<String> {
-    let p = std::path::Path::new(raw_path);
-    if p.file_name()?.to_str()? == "output.txt" {
-        let parent = p.parent()?;
+    let path = std::path::Path::new(raw_path);
+    if path.file_name()?.to_str()? == "output.txt" {
+        let parent = path.parent()?;
         let step_name = parent.file_name()?.to_str()?;
         let grandparent = parent.parent()?;
         if grandparent.file_name()?.to_str()? != "steps" {
@@ -62,120 +63,181 @@ fn extract_step_output_number(raw_path: &str) -> Option<String> {
 }
 
 fn extract_line_bounds(params: Option<&serde_json::Value>) -> Option<String> {
-    let p = params?;
-    let start = p.get("StartLine").and_then(|v| {
-        v.as_u64()
-            .or_else(|| v.as_str().and_then(|s| s.parse().ok()))
+    let param_obj = params?;
+    let start_line = param_obj.get("StartLine").and_then(|value| {
+        value
+            .as_u64()
+            .or_else(|| value.as_str().and_then(|line_str| line_str.parse().ok()))
     });
-    let end = p.get("EndLine").and_then(|v| {
-        v.as_u64()
-            .or_else(|| v.as_str().and_then(|s| s.parse().ok()))
+    let end_line = param_obj.get("EndLine").and_then(|value| {
+        value
+            .as_u64()
+            .or_else(|| value.as_str().and_then(|line_str| line_str.parse().ok()))
     });
 
-    match (start, end) {
-        (Some(s), Some(e)) => Some(format!("(L{s}-{e})")),
-        (Some(s), None) => Some(format!("(L{s})")),
-        (None, Some(e)) => Some(format!("(L1-{e})")),
+    match (start_line, end_line) {
+        (Some(start), Some(end)) => Some(format!("(L{start}-{end})")),
+        (Some(start), None) => Some(format!("(L{start})")),
+        (None, Some(end)) => Some(format!("(L1-{end})")),
         (None, None) => None,
     }
 }
 
 fn format_read_file(params: Option<&serde_json::Value>, global_id: &str) -> String {
     let raw_path = extract_path_param(params);
-    if let Some(step_num) = extract_step_output_number(raw_path) {
-        return format!("🔍 Read Output: step {step_num}");
+    if let Some(step_number) = extract_step_output_number(raw_path) {
+        return format!("🔍 Read Output: step {step_number}");
     }
-    let norm = format_workspace_path(raw_path, global_id);
-    if let Some(b) = extract_line_bounds(params) {
-        format!("🔍 Read: {norm} {b}")
+    let normalized_path = format_workspace_path(raw_path, global_id);
+    if let Some(bounds) = extract_line_bounds(params) {
+        format!("🔍 Read: {normalized_path} {bounds}")
     } else {
-        format!("🔍 Read: {norm}")
+        format!("🔍 Read: {normalized_path}")
     }
 }
 
 fn is_append_param(params: Option<&serde_json::Value>) -> bool {
-    params.and_then(|p| p.get("Append")).is_some_and(|v| {
-        v.as_bool().unwrap_or(false) || v.as_str().is_some_and(|s| s.eq_ignore_ascii_case("true"))
-    })
+    params
+        .and_then(|param_obj| param_obj.get("Append"))
+        .is_some_and(|value| {
+            value.as_bool().unwrap_or(false)
+                || value
+                    .as_str()
+                    .is_some_and(|string_val| string_val.eq_ignore_ascii_case("true"))
+        })
 }
 
 fn format_write_file(params: Option<&serde_json::Value>, global_id: &str) -> String {
     let raw_path = extract_path_param(params);
-    let norm = format_workspace_path(raw_path, global_id);
+    let normalized_path = format_workspace_path(raw_path, global_id);
     if is_append_param(params) {
-        format!("✎ Append: {norm}")
+        format!("✎ Append: {normalized_path}")
     } else {
-        format!("✎ Write: {norm}")
+        format!("✎ Write: {normalized_path}")
     }
 }
 
 fn format_edit_file(params: Option<&serde_json::Value>, global_id: &str) -> String {
     let raw_path = extract_path_param(params);
-    let norm = format_workspace_path(raw_path, global_id);
-    format!("✎ Edit: {norm}")
+    let normalized_path = format_workspace_path(raw_path, global_id);
+    format!("✎ Edit: {normalized_path}")
 }
 
 fn format_transition_task(args: Option<&serde_json::Value>) -> String {
-    let from = args
-        .and_then(|p| {
-            p.get("from_status")
-                .or_else(|| p.get("from"))
-                .or_else(|| p.get("current_status"))
+    let from_status = args
+        .and_then(|params| {
+            params
+                .get("from_status")
+                .or_else(|| params.get("from"))
+                .or_else(|| params.get("current_status"))
         })
-        .and_then(|s| s.as_str())
+        .and_then(|val| val.as_str())
         .unwrap_or("?");
-    let to = args
-        .and_then(|p| {
-            p.get("to_status")
-                .or_else(|| p.get("to"))
-                .or_else(|| p.get("status"))
+    let to_status = args
+        .and_then(|params| {
+            params
+                .get("to_status")
+                .or_else(|| params.get("to"))
+                .or_else(|| params.get("status"))
         })
-        .and_then(|s| s.as_str())
+        .and_then(|val| val.as_str())
         .unwrap_or("?");
     let to_phase = args
-        .and_then(|p| p.get("to_phase").or_else(|| p.get("phase")))
-        .and_then(|s| s.as_str());
+        .and_then(|params| params.get("to_phase").or_else(|| params.get("phase")))
+        .and_then(|val| val.as_str());
 
     if let Some(phase) = to_phase {
-        format!("⚡ State Transition: {from} -> {to} (Phase: {phase})")
+        format!("⚡ State Transition: {from_status} -> {to_status} (Phase: {phase})")
     } else {
-        format!("⚡ State Transition: {from} -> {to}")
+        format!("⚡ State Transition: {from_status} -> {to_status}")
     }
 }
 
 fn format_transition_pulse_phase(args: Option<&serde_json::Value>) -> String {
-    let from = args
-        .and_then(|p| p.get("from_phase").or_else(|| p.get("from")))
-        .and_then(|s| s.as_str());
-    let to = args
-        .and_then(|p| {
-            p.get("to_phase")
-                .or_else(|| p.get("phase"))
-                .or_else(|| p.get("target_phase"))
+    let from_phase = args
+        .and_then(|params| params.get("from_phase").or_else(|| params.get("from")))
+        .and_then(|val| val.as_str());
+    let to_phase = args
+        .and_then(|params| {
+            params
+                .get("to_phase")
+                .or_else(|| params.get("phase"))
+                .or_else(|| params.get("target_phase"))
         })
-        .and_then(|s| s.as_str())
+        .and_then(|val| val.as_str())
         .unwrap_or("?");
 
-    if let Some(from_p) = from {
-        format!("⚡ Phase Transition: {from_p} -> {to}")
+    if let Some(source_phase) = from_phase {
+        format!("⚡ Phase Transition: {source_phase} -> {to_phase}")
     } else {
-        format!("⚡ Phase Transition: -> {to}")
+        format!("⚡ Phase Transition: -> {to_phase}")
     }
 }
 
 fn format_append_finding(args: Option<&serde_json::Value>) -> String {
     let verdict = args
-        .and_then(|p| p.get("verdict"))
-        .and_then(|v| v.as_str())
+        .and_then(|params| params.get("verdict"))
+        .and_then(|val| val.as_str())
         .unwrap_or("");
     let finding_type = args
-        .and_then(|p| p.get("type").or_else(|| p.get("entry_type")))
-        .and_then(|t| t.as_str())
+        .and_then(|params| params.get("type").or_else(|| params.get("entry_type")))
+        .and_then(|val| val.as_str())
         .unwrap_or("FINDING");
     if !verdict.is_empty() {
         format!("📋 Verdict Recorded: {verdict}")
     } else {
         format!("📋 {finding_type} Recorded")
+    }
+}
+
+fn format_grep_search(params: Option<&serde_json::Value>, global_id: &str) -> String {
+    let query_value = params
+        .and_then(|param_obj| param_obj.get("Query").or_else(|| param_obj.get("query")))
+        .and_then(|val| val.as_str())
+        .unwrap_or("");
+    let search_path = params
+        .and_then(|param_obj| {
+            param_obj
+                .get("SearchPath")
+                .or_else(|| param_obj.get("Path"))
+                .or_else(|| param_obj.get("path"))
+                .or_else(|| param_obj.get("directory"))
+        })
+        .and_then(|val| val.as_str())
+        .unwrap_or("");
+    let normalized_path = format_workspace_path(search_path, global_id);
+    if !normalized_path.is_empty() {
+        format!("🔍 Grep: \"{query_value}\" in {normalized_path}")
+    } else {
+        format!("🔍 Grep: {query_value}")
+    }
+}
+
+fn format_find_by_name(params: Option<&serde_json::Value>, global_id: &str) -> String {
+    let pattern_value = params
+        .and_then(|param_obj| {
+            param_obj
+                .get("Pattern")
+                .or_else(|| param_obj.get("pattern"))
+        })
+        .and_then(|val| val.as_str())
+        .unwrap_or("");
+    let search_path = params
+        .and_then(|param_obj| {
+            param_obj
+                .get("SearchPath")
+                .or_else(|| param_obj.get("Path"))
+                .or_else(|| param_obj.get("path"))
+                .or_else(|| param_obj.get("directory"))
+                .or_else(|| param_obj.get("DirectoryPath"))
+        })
+        .and_then(|val| val.as_str())
+        .unwrap_or("");
+    let normalized_path = format_workspace_path(search_path, global_id);
+    if !normalized_path.is_empty() {
+        format!("🔍 Find: \"{pattern_value}\" in {normalized_path}")
+    } else {
+        format!("🔍 Find: {pattern_value}")
     }
 }
 
@@ -185,20 +247,26 @@ pub fn format_tool_call(
     global_id: &str,
 ) -> String {
     if tool_name == "call_mcp_tool" {
-        if let Some(p) = params {
-            let server = p.get("ServerName").and_then(|s| s.as_str()).unwrap_or("");
-            let mcp_tool = p.get("ToolName").and_then(|t| t.as_str()).unwrap_or("");
-            let args = p.get("Arguments");
+        if let Some(call_params) = params {
+            let server_name = call_params
+                .get("ServerName")
+                .and_then(|val| val.as_str())
+                .unwrap_or("");
+            let mcp_tool = call_params
+                .get("ToolName")
+                .and_then(|val| val.as_str())
+                .unwrap_or("");
+            let args = call_params.get("Arguments");
 
-            return format_mcp_tool_call(server, mcp_tool, args);
+            return format_mcp_tool_call(server_name, mcp_tool, args);
         }
         return "⚡ Tool: call_mcp_tool".to_string();
     }
 
     if let Some(stripped) = tool_name.strip_prefix("mcp_")
-        && let Some((server, mcp_tool)) = stripped.split_once('_')
+        && let Some((server_name, mcp_tool)) = stripped.split_once('_')
     {
-        return format_mcp_tool_call(server, mcp_tool, params);
+        return format_mcp_tool_call(server_name, mcp_tool, params);
     }
 
     match tool_name {
@@ -207,8 +275,8 @@ pub fn format_tool_call(
         "append_finding" => format_append_finding(params),
         "run_command" => {
             let cmd = params
-                .and_then(|p| p.get("CommandLine"))
-                .and_then(|c| c.as_str())
+                .and_then(|param_obj| param_obj.get("CommandLine"))
+                .and_then(|val| val.as_str())
                 .unwrap_or("");
             let preview = if cmd.len() > 80 {
                 let prefix: String = cmd.chars().take(80).collect();
@@ -223,66 +291,25 @@ pub fn format_tool_call(
         "edit_file" | "replace_file_content" => format_edit_file(params, global_id),
         "list_dir" => {
             let target = params
-                .and_then(|p| p.get("DirectoryPath"))
-                .and_then(|t| t.as_str())
+                .and_then(|param_obj| param_obj.get("DirectoryPath"))
+                .and_then(|val| val.as_str())
                 .unwrap_or("");
             let dir_name = std::path::Path::new(target)
                 .file_name()
-                .and_then(|n| n.to_str())
+                .and_then(|name| name.to_str())
                 .unwrap_or(target);
             format!("🔍 List: {dir_name}")
         }
-        "grep_search" => {
-            let query = params
-                .and_then(|p| p.get("Query").or_else(|| p.get("query")))
-                .and_then(|q| q.as_str())
-                .unwrap_or("");
-            let search_path = params
-                .and_then(|p| {
-                    p.get("SearchPath")
-                        .or_else(|| p.get("Path"))
-                        .or_else(|| p.get("path"))
-                        .or_else(|| p.get("directory"))
-                })
-                .and_then(|p| p.as_str())
-                .unwrap_or("");
-            let norm_path = format_workspace_path(search_path, global_id);
-            if !norm_path.is_empty() {
-                format!("🔍 Grep: \"{query}\" in {norm_path}")
-            } else {
-                format!("🔍 Grep: {query}")
-            }
-        }
-        "find_by_name" => {
-            let pattern = params
-                .and_then(|p| p.get("Pattern").or_else(|| p.get("pattern")))
-                .and_then(|p| p.as_str())
-                .unwrap_or("");
-            let search_path = params
-                .and_then(|p| {
-                    p.get("SearchPath")
-                        .or_else(|| p.get("Path"))
-                        .or_else(|| p.get("path"))
-                        .or_else(|| p.get("directory"))
-                        .or_else(|| p.get("DirectoryPath"))
-                })
-                .and_then(|p| p.as_str())
-                .unwrap_or("");
-            let norm_path = format_workspace_path(search_path, global_id);
-            if !norm_path.is_empty() {
-                format!("🔍 Find: \"{pattern}\" in {norm_path}")
-            } else {
-                format!("🔍 Find: {pattern}")
-            }
-        }
+        "grep_search" => format_grep_search(params, global_id),
+        "find_by_name" => format_find_by_name(params, global_id),
         "manage_task" => {
             let action = params
-                .and_then(|p| p.get("Action").or_else(|| p.get("action")))
-                .and_then(|a| a.as_str())
+                .and_then(|param_obj| param_obj.get("Action").or_else(|| param_obj.get("action")))
+                .and_then(|val| val.as_str())
                 .unwrap_or("task");
             let task_id = params
-                .and_then(|p| p.get("TaskId").or_else(|| p.get("task_id")))
-                .and_then(|t| t.as_str())
+                .and_then(|param_obj| param_obj.get("TaskId").or_else(|| param_obj.get("task_id")))
+                .and_then(|val| val.as_str())
                 .unwrap_or("");
             let short_task_id = task_id.split('/').next_back().unwrap_or(task_id);
             if !short_task_id.is_empty() {
@@ -293,8 +320,8 @@ pub fn format_tool_call(
         }
         "schedule" => {
             let prompt = params
-                .and_then(|p| p.get("Prompt").or_else(|| p.get("prompt")))
-                .and_then(|s| s.as_str())
+                .and_then(|param_obj| param_obj.get("Prompt").or_else(|| param_obj.get("prompt")))
+                .and_then(|val| val.as_str())
                 .unwrap_or("");
             if prompt.len() > 60 {
                 let prefix: String = prompt.chars().take(60).collect();
@@ -307,8 +334,12 @@ pub fn format_tool_call(
         }
         "send_message" => {
             let recipient = params
-                .and_then(|p| p.get("Recipient").or_else(|| p.get("recipient")))
-                .and_then(|r| r.as_str())
+                .and_then(|param_obj| {
+                    param_obj
+                        .get("Recipient")
+                        .or_else(|| param_obj.get("recipient"))
+                })
+                .and_then(|val| val.as_str())
                 .unwrap_or("agent");
             format!("✉ Message: -> {recipient}")
         }
@@ -318,169 +349,112 @@ pub fn format_tool_call(
 }
 
 fn extract_composed_id(args: Option<&serde_json::Value>) -> Option<String> {
-    let p = args?;
-    if let Some(gid) = p.get("global_id").and_then(|v| v.as_str())
-        && !gid.is_empty()
+    let params = args?;
+    if let Some(global_id) = params.get("global_id").and_then(|val| val.as_str())
+        && !global_id.is_empty()
     {
-        return Some(gid.to_string());
+        return Some(global_id.to_string());
     }
-    let spec = p
-        .get("specification_id")
-        .and_then(|v| v.as_str())
-        .unwrap_or("");
-    let bp = p.get("blueprint_id").and_then(|v| v.as_str()).unwrap_or("");
-    let task = p.get("task_id").and_then(|v| v.as_str()).unwrap_or("");
+    let parts: Vec<&str> = ["specification_id", "blueprint_id", "task_id"]
+        .into_iter()
+        .filter_map(|key| params.get(key).and_then(|val| val.as_str()))
+        .filter(|id_str| !id_str.is_empty())
+        .collect();
 
-    match (!spec.is_empty(), !bp.is_empty(), !task.is_empty()) {
-        (true, true, true) => Some(format!("{spec}-{bp}-{task}")),
-        (true, true, false) => Some(format!("{spec}-{bp}")),
-        (true, false, true) => Some(format!("{spec}-{task}")),
-        (true, false, false) => Some(spec.to_string()),
-        (false, true, true) => Some(format!("{bp}-{task}")),
-        (false, true, false) => Some(bp.to_string()),
-        (false, false, true) => Some(task.to_string()),
-        (false, false, false) => None,
+    if parts.is_empty() {
+        None
+    } else {
+        Some(parts.join("-"))
+    }
+}
+
+fn format_composed_id_tool(label: &str, args: Option<&serde_json::Value>) -> String {
+    if let Some(composed_id) = extract_composed_id(args) {
+        format!("{label}: {composed_id}")
+    } else {
+        label.to_string()
+    }
+}
+
+fn format_verify_path_tool(label: &str, args: Option<&serde_json::Value>) -> String {
+    let path_str = args
+        .and_then(|params| params.get("path"))
+        .and_then(|val| val.as_str())
+        .unwrap_or("");
+    let file_name_str = std::path::Path::new(path_str)
+        .file_name()
+        .and_then(|name| name.to_str())
+        .unwrap_or(path_str);
+    if !file_name_str.is_empty() {
+        format!("{label}: {file_name_str}")
+    } else {
+        label.to_string()
+    }
+}
+
+fn format_verify_id_or_path_tool(label: &str, args: Option<&serde_json::Value>) -> String {
+    if let Some(composed_id) = extract_composed_id(args) {
+        return format!("{label}: {composed_id}");
+    }
+    format_verify_path_tool(label, args)
+}
+
+fn format_industrial_merge(args: Option<&serde_json::Value>) -> String {
+    let global_id = args
+        .and_then(|params| params.get("global_id"))
+        .and_then(|val| val.as_str())
+        .unwrap_or("");
+    if !global_id.is_empty() {
+        format!("🔀 Merge: {global_id}")
+    } else {
+        "🔀 Merge".to_string()
+    }
+}
+
+fn format_furnace_static_tool(tool: &str) -> Option<&'static str> {
+    match tool {
+        "append_audit" => Some("📝 Furnace Audit Logged"),
+        "read_pulse" => Some("📊 Read Pulse"),
+        "read_findings" => Some("🔍 Read Findings"),
+        "read_audit_log" => Some("🔍 Read Audit Log"),
+        "read_gates" => Some("🔍 Read Gates"),
+        "read_manifest" => Some("🔍 Read Manifest"),
+        "patch_pulse" => Some("📝 Patch Pulse"),
+        "patch_crisis" => Some("🚨 Patch Crisis"),
+        "verify_purity" => Some("🛡 Verify Purity"),
+        "verify_mutation" => Some("🛡 Verify Mutation"),
+        "run_quality_gates" => Some("🛡 Run Quality Gates"),
+        _ => None,
+    }
+}
+
+fn format_furnace_tool(tool: &str, args: Option<&serde_json::Value>) -> String {
+    if let Some(static_label) = format_furnace_static_tool(tool) {
+        return static_label.to_string();
+    }
+
+    match tool {
+        "transition_task" => format_transition_task(args),
+        "transition_pulse_phase" => format_transition_pulse_phase(args),
+        "append_finding" => format_append_finding(args),
+        "industrial_merge" => format_industrial_merge(args),
+        "read_task_definition" => format_composed_id_tool("📖 Read Task", args),
+        "write_task_definition" => format_composed_id_tool("📖 Write Task", args),
+        "read_specification" => format_composed_id_tool("📖 Read Specification", args),
+        "write_specification" => format_composed_id_tool("📖 Write Specification", args),
+        "read_blueprint" => format_composed_id_tool("📖 Read Blueprint", args),
+        "write_blueprint" => format_composed_id_tool("📖 Write Blueprint", args),
+        "verify_coverage" => format_verify_path_tool("🛡 Verify Coverage", args),
+        "verify_modularity" => format_verify_path_tool("🛡 Verify Modularity", args),
+        "verify_ears" => format_verify_id_or_path_tool("🛡 Verify EARS", args),
+        "verify_bdd" => format_verify_id_or_path_tool("🛡 Verify BDD", args),
+        _ => format!("⚡ Furnace: {tool}"),
     }
 }
 
 pub fn format_mcp_tool_call(server: &str, tool: &str, args: Option<&serde_json::Value>) -> String {
     if server == "furnace" {
-        match tool {
-            "transition_task" => format_transition_task(args),
-            "transition_pulse_phase" => format_transition_pulse_phase(args),
-            "append_finding" => format_append_finding(args),
-            "append_audit" => "📝 Furnace Audit Logged".to_string(),
-            "industrial_merge" => {
-                let id = args
-                    .and_then(|p| p.get("global_id"))
-                    .and_then(|s| s.as_str())
-                    .unwrap_or("");
-                if !id.is_empty() {
-                    format!("🔀 Merge: {id}")
-                } else {
-                    "🔀 Merge".to_string()
-                }
-            }
-            "read_pulse" => "📊 Read Pulse".to_string(),
-            "read_task_definition" => {
-                if let Some(id) = extract_composed_id(args) {
-                    format!("📖 Read Task: {id}")
-                } else {
-                    "📖 Read Task".to_string()
-                }
-            }
-            "write_task_definition" => {
-                if let Some(id) = extract_composed_id(args) {
-                    format!("📖 Write Task: {id}")
-                } else {
-                    "📖 Write Task".to_string()
-                }
-            }
-            "read_specification" => {
-                if let Some(id) = extract_composed_id(args) {
-                    format!("📖 Read Specification: {id}")
-                } else {
-                    "📖 Read Specification".to_string()
-                }
-            }
-            "write_specification" => {
-                if let Some(id) = extract_composed_id(args) {
-                    format!("📖 Write Specification: {id}")
-                } else {
-                    "📖 Write Specification".to_string()
-                }
-            }
-            "read_blueprint" => {
-                if let Some(id) = extract_composed_id(args) {
-                    format!("📖 Read Blueprint: {id}")
-                } else {
-                    "📖 Read Blueprint".to_string()
-                }
-            }
-            "write_blueprint" => {
-                if let Some(id) = extract_composed_id(args) {
-                    format!("📖 Write Blueprint: {id}")
-                } else {
-                    "📖 Write Blueprint".to_string()
-                }
-            }
-            "read_findings" => "🔍 Read Findings".to_string(),
-            "read_audit_log" => "🔍 Read Audit Log".to_string(),
-            "read_gates" => "🔍 Read Gates".to_string(),
-            "read_manifest" => "🔍 Read Manifest".to_string(),
-            "patch_pulse" => "📝 Patch Pulse".to_string(),
-            "patch_crisis" => "🚨 Patch Crisis".to_string(),
-            "verify_coverage" => {
-                let path = args
-                    .and_then(|p| p.get("path"))
-                    .and_then(|s| s.as_str())
-                    .unwrap_or("");
-                let file_name = std::path::Path::new(path)
-                    .file_name()
-                    .and_then(|n| n.to_str())
-                    .unwrap_or(path);
-                if !file_name.is_empty() {
-                    format!("🛡 Verify Coverage: {file_name}")
-                } else {
-                    "🛡 Verify Coverage".to_string()
-                }
-            }
-            "verify_modularity" => {
-                let path = args
-                    .and_then(|p| p.get("path"))
-                    .and_then(|s| s.as_str())
-                    .unwrap_or("");
-                let file_name = std::path::Path::new(path)
-                    .file_name()
-                    .and_then(|n| n.to_str())
-                    .unwrap_or(path);
-                if !file_name.is_empty() {
-                    format!("🛡 Verify Modularity: {file_name}")
-                } else {
-                    "🛡 Verify Modularity".to_string()
-                }
-            }
-            "verify_purity" => "🛡 Verify Purity".to_string(),
-            "verify_ears" => {
-                if let Some(id) = extract_composed_id(args) {
-                    format!("🛡 Verify EARS: {id}")
-                } else if let Some(path) = args.and_then(|p| p.get("path")).and_then(|s| s.as_str())
-                {
-                    let file_name = std::path::Path::new(path)
-                        .file_name()
-                        .and_then(|n| n.to_str())
-                        .unwrap_or(path);
-                    if !file_name.is_empty() {
-                        format!("🛡 Verify EARS: {file_name}")
-                    } else {
-                        "🛡 Verify EARS".to_string()
-                    }
-                } else {
-                    "🛡 Verify EARS".to_string()
-                }
-            }
-            "verify_bdd" => {
-                if let Some(id) = extract_composed_id(args) {
-                    format!("🛡 Verify BDD: {id}")
-                } else if let Some(path) = args.and_then(|p| p.get("path")).and_then(|s| s.as_str())
-                {
-                    let file_name = std::path::Path::new(path)
-                        .file_name()
-                        .and_then(|n| n.to_str())
-                        .unwrap_or(path);
-                    if !file_name.is_empty() {
-                        format!("🛡 Verify BDD: {file_name}")
-                    } else {
-                        "🛡 Verify BDD".to_string()
-                    }
-                } else {
-                    "🛡 Verify BDD".to_string()
-                }
-            }
-            "verify_mutation" => "🛡 Verify Mutation".to_string(),
-            "run_quality_gates" => "🛡 Run Quality Gates".to_string(),
-            _ => format!("⚡ Furnace: {tool}"),
-        }
+        format_furnace_tool(tool, args)
     } else {
         format!("⚡ MCP ({server}): {tool}")
     }
