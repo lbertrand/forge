@@ -38,6 +38,8 @@ impl ExplorerPrompter for DialoguerPrompter {
 #[derive(Debug, Clone, Default)]
 pub struct ScriptedPrompter {
     responses: std::collections::VecDeque<Option<usize>>,
+    pub recorded_prompts: Vec<String>,
+    pub recorded_items: Vec<Vec<String>>,
 }
 
 impl ScriptedPrompter {
@@ -45,6 +47,8 @@ impl ScriptedPrompter {
     pub fn new(responses: impl IntoIterator<Item = Option<usize>>) -> Self {
         Self {
             responses: responses.into_iter().collect(),
+            recorded_prompts: Vec::new(),
+            recorded_items: Vec::new(),
         }
     }
 
@@ -54,12 +58,9 @@ impl ScriptedPrompter {
 }
 
 impl ExplorerPrompter for ScriptedPrompter {
-    fn select(
-        &mut self,
-        _prompt: &str,
-        _items: &[String],
-        _default: usize,
-    ) -> Result<Option<usize>> {
+    fn select(&mut self, prompt: &str, items: &[String], _default: usize) -> Result<Option<usize>> {
+        self.recorded_prompts.push(prompt.to_string());
+        self.recorded_items.push(items.to_vec());
         Ok(self.responses.pop_front().unwrap_or(None))
     }
 }
@@ -187,158 +188,4 @@ pub fn run_with_writer_and_prompter<W: std::io::Write, P: ExplorerPrompter>(
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use forge_core::pure::task_machine::TaskStatus;
-    use forge_core::registry::{BlueprintEntry, Manifest, SpecificationEntry, manifest::TaskEntry};
-    use tempfile::tempdir;
-
-    fn write_test_manifest(root: &std::path::Path, manifest: &Manifest) {
-        let registry_dir = root.join("forge/registry");
-        std::fs::create_dir_all(&registry_dir).unwrap();
-        let json = serde_json::to_string_pretty(manifest).unwrap();
-        std::fs::write(registry_dir.join("manifest.json"), json).unwrap();
-    }
-
-    #[test]
-    fn should_return_error_when_manifest_missing() {
-        let temp = tempdir().unwrap();
-        let mut buffer = Vec::new();
-        let mut prompter = ScriptedPrompter::new(vec![]);
-
-        let result = run_with_writer_and_prompter(
-            temp.path().to_path_buf(),
-            None,
-            false,
-            &mut buffer,
-            &mut prompter,
-        );
-
-        assert!(result.is_err());
-        let err = result.unwrap_err().to_string();
-        assert!(err.contains("Manifest not found in forge/registry/"));
-    }
-
-    #[test]
-    fn should_return_error_when_spec_id_not_found() {
-        let temp = tempdir().unwrap();
-        let manifest = Manifest {
-            project: "Forge".to_string(),
-            version: "1.0.0".to_string(),
-            specifications: vec![],
-            ..Default::default()
-        };
-        write_test_manifest(temp.path(), &manifest);
-
-        let mut buffer = Vec::new();
-        let mut prompter = ScriptedPrompter::new(vec![]);
-
-        let result = run_with_writer_and_prompter(
-            temp.path().to_path_buf(),
-            Some("S9999".to_string()),
-            false,
-            &mut buffer,
-            &mut prompter,
-        );
-
-        assert!(result.is_err());
-        let err = result.unwrap_err().to_string();
-        assert!(err.contains("Specification 'S9999' not found in manifest"));
-    }
-
-    #[test]
-    fn should_toggle_show_all_and_exit_cleanly() {
-        let temp = tempdir().unwrap();
-
-        let s_active = SpecificationEntry {
-            id: "S0025".to_string(),
-            title: "Interactive Explorer".to_string(),
-            blueprints: vec![BlueprintEntry {
-                id: "B001".to_string(),
-                tasks: vec![TaskEntry {
-                    id: "T01".to_string(),
-                    status: TaskStatus::Ready,
-                    computed_status: TaskStatus::Ready,
-                    ..Default::default()
-                }],
-                ..Default::default()
-            }],
-            ..Default::default()
-        };
-
-        let s_verified = SpecificationEntry {
-            id: "S0001".to_string(),
-            title: "Facility Foundation".to_string(),
-            blueprints: vec![BlueprintEntry {
-                id: "B001".to_string(),
-                tasks: vec![TaskEntry {
-                    id: "T01".to_string(),
-                    status: TaskStatus::Completed,
-                    computed_status: TaskStatus::Completed,
-                    ..Default::default()
-                }],
-                ..Default::default()
-            }],
-            ..Default::default()
-        };
-
-        let manifest = Manifest {
-            project: "Forge".to_string(),
-            version: "1.0.0".to_string(),
-            specifications: vec![s_active, s_verified],
-            ..Default::default()
-        };
-        write_test_manifest(temp.path(), &manifest);
-
-        // Choices at show_all = false:
-        // [0]: S0025
-        // [1]: ToggleShowAll ("Show Verified / Archived Specifications (1)")
-        // [2]: Exit
-        //
-        // Next iteration at show_all = true:
-        // [0]: S0025
-        // [1]: S0001
-        // [2]: ToggleShowAll ("Hide Verified / Archived Specifications")
-        // [3]: Exit
-        let mut prompter = ScriptedPrompter::new(vec![Some(1), Some(3)]);
-        let mut buffer = Vec::new();
-
-        let result = run_with_writer_and_prompter(
-            temp.path().to_path_buf(),
-            None,
-            false,
-            &mut buffer,
-            &mut prompter,
-        );
-
-        assert!(result.is_ok());
-        let output = String::from_utf8_lossy(&buffer);
-        assert!(output.contains("Showing: Active Specifications (1 active, 1 verified hidden)"));
-        assert!(output.contains("Showing: All Specifications (1 active, 1 verified)"));
-    }
-
-    #[test]
-    fn should_terminate_cleanly_on_user_cancellation() {
-        let temp = tempdir().unwrap();
-        let manifest = Manifest {
-            project: "Forge".to_string(),
-            version: "1.0.0".to_string(),
-            specifications: vec![],
-            ..Default::default()
-        };
-        write_test_manifest(temp.path(), &manifest);
-
-        let mut prompter = ScriptedPrompter::new(vec![None]);
-        let mut buffer = Vec::new();
-
-        let result = run_with_writer_and_prompter(
-            temp.path().to_path_buf(),
-            None,
-            false,
-            &mut buffer,
-            &mut prompter,
-        );
-
-        assert!(result.is_ok());
-    }
-}
+mod tests;
