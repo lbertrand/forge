@@ -2697,7 +2697,7 @@
             {
               "id": "T02",
               "title": "Furnace MCP Parameter Hard Cut & Persona Prompt Alignment",
-              "status": "REVIEW",
+              "status": "PROPOSED",
               "depends_on": [
                 "T01"
               ]
