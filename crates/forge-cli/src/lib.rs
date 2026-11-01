@@ -211,6 +211,10 @@ mod tests {
             },
             Commands::Update,
             Commands::Priority,
+            Commands::Explore {
+                specification_id: None,
+                all: false,
+            },
             Commands::Furnace {
                 command: crate::cli::FurnaceCommands::Stop,
             },

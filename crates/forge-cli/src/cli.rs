@@ -49,4 +49,12 @@ pub enum Commands {
     Update,
     /// Interactively manage the specification production schedule
     Priority,
+    /// Interactively explore specifications, blueprints, and tasks
+    Explore {
+        /// Optional specification ID to inspect directly (e.g., S0004)
+        specification_id: Option<String>,
+        /// Include verified and deprecated specifications
+        #[arg(long, short)]
+        all: bool,
+    },
 }

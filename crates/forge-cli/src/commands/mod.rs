@@ -1,3 +1,4 @@
+pub mod explore;
 pub mod furnace;
 pub mod init;
 pub mod plan;
