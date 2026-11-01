@@ -337,10 +337,9 @@ fn handle_transition_task(
             Ok(id) => id,
             Err(e) => return crate::tools::tool_error(e.to_string()),
         };
-    let (s_id, b_id, t_id) = match identity.validate_task() {
-        Ok((s, b, t)) => (s.to_string(), b.to_string(), t.to_string()),
-        Err(e) => return crate::tools::tool_error(e.to_string()),
-    };
+    if let Err(e) = identity.validate_task() {
+        return crate::tools::tool_error(e.to_string());
+    }
 
     let Some(from_status_str) = arguments["from_status"].as_str() else {
         return crate::tools::tool_error("Missing required parameter: from_status");
@@ -390,17 +389,14 @@ fn handle_transition_task(
         None
     };
 
-    let task_dir = project_root
-        .join("forge/registry/specifications")
-        .join(&s_id)
-        .join("blueprints")
-        .join(&b_id)
-        .join("tasks");
-    let path_json = task_dir.join(format!("{t_id}.json"));
-    let path_md = task_dir.join(format!("{t_id}.md"));
-    let path = if path_md.exists() { path_md } else { path_json };
+    let path_md = identity.to_workspace_path(project_root);
+    let path = if path_md.exists() {
+        path_md
+    } else {
+        path_md.with_extension("json")
+    };
 
-    let global_id = format!("{s_id}-{b_id}-{t_id}");
+    let global_id = identity.to_canonical_id();
     match forge_core::registry::transition_task(
         &path,
         from_status,

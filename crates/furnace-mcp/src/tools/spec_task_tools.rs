@@ -1,12 +1,32 @@
 use crate::tools::{tool_error, tool_result};
+use forge_core::pure::identity::{FacilityIdentity, IdentityError};
+
+fn map_identity_err(e: IdentityError) -> String {
+    match e {
+        IdentityError::MissingSpecificationId => {
+            "Missing required parameter: specification_id".to_string()
+        }
+        IdentityError::MissingBlueprintId => "Missing required parameter: blueprint_id".to_string(),
+        IdentityError::MissingTaskId => "Missing required parameter: task_id".to_string(),
+        IdentityError::MissingBlueprintAndTaskId => {
+            "Missing required parameter: blueprint_id".to_string()
+        }
+        _ => e.to_string(),
+    }
+}
 
 pub fn handle_read_specification(
     arguments: &serde_json::Value,
     project_root: &std::path::Path,
     scope: Option<String>,
 ) -> serde_json::Value {
-    let Some(spec_id) = arguments["specification_id"].as_str() else {
-        return tool_error("Missing required parameter: specification_id");
+    let identity = match FacilityIdentity::from_json(arguments) {
+        Ok(id) => id,
+        Err(e) => return tool_error(map_identity_err(e)),
+    };
+    let spec_id = match identity.validate_specification() {
+        Ok(s) => s,
+        Err(e) => return tool_error(map_identity_err(e)),
     };
     match forge_core::registry::read_specification(project_root, spec_id, scope.as_deref()) {
         Ok(content) => tool_result(content),
@@ -18,8 +38,13 @@ pub fn handle_write_specification(
     arguments: &serde_json::Value,
     project_root: &std::path::Path,
 ) -> serde_json::Value {
-    let Some(spec_id) = arguments["specification_id"].as_str() else {
-        return tool_error("Missing required parameter: specification_id");
+    let identity = match FacilityIdentity::from_json(arguments) {
+        Ok(id) => id,
+        Err(e) => return tool_error(map_identity_err(e)),
+    };
+    let spec_id = match identity.validate_specification() {
+        Ok(s) => s,
+        Err(e) => return tool_error(map_identity_err(e)),
     };
     let Some(content) = arguments["content"].as_str() else {
         return tool_error("Missing required parameter: content");
@@ -34,18 +59,15 @@ pub fn handle_read_blueprint(
     arguments: &serde_json::Value,
     project_root: &std::path::Path,
 ) -> serde_json::Value {
-    let Some(spec_id) = arguments["specification_id"].as_str() else {
-        return tool_error("Missing required parameter: specification_id");
+    let identity = match FacilityIdentity::from_json(arguments) {
+        Ok(id) => id,
+        Err(e) => return tool_error(map_identity_err(e)),
     };
-    let Some(bp_id) = arguments["blueprint_id"].as_str() else {
-        return tool_error("Missing required parameter: blueprint_id");
+    let (_spec_id, bp_id) = match identity.validate_blueprint() {
+        Ok(ids) => ids,
+        Err(e) => return tool_error(map_identity_err(e)),
     };
-    let bp_path = project_root
-        .join("forge/registry/specifications")
-        .join(spec_id)
-        .join("blueprints")
-        .join(bp_id)
-        .join("blueprint.md");
+    let bp_path = identity.to_workspace_path(project_root);
     match std::fs::read_to_string(&bp_path) {
         Ok(content) => tool_result(content),
         Err(e) => tool_error(format!("Error reading blueprint {bp_id}: {e}")),
@@ -56,11 +78,13 @@ pub fn handle_write_blueprint(
     arguments: &serde_json::Value,
     project_root: &std::path::Path,
 ) -> serde_json::Value {
-    let Some(spec_id) = arguments["specification_id"].as_str() else {
-        return tool_error("Missing required parameter: specification_id");
+    let identity = match FacilityIdentity::from_json(arguments) {
+        Ok(id) => id,
+        Err(e) => return tool_error(map_identity_err(e)),
     };
-    let Some(bp_id) = arguments["blueprint_id"].as_str() else {
-        return tool_error("Missing required parameter: blueprint_id");
+    let (spec_id, bp_id) = match identity.validate_blueprint() {
+        Ok(ids) => ids,
+        Err(e) => return tool_error(map_identity_err(e)),
     };
     let Some(content) = arguments["content"].as_str() else {
         return tool_error("Missing required parameter: content");
@@ -75,14 +99,13 @@ pub fn handle_read_task_definition(
     arguments: &serde_json::Value,
     project_root: &std::path::Path,
 ) -> serde_json::Value {
-    let Some(spec_id) = arguments["specification_id"].as_str() else {
-        return tool_error("Missing required parameter: specification_id");
+    let identity = match FacilityIdentity::from_json(arguments) {
+        Ok(id) => id,
+        Err(e) => return tool_error(map_identity_err(e)),
     };
-    let Some(bp_id) = arguments["blueprint_id"].as_str() else {
-        return tool_error("Missing required parameter: blueprint_id");
-    };
-    let Some(task_id) = arguments["task_id"].as_str() else {
-        return tool_error("Missing required parameter: task_id");
+    let (spec_id, bp_id, task_id) = match identity.validate_task() {
+        Ok(ids) => ids,
+        Err(e) => return tool_error(map_identity_err(e)),
     };
 
     match forge_core::registry::read_task_definition(project_root, spec_id, bp_id, task_id) {
@@ -95,14 +118,13 @@ pub fn handle_write_task_definition(
     arguments: &serde_json::Value,
     project_root: &std::path::Path,
 ) -> serde_json::Value {
-    let Some(spec_id) = arguments["specification_id"].as_str() else {
-        return tool_error("Missing required parameter: specification_id");
+    let identity = match FacilityIdentity::from_json(arguments) {
+        Ok(id) => id,
+        Err(e) => return tool_error(map_identity_err(e)),
     };
-    let Some(bp_id) = arguments["blueprint_id"].as_str() else {
-        return tool_error("Missing required parameter: blueprint_id");
-    };
-    let Some(task_id) = arguments["task_id"].as_str() else {
-        return tool_error("Missing required parameter: task_id");
+    let (spec_id, bp_id, task_id) = match identity.validate_task() {
+        Ok(ids) => ids,
+        Err(e) => return tool_error(map_identity_err(e)),
     };
     let Some(content) = arguments["content"].as_str() else {
         return tool_error("Missing required parameter: content");
@@ -116,7 +138,7 @@ pub fn handle_write_task_definition(
         content,
     ) {
         Ok(()) => {
-            let global_id = format!("{spec_id}-{bp_id}-{task_id}");
+            let global_id = identity.to_canonical_id();
             tool_result(format!("Task {global_id} updated"))
         }
         Err(e) => tool_error(format!("Error writing task {task_id}: {e}")),

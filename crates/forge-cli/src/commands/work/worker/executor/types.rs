@@ -323,25 +323,51 @@ mod tests {
         }
 
         #[test]
-        fn should_omit_global_id_completely_from_prompt_context_and_tool_templates() {
+        fn should_omit_global_id_completely_from_prompt_context_and_tool_templates_across_all_personas()
+         {
             let temp_dir = tempdir().unwrap();
             let project_path = temp_dir.path();
-            let config = create_test_config(project_path);
             let provider = CLIProvider::new("agy".to_string());
-            let prompt = config.build_prompt(&provider);
+            let personas = [
+                "smith",
+                "inspector",
+                "auditor",
+                "foreman",
+                "integrator",
+                "chief",
+                "planner",
+                "analyst",
+            ];
 
-            let op_context = prompt
-                .split("# FORGE OPERATIONAL CONTEXT")
-                .nth(1)
-                .expect("prompt should have operational context");
+            for persona in personas {
+                let mut config = create_test_config(project_path);
+                config.persona_name = persona;
+                let prompt = config.build_prompt(&provider);
 
-            assert!(op_context.contains("task_id: T01"));
-            assert!(op_context.contains("blueprint_id: B001"));
-            assert!(op_context.contains("specification_id: S0001"));
-            assert!(
-                !op_context.contains("global_id"),
-                "Operational context and tool templates should contain zero occurrences of global_id, but got: {op_context}"
-            );
+                let op_context = prompt
+                    .split("# FORGE OPERATIONAL CONTEXT")
+                    .nth(1)
+                    .unwrap_or_else(|| {
+                        panic!("prompt for {persona} should have operational context")
+                    });
+
+                assert!(
+                    op_context.contains("task_id: T01"),
+                    "Persona {persona} operational context should contain task_id: T01"
+                );
+                assert!(
+                    op_context.contains("blueprint_id: B001"),
+                    "Persona {persona} operational context should contain blueprint_id: B001"
+                );
+                assert!(
+                    op_context.contains("specification_id: S0001"),
+                    "Persona {persona} operational context should contain specification_id: S0001"
+                );
+                assert!(
+                    !op_context.contains("global_id"),
+                    "Operational context and tool templates for {persona} should contain zero occurrences of global_id, but got: {op_context}"
+                );
+            }
         }
 
         #[test]

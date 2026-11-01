@@ -436,18 +436,22 @@ fn test_list_tools_filtering() {
     assert!(has_read_task);
 }
 
-#[tokio::test]
-async fn test_call_tool_rejects_global_id() {
-    let temp = tempdir().unwrap();
-    let args = serde_json::json!({
-        "global_id": "S0001-B001-T01"
-    });
-    let res = call_tool("read_pulse", &args, temp.path(), None).await;
-    assert!(res["isError"].as_bool().unwrap());
-    assert!(
-        res["content"][0]["text"]
-            .as_str()
-            .unwrap()
-            .contains("global_id is deprecated and removed")
-    );
+mod when_calling_tools_with_deprecated_parameters {
+    use super::*;
+
+    #[tokio::test]
+    async fn should_reject_global_id_with_deprecation_error() {
+        let temp = tempdir().unwrap();
+        let args = serde_json::json!({
+            "global_id": "S0001-B001-T01"
+        });
+        let res = call_tool("read_pulse", &args, temp.path(), None).await;
+        assert!(res["isError"].as_bool().unwrap());
+        assert!(
+            res["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("global_id is deprecated and removed")
+        );
+    }
 }

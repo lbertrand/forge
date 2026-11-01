@@ -144,59 +144,63 @@ fn resolve_target(
         return Ok(VerificationTarget::Text(text.to_string()));
     }
 
-    let spec_id = arguments["specification_id"].as_str();
-    let bp_id = arguments["blueprint_id"].as_str();
-    let task_id = arguments["task_id"].as_str();
+    let has_spec = arguments.get("specification_id").is_some();
+    let has_bp = arguments.get("blueprint_id").is_some();
+    let has_task = arguments.get("task_id").is_some();
 
-    let (s_id, b_id, t_id) = (spec_id, bp_id, task_id);
-
-    if let Some(t) = t_id {
-        let (Some(s), Some(b)) = (s_id, b_id) else {
+    if has_spec || has_bp || has_task {
+        if has_task && (!has_spec || !has_bp) {
             return Err(
                 "Missing 'specification_id' and 'blueprint_id' when 'task_id' is provided"
                     .to_string(),
             );
-        };
-        let t_clean = t.strip_suffix(".md").unwrap_or(t);
-        let b_clean = b.strip_suffix(".md").unwrap_or(b);
-        let rel_path =
-            format!("forge/registry/specifications/{s}/blueprints/{b_clean}/tasks/{t_clean}.md");
-        let full_path = resolve_scoped_path(project_root, scope, &rel_path);
-        if !full_path.exists() {
-            return Err(format!("Task file not found at {full_path:?}"));
         }
-        let label = format!("{s}-{b_clean}-{t_clean}");
-        return Ok(VerificationTarget::File {
-            path: full_path,
-            label,
-        });
-    }
-
-    if let Some(b) = b_id {
-        let Some(s) = s_id else {
+        if has_bp && !has_spec {
             return Err("Missing 'specification_id' when 'blueprint_id' is provided".to_string());
-        };
-        let b_clean = b.strip_suffix(".md").unwrap_or(b);
-        let rel_path =
-            format!("forge/registry/specifications/{s}/blueprints/{b_clean}/blueprint.md");
-        let full_path = resolve_scoped_path(project_root, scope, &rel_path);
-        if !full_path.exists() {
-            return Err(format!("Blueprint file not found at {full_path:?}"));
         }
-        let label = format!("{s}-{b_clean}");
-        return Ok(VerificationTarget::File {
-            path: full_path,
-            label,
-        });
-    }
 
-    if let Some(s) = s_id {
-        let rel_path = format!("forge/registry/specifications/{s}/specification.md");
-        let full_path = resolve_scoped_path(project_root, scope, &rel_path);
+        let identity = forge_core::pure::identity::FacilityIdentity::from_json(arguments)
+            .map_err(|e| e.to_string())?;
+
+        if has_task {
+            identity.validate_task().map_err(|e| e.to_string())?;
+            let rel_path = identity.to_registry_path();
+            let full_path =
+                resolve_scoped_path(project_root, scope, rel_path.to_str().unwrap_or(""));
+            if !full_path.exists() {
+                return Err(format!("Task file not found at {full_path:?}"));
+            }
+            let label = identity.to_canonical_id();
+            return Ok(VerificationTarget::File {
+                path: full_path,
+                label,
+            });
+        }
+
+        if has_bp {
+            identity.validate_blueprint().map_err(|e| e.to_string())?;
+            let rel_path = identity.to_registry_path();
+            let full_path =
+                resolve_scoped_path(project_root, scope, rel_path.to_str().unwrap_or(""));
+            if !full_path.exists() {
+                return Err(format!("Blueprint file not found at {full_path:?}"));
+            }
+            let label = identity.to_canonical_id();
+            return Ok(VerificationTarget::File {
+                path: full_path,
+                label,
+            });
+        }
+
+        identity
+            .validate_specification()
+            .map_err(|e| e.to_string())?;
+        let rel_path = identity.to_registry_path();
+        let full_path = resolve_scoped_path(project_root, scope, rel_path.to_str().unwrap_or(""));
         if !full_path.exists() {
             return Err(format!("Specification file not found at {full_path:?}"));
         }
-        let label = s.to_string();
+        let label = identity.to_canonical_id();
         return Ok(VerificationTarget::File {
             path: full_path,
             label,
