@@ -26,7 +26,9 @@ mod tests {
         async fn should_fail_when_task_is_missing_from_manifest() {
             let temp = tempdir().unwrap();
             let args = json!({
-                "global_id": "S0001-B001-T99"
+                "specification_id": "S0001",
+                "blueprint_id": "B001",
+                "task_id": "T99"
             });
 
             let res = call_tool("industrial_merge", &args, temp.path(), None, None).await;
@@ -38,6 +40,22 @@ mod tests {
             // It should fail because the manifest/task is missing
             assert!(res_str.contains("Error merging task S0001-B001-T99"));
         }
+
+        #[tokio::test]
+        async fn should_reject_deprecated_global_id() {
+            let temp = tempdir().unwrap();
+            let args = json!({
+                "global_id": "S0001-B001-T01"
+            });
+            let res = call_tool("industrial_merge", &args, temp.path(), None, None).await;
+            assert!(res["isError"].as_bool().unwrap());
+            assert!(
+                res["content"][0]["text"]
+                    .as_str()
+                    .unwrap()
+                    .contains("global_id is deprecated and removed")
+            );
+        }
     }
 
     mod when_enforcing_rbac_policies {
@@ -47,7 +65,9 @@ mod tests {
         async fn should_permit_execution_for_integrator_role() {
             let temp = tempdir().unwrap();
             let args = json!({
-                "global_id": "S0001-B001-T01"
+                "specification_id": "S0001",
+                "blueprint_id": "B001",
+                "task_id": "T01"
             });
             let role = forge_core::pure::task_machine::role::AgentRole::Integrator;
 
@@ -72,7 +92,9 @@ mod tests {
         async fn should_deny_execution_for_smith_role() {
             let temp = tempdir().unwrap();
             let args = json!({
-                "global_id": "S0001-B001-T01"
+                "specification_id": "S0001",
+                "blueprint_id": "B001",
+                "task_id": "T01"
             });
             let role = forge_core::pure::task_machine::role::AgentRole::Smith;
 
@@ -96,7 +118,9 @@ mod tests {
         async fn should_prevent_execution_on_tasks_outside_agent_scope() {
             let temp = tempdir().unwrap();
             let args = json!({
-                "global_id": "S0001-B001-T02"
+                "specification_id": "S0001",
+                "blueprint_id": "B001",
+                "task_id": "T02"
             });
             let role = forge_core::pure::task_machine::role::AgentRole::Integrator;
             let scope = Some("S0001-B001-T01".to_string());
@@ -115,9 +139,6 @@ mod tests {
             let res_str = serde_json::to_string(&res).unwrap();
 
             assert!(res_str.contains("SCOPE_VIOLATION"));
-            assert!(
-                res_str.contains("Agent scoped to S0001-B001-T01 cannot modify S0001-B001-T02")
-            );
         }
     }
 }

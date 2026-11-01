@@ -10,14 +10,13 @@ pub fn list_tools() -> serde_json::Value {
         "tools": [
             {
                 "name": "verify_ears",
-                "description": "Verify strict EARS syntax compliance for a single requirement text, an entire specification file via specification_id, a blueprint file via (specification_id, blueprint_id), a task file via (specification_id, blueprint_id, task_id) or global_id, or a specific markdown file path. Requirement must begin with one of: Ubiquitous:, Event-driven:, State-driven:, Unwanted:, or Optional:",
+                "description": "Verify strict EARS syntax compliance for a single requirement text, an entire specification file via specification_id, a blueprint file via (specification_id, blueprint_id), a task file via (specification_id, blueprint_id, task_id), or a specific markdown file path. Requirement must begin with one of: Ubiquitous:, Event-driven:, State-driven:, Unwanted:, or Optional:",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
                         "specification_id": { "type": "string", "description": "Specification ID (e.g. S0001) to verify all EARS requirements in its specification.md, or paired with blueprint_id / task_id" },
                         "blueprint_id": { "type": "string", "description": "Blueprint ID (e.g. B001) paired with specification_id, or paired with task_id" },
                         "task_id": { "type": "string", "description": "Task ID (e.g. T01) paired with specification_id and blueprint_id" },
-                        "global_id": { "type": "string", "description": "Global ID (e.g. S0001, S0001-B001, or S0001-B001-T01)" },
                         "path": { "type": "string", "description": "Relative path to a markdown file (e.g. forge/registry/vision.md) to verify" },
                         "text": { "type": "string", "description": "Single requirement text to verify" }
                     }
@@ -25,14 +24,13 @@ pub fn list_tools() -> serde_json::Value {
             },
             {
                 "name": "verify_bdd",
-                "description": "Verify GIVEN/WHEN/THEN BDD scenario completeness for a single scenario text, an entire specification file via specification_id, a blueprint file via (specification_id, blueprint_id), a task file via (specification_id, blueprint_id, task_id) or global_id, or a specific markdown file path.",
+                "description": "Verify GIVEN/WHEN/THEN BDD scenario completeness for a single scenario text, an entire specification file via specification_id, a blueprint file via (specification_id, blueprint_id), a task file via (specification_id, blueprint_id, task_id), or a specific markdown file path.",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
                         "specification_id": { "type": "string", "description": "Specification ID (e.g. S0001) to verify all BDD scenarios in its specification.md, or paired with blueprint_id / task_id" },
                         "blueprint_id": { "type": "string", "description": "Blueprint ID (e.g. B001) paired with specification_id, or paired with task_id" },
                         "task_id": { "type": "string", "description": "Task ID (e.g. T01) paired with specification_id and blueprint_id" },
-                        "global_id": { "type": "string", "description": "Global ID (e.g. S0001, S0001-B001, or S0001-B001-T01)" },
                         "path": { "type": "string", "description": "Relative path to a markdown file (e.g. forge/registry/vision.md) to verify" },
                         "text": { "type": "string", "description": "Single BDD scenario text to verify" }
                     }
@@ -149,23 +147,8 @@ fn resolve_target(
     let spec_id = arguments["specification_id"].as_str();
     let bp_id = arguments["blueprint_id"].as_str();
     let task_id = arguments["task_id"].as_str();
-    let gid_param = arguments["global_id"].as_str();
 
-    let (s_id, b_id, t_id) = if let Some(gid) = gid_param {
-        let parts: Vec<&str> = gid.split('-').collect();
-        match parts.len() {
-            1 => (Some(parts[0]), None, None),
-            2 => (Some(parts[0]), Some(parts[1]), None),
-            3 => (Some(parts[0]), Some(parts[1]), Some(parts[2])),
-            _ => {
-                return Err(format!(
-                    "Invalid global_id format: '{gid}'. Expected Sxxx, Sxxx-Bxxx, or Sxxx-Bxxx-Txxx"
-                ));
-            }
-        }
-    } else {
-        (spec_id, bp_id, task_id)
-    };
+    let (s_id, b_id, t_id) = (spec_id, bp_id, task_id);
 
     if let Some(t) = t_id {
         let (Some(s), Some(b)) = (s_id, b_id) else {
@@ -232,7 +215,7 @@ fn resolve_target(
     }
 
     Err(
-        "Missing required parameter: provide 'specification_id', 'blueprint_id', 'task_id', 'global_id', 'path', or 'text'"
+        "Missing required parameter: provide 'specification_id', 'blueprint_id', 'task_id', 'path', or 'text'"
             .to_string(),
     )
 }
@@ -244,6 +227,12 @@ pub async fn call_tool(
     _role: Option<forge_core::pure::task_machine::role::AgentRole>,
     scope: Option<String>,
 ) -> serde_json::Value {
+    if arguments.get("global_id").is_some() {
+        return tool_error(
+            "global_id is deprecated and removed. Use specification_id, blueprint_id, and/or task_id.",
+        );
+    }
+
     match name {
         "verify_ears" => match resolve_target(arguments, project_root, scope.as_deref()) {
             Ok(VerificationTarget::Text(text)) => {

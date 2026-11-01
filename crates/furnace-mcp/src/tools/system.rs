@@ -7,6 +7,12 @@ pub async fn call_tool(
     role: Option<forge_core::pure::task_machine::role::AgentRole>,
     scope: Option<String>,
 ) -> serde_json::Value {
+    if arguments.get("global_id").is_some() {
+        return crate::tools::tool_error(
+            "global_id is deprecated and removed. Use specification_id, blueprint_id, and/or task_id.",
+        );
+    }
+
     let scope_ref = scope.as_deref();
     match name {
         "read_pulse" => handle_read_pulse(arguments, project_root, scope_ref),
@@ -29,10 +35,17 @@ fn handle_read_pulse(
     project_root: &std::path::Path,
     scope: Option<&str>,
 ) -> serde_json::Value {
-    let Some(gid) = arguments["global_id"].as_str().or(scope) else {
-        return crate::tools::tool_error("Missing required parameter: global_id");
+    let identity = match forge_core::pure::identity::FacilityIdentity::from_json_or_scope(
+        arguments, scope,
+    ) {
+        Ok(id) => id,
+        Err(e) => return crate::tools::tool_error(e.to_string()),
     };
-    match forge_core::registry::TaskPulse::read(project_root, gid) {
+    if let Err(e) = identity.validate_task() {
+        return crate::tools::tool_error(e.to_string());
+    }
+    let gid = identity.to_canonical_id();
+    match forge_core::registry::TaskPulse::read(project_root, &gid) {
         Ok(p) => crate::tools::tool_result(p),
         Err(e) => crate::tools::tool_error(format!("Failed to read pulse state: {e}")),
     }
@@ -44,12 +57,19 @@ fn handle_patch_pulse(
     role: Option<forge_core::pure::task_machine::role::AgentRole>,
     scope: Option<&str>,
 ) -> serde_json::Value {
-    let Some(gid) = arguments["global_id"].as_str().or(scope) else {
-        return crate::tools::tool_error("Missing required parameter: global_id");
+    let identity = match forge_core::pure::identity::FacilityIdentity::from_json_or_scope(
+        arguments, scope,
+    ) {
+        Ok(id) => id,
+        Err(e) => return crate::tools::tool_error(e.to_string()),
     };
+    if let Err(e) = identity.validate_task() {
+        return crate::tools::tool_error(e.to_string());
+    }
+    let gid = identity.to_canonical_id();
     let patch = arguments["patch"].clone();
 
-    match forge_core::registry::TaskPulse::write_patch(project_root, gid, patch, role) {
+    match forge_core::registry::TaskPulse::write_patch(project_root, &gid, patch, role) {
         Ok(()) => crate::tools::tool_result("Pulse state patched successfully"),
         Err(e) => crate::tools::tool_error(format!("Failed to patch pulse state: {e}")),
     }
@@ -61,9 +81,16 @@ fn handle_transition_pulse_phase(
     role: Option<forge_core::pure::task_machine::role::AgentRole>,
     scope: Option<&str>,
 ) -> serde_json::Value {
-    let Some(gid) = arguments["global_id"].as_str().or(scope) else {
-        return crate::tools::tool_error("Missing required parameter: global_id");
+    let identity = match forge_core::pure::identity::FacilityIdentity::from_json_or_scope(
+        arguments, scope,
+    ) {
+        Ok(id) => id,
+        Err(e) => return crate::tools::tool_error(e.to_string()),
     };
+    if let Err(e) = identity.validate_task() {
+        return crate::tools::tool_error(e.to_string());
+    }
+    let gid = identity.to_canonical_id();
     use serde::Deserialize;
     let from_phase: forge_core::registry::PulsePhase =
         match forge_core::registry::PulsePhase::deserialize(&arguments["from_phase"]) {
@@ -78,7 +105,7 @@ fn handle_transition_pulse_phase(
 
     match forge_core::registry::TaskPulse::transition_phase(
         project_root,
-        gid,
+        &gid,
         from_phase,
         to_phase,
         role,
@@ -93,10 +120,17 @@ fn handle_read_crisis(
     project_root: &std::path::Path,
     scope: Option<&str>,
 ) -> serde_json::Value {
-    let Some(gid) = arguments["global_id"].as_str().or(scope) else {
-        return crate::tools::tool_error("Missing required parameter: global_id");
+    let identity = match forge_core::pure::identity::FacilityIdentity::from_json_or_scope(
+        arguments, scope,
+    ) {
+        Ok(id) => id,
+        Err(e) => return crate::tools::tool_error(e.to_string()),
     };
-    match forge_core::registry::read_crisis(project_root, gid) {
+    if let Err(e) = identity.validate_task() {
+        return crate::tools::tool_error(e.to_string());
+    }
+    let gid = identity.to_canonical_id();
+    match forge_core::registry::read_crisis(project_root, &gid) {
         Ok(c) => crate::tools::tool_result(c),
         Err(e) => crate::tools::tool_error(format!("Failed to read crisis report: {e}")),
     }
@@ -107,12 +141,19 @@ fn handle_patch_crisis(
     project_root: &std::path::Path,
     scope: Option<&str>,
 ) -> serde_json::Value {
-    let Some(gid) = arguments["global_id"].as_str().or(scope) else {
-        return crate::tools::tool_error("Missing required parameter: global_id");
+    let identity = match forge_core::pure::identity::FacilityIdentity::from_json_or_scope(
+        arguments, scope,
+    ) {
+        Ok(id) => id,
+        Err(e) => return crate::tools::tool_error(e.to_string()),
     };
+    if let Err(e) = identity.validate_task() {
+        return crate::tools::tool_error(e.to_string());
+    }
+    let gid = identity.to_canonical_id();
     let patch = arguments["patch"].clone();
 
-    match forge_core::registry::patch_crisis(project_root, gid, patch) {
+    match forge_core::registry::patch_crisis(project_root, &gid, patch) {
         Ok(()) => crate::tools::tool_result("Crisis report patched successfully"),
         Err(e) => crate::tools::tool_error(format!("Failed to patch crisis report: {e}")),
     }
@@ -123,7 +164,15 @@ fn handle_read_audit_log(
     project_root: &std::path::Path,
     scope: Option<&str>,
 ) -> serde_json::Value {
-    let gid = arguments["global_id"].as_str().or(scope).map(String::from);
+    let gid = forge_core::pure::identity::FacilityIdentity::from_json_or_scope(arguments, scope)
+        .ok()
+        .and_then(|id| {
+            if id.validate_task().is_ok() {
+                Some(id.to_canonical_id())
+            } else {
+                None
+            }
+        });
     let agent = arguments["agent"].as_str().map(String::from);
     let since_secs = arguments["since_secs"].as_u64();
 
@@ -195,10 +244,17 @@ fn handle_read_findings(
     project_root: &std::path::Path,
     scope: Option<&str>,
 ) -> serde_json::Value {
-    let Some(gid) = arguments["global_id"].as_str().or(scope) else {
-        return crate::tools::tool_error("Missing required parameter: global_id");
+    let identity = match forge_core::pure::identity::FacilityIdentity::from_json_or_scope(
+        arguments, scope,
+    ) {
+        Ok(id) => id,
+        Err(e) => return crate::tools::tool_error(e.to_string()),
     };
-    match forge_core::registry::TaskPulse::read_findings(project_root, gid) {
+    if let Err(e) = identity.validate_task() {
+        return crate::tools::tool_error(e.to_string());
+    }
+    let gid = identity.to_canonical_id();
+    match forge_core::registry::TaskPulse::read_findings(project_root, &gid) {
         Ok(findings) => {
             // RE-64: Wrap in an object to satisfy schema-driven parsers.
             crate::tools::tool_result(serde_json::json!({ "findings": findings }))
@@ -213,9 +269,16 @@ fn handle_append_finding(
     role: Option<forge_core::pure::task_machine::role::AgentRole>,
     scope: Option<&str>,
 ) -> serde_json::Value {
-    let Some(gid) = arguments["global_id"].as_str().or(scope) else {
-        return crate::tools::tool_error("Missing required parameter: global_id");
+    let identity = match forge_core::pure::identity::FacilityIdentity::from_json_or_scope(
+        arguments, scope,
+    ) {
+        Ok(id) => id,
+        Err(e) => return crate::tools::tool_error(e.to_string()),
     };
+    if let Err(e) = identity.validate_task() {
+        return crate::tools::tool_error(e.to_string());
+    }
+    let gid = identity.to_canonical_id();
     let Some(type_str) = arguments["type"].as_str() else {
         return crate::tools::tool_error("Missing required parameter: type");
     };
@@ -271,7 +334,7 @@ fn handle_append_finding(
         extra: std::collections::BTreeMap::new(),
     };
 
-    match forge_core::registry::TaskPulse::append_finding(project_root, gid, entry) {
+    match forge_core::registry::TaskPulse::append_finding(project_root, &gid, entry) {
         Ok(()) => crate::tools::tool_result("Finding appended successfully"),
         Err(e) => crate::tools::tool_error(format!("Failed to append finding: {e}")),
     }
@@ -283,9 +346,16 @@ fn handle_append_audit(
     role: Option<forge_core::pure::task_machine::role::AgentRole>,
     scope: Option<&str>,
 ) -> serde_json::Value {
-    let Some(gid) = arguments["global_id"].as_str().or(scope) else {
-        return crate::tools::tool_error("Missing required parameter: global_id");
+    let identity = match forge_core::pure::identity::FacilityIdentity::from_json_or_scope(
+        arguments, scope,
+    ) {
+        Ok(id) => id,
+        Err(e) => return crate::tools::tool_error(e.to_string()),
     };
+    if let Err(e) = identity.validate_task() {
+        return crate::tools::tool_error(e.to_string());
+    }
+    let gid = identity.to_canonical_id();
     let Some(details) = arguments["details"].as_str() else {
         return crate::tools::tool_error("Missing required parameter: details");
     };
@@ -298,7 +368,7 @@ fn handle_append_audit(
     let audit_type = arguments["type"].as_str().unwrap_or("AUDIT");
 
     let logger = forge_core::audit::AuditLog::new(project_root);
-    match logger.append_custom_audit(gid, &agent, details, audit_type) {
+    match logger.append_custom_audit(&gid, &agent, details, audit_type) {
         Ok(()) => crate::tools::tool_result("Audit entry appended successfully"),
         Err(e) => crate::tools::tool_error(format!("Failed to append audit entry: {e}")),
     }
