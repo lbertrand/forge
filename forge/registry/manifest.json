@@ -2726,7 +2726,7 @@
             {
               "id": "T01",
               "title": "Specification Catalog, CLI Mounting & Level-1 Interactive Picker",
-              "status": "READY",
+              "status": "IN_PROGRESS",
               "blocks": [
                 "T02"
               ]
