@@ -231,12 +231,6 @@ pub async fn call_tool(
     _role: Option<forge_core::pure::task_machine::role::AgentRole>,
     scope: Option<String>,
 ) -> serde_json::Value {
-    if arguments.get("global_id").is_some() {
-        return tool_error(
-            "global_id is deprecated and removed. Use specification_id, blueprint_id, and/or task_id.",
-        );
-    }
-
     match name {
         "verify_ears" => match resolve_target(arguments, project_root, scope.as_deref()) {
             Ok(VerificationTarget::Text(text)) => {

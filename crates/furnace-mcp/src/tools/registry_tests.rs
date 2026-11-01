@@ -278,6 +278,7 @@ mod when_using_registry_tools {
         );
 
         // Reject global_id in transition_task
+        // Missing specification_id
         let res_gid = call_tool(
             "transition_task",
             &json!({
@@ -295,7 +296,7 @@ mod when_using_registry_tools {
             res_gid["content"][0]["text"]
                 .as_str()
                 .unwrap()
-                .contains("global_id is deprecated and removed")
+                .contains("Missing specification_id")
         );
 
         // Verify status via read_task_definition (Note: status is in pulse/manifest, not definition anymore)

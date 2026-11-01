@@ -118,7 +118,7 @@ mod when_verifying_ears_syntax {
     }
 
     #[tokio::test]
-    async fn should_validate_task_file_by_ids_and_reject_global_id() {
+    async fn should_validate_task_file_by_ids_and_fail_when_ids_missing() {
         let temp = tempdir().unwrap();
         let task_dir = temp
             .path()
@@ -156,7 +156,7 @@ mod when_verifying_ears_syntax {
                 .contains("All EARS requirements valid in S0001-B001-T01")
         );
 
-        // Reject via global_id
+        // Fail normally when required parameters missing
         let res2 = call_tool(
             "verify_ears",
             &json!({
@@ -172,7 +172,7 @@ mod when_verifying_ears_syntax {
             res2["content"][0]["text"]
                 .as_str()
                 .unwrap()
-                .contains("global_id is deprecated and removed")
+                .contains("Missing required parameter: provide 'specification_id'")
         );
     }
 

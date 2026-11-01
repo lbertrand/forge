@@ -4,9 +4,9 @@ use serde_json::json;
 use std::fs;
 use tempfile::tempdir;
 
-fn create_valid_crisis(global_id: &str) -> serde_json::Value {
+fn create_valid_crisis(canonical_id: &str) -> serde_json::Value {
     json!({
-        "gid": global_id,
+        "gid": canonical_id,
         "status": "STUCK",
         "failure_count": 1,
         "title": "Task",
@@ -90,7 +90,7 @@ mod when_reading_pulses {
     }
 
     #[tokio::test]
-    async fn should_reject_deprecated_global_id() {
+    async fn should_return_normal_error_when_specification_id_is_missing() {
         let temp = tempdir().unwrap();
         let res = call_tool(
             "read_pulse",
@@ -105,7 +105,7 @@ mod when_reading_pulses {
             res["content"][0]["text"]
                 .as_str()
                 .unwrap()
-                .contains("global_id is deprecated and removed")
+                .contains("Missing specification_id")
         );
     }
 
@@ -239,7 +239,7 @@ mod when_patching_pulses {
     }
 
     #[tokio::test]
-    async fn should_reject_deprecated_global_id() {
+    async fn should_return_normal_error_when_specification_id_is_missing_for_patch_pulse() {
         let temp = tempdir().unwrap();
         let res = call_tool(
             "patch_pulse",
@@ -257,7 +257,7 @@ mod when_patching_pulses {
             res["content"][0]["text"]
                 .as_str()
                 .unwrap()
-                .contains("global_id is deprecated and removed")
+                .contains("Missing specification_id")
         );
     }
 }

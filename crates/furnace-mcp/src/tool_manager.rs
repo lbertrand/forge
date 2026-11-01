@@ -87,12 +87,6 @@ pub async fn call_tool(
     }
 
     // Scope enforcement (RE-9)
-    if arguments.get("global_id").is_some() {
-        return tools::tool_error(
-            "global_id is deprecated and removed. Use specification_id, blueprint_id, and/or task_id.",
-        );
-    }
-
     // Applies to: patch_task, write_task, transition_task, patch_pulse, append_finding
     // GOVERNOR and PLANNER (for registry writes) are exempt
     if role != Some(AgentRole::Governor)
@@ -116,14 +110,14 @@ pub async fn call_tool(
         let target_bp = arguments["blueprint_id"].as_str();
         let target_task = arguments["task_id"].as_str();
 
-        let target_global_id =
+        let target_canonical_id =
             if let (Some(ts), Some(tb), Some(tt)) = (target_spec, target_bp, target_task) {
                 Some(format!("{ts}-{tb}-{tt}"))
             } else {
                 None
             };
 
-        if let Some(target) = target_global_id
+        if let Some(target) = target_canonical_id
             && target != *scope
         {
             return tools::tool_error(format!(

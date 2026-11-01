@@ -3,10 +3,6 @@ use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum IdentityError {
-    #[error(
-        "global_id is deprecated and removed. Use specification_id, blueprint_id, and/or task_id."
-    )]
-    DeprecatedGlobalId,
     #[error("Missing specification_id")]
     MissingSpecificationId,
     #[error("Missing blueprint_id")]
@@ -112,10 +108,6 @@ impl FacilityIdentity {
     }
 
     pub fn from_json(arguments: &serde_json::Value) -> Result<Self, IdentityError> {
-        if arguments.get("global_id").is_some() {
-            return Err(IdentityError::DeprecatedGlobalId);
-        }
-
         let spec = arguments
             .get("specification_id")
             .and_then(|v| v.as_str())
@@ -141,10 +133,6 @@ impl FacilityIdentity {
         arguments: &serde_json::Value,
         scope: Option<&str>,
     ) -> Result<Self, IdentityError> {
-        if arguments.get("global_id").is_some() {
-            return Err(IdentityError::DeprecatedGlobalId);
-        }
-
         let has_spec = arguments.get("specification_id").is_some();
         let has_bp = arguments.get("blueprint_id").is_some();
         let has_task = arguments.get("task_id").is_some();
@@ -410,19 +398,33 @@ mod tests {
         use super::*;
 
         #[test]
-        fn should_reject_global_id_in_from_json_and_from_json_or_scope() {
+        fn should_require_expected_parameters_regardless_of_extraneous_parameters() {
             let with_gid = json!({
                 "global_id": "S0001-B001-T01"
             });
             assert_eq!(
                 FacilityIdentity::from_json(&with_gid).unwrap_err(),
-                IdentityError::DeprecatedGlobalId
+                IdentityError::MissingSpecificationId
             );
             assert_eq!(
-                FacilityIdentity::from_json_or_scope(&with_gid, Some("S0001-B001-T01"))
-                    .unwrap_err(),
-                IdentityError::DeprecatedGlobalId
+                FacilityIdentity::from_json_or_scope(&with_gid, None).unwrap_err(),
+                IdentityError::MissingSpecificationId
             );
+
+            // If scope is present and no spec/bp/task is provided, fallback works even if global_id is in args
+            let scoped =
+                FacilityIdentity::from_json_or_scope(&with_gid, Some("S0001-B001-T01")).unwrap();
+            assert_eq!(scoped, FacilityIdentity::task("S0001", "B001", "T01"));
+
+            // If expected parameters are present alongside global_id, parsing succeeds normally
+            let full_args = json!({
+                "global_id": "IGNORED",
+                "specification_id": "S0001",
+                "blueprint_id": "B001",
+                "task_id": "T01"
+            });
+            let parsed = FacilityIdentity::from_json(&full_args).unwrap();
+            assert_eq!(parsed, FacilityIdentity::task("S0001", "B001", "T01"));
         }
 
         #[test]

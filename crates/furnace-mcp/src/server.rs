@@ -70,9 +70,6 @@ async fn sse_handler(
     if let Some(ref s) = query.scope {
         query_params.insert("scope".to_string(), s.clone());
     }
-    if let Some(ref g) = query.global_id {
-        query_params.insert("global_id".to_string(), g.clone());
-    }
 
     // Resolve initial role and scope for the session
     let (role, scope) = crate::rpc::resolve_role_and_scope(

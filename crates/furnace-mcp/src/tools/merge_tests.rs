@@ -42,7 +42,7 @@ mod tests {
         }
 
         #[tokio::test]
-        async fn should_reject_deprecated_global_id() {
+        async fn should_return_normal_error_when_specification_id_missing() {
             let temp = tempdir().unwrap();
             let args = json!({
                 "global_id": "S0001-B001-T01"
@@ -53,7 +53,7 @@ mod tests {
                 res["content"][0]["text"]
                     .as_str()
                     .unwrap()
-                    .contains("global_id is deprecated and removed")
+                    .contains("Missing specification_id")
             );
         }
     }

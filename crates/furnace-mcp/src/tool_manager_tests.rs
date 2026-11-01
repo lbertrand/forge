@@ -440,7 +440,7 @@ mod when_calling_tools_with_deprecated_parameters {
     use super::*;
 
     #[tokio::test]
-    async fn should_reject_global_id_with_deprecation_error() {
+    async fn should_reject_missing_parameters_when_only_legacy_arguments_passed() {
         let temp = tempdir().unwrap();
         let args = serde_json::json!({
             "global_id": "S0001-B001-T01"
@@ -451,7 +451,7 @@ mod when_calling_tools_with_deprecated_parameters {
             res["content"][0]["text"]
                 .as_str()
                 .unwrap()
-                .contains("global_id is deprecated and removed")
+                .contains("Missing specification_id")
         );
     }
 }

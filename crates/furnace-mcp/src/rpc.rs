@@ -63,14 +63,7 @@ pub fn resolve_role_and_scope(
 
     // Check headers
     if let Some(headers) = headers {
-        for header_key in &[
-            "x-forge-task-scope",
-            "forge-task-scope",
-            "x-forge-global-id",
-            "forge-global-id",
-            "scope",
-            "global-id",
-        ] {
+        for header_key in &["x-forge-task-scope", "forge-task-scope", "x-scope", "scope"] {
             if let Some(val) = headers.get(*header_key).and_then(|v| v.to_str().ok()) {
                 resolved_scope = Some(val.to_string());
                 break;
@@ -79,13 +72,10 @@ pub fn resolve_role_and_scope(
     }
 
     // Check query params
-    if let (None, Some(query)) = (resolved_scope.as_ref(), query) {
-        for query_key in &["scope", "global_id", "global-id", "globalId"] {
-            if let Some(val) = query.get(*query_key) {
-                resolved_scope = Some(val.clone());
-                break;
-            }
-        }
+    if let (None, Some(query)) = (resolved_scope.as_ref(), query)
+        && let Some(val) = query.get("scope")
+    {
+        resolved_scope = Some(val.clone());
     }
 
     // Fallback
@@ -154,7 +144,7 @@ pub async fn process_jsonrpc(
                 tool_manager::call_tool(name, arguments, project_root, metadata.clone()).await;
             let duration = start_time.elapsed().as_millis() as u64;
 
-            let global_id = metadata.as_ref().and_then(|m| m.scope.clone());
+            let task_scope = metadata.as_ref().and_then(|m| m.scope.clone());
             let caller = metadata.as_ref().map(|m| m.role.to_string());
 
             let audit_log = forge_core::audit::AuditLog::new(project_root);
@@ -165,7 +155,7 @@ pub async fn process_jsonrpc(
                 res.clone()
             };
 
-            let _ = audit_log.record(name, arguments, &audit_res, duration, global_id, caller);
+            let _ = audit_log.record(name, arguments, &audit_res, duration, task_scope, caller);
             result = Some(res);
         }
     } else {

@@ -7,12 +7,6 @@ pub async fn call_tool(
     role: Option<forge_core::pure::task_machine::role::AgentRole>,
     scope: Option<String>,
 ) -> serde_json::Value {
-    if arguments.get("global_id").is_some() {
-        return crate::tools::tool_error(
-            "global_id is deprecated and removed. Use specification_id, blueprint_id, and/or task_id.",
-        );
-    }
-
     let scope_ref = scope.as_deref();
     match name {
         "read_pulse" => handle_read_pulse(arguments, project_root, scope_ref),

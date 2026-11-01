@@ -350,11 +350,6 @@ pub fn format_tool_call(
 
 fn extract_composed_id(args: Option<&serde_json::Value>) -> Option<String> {
     let params = args?;
-    if let Some(global_id) = params.get("global_id").and_then(|val| val.as_str())
-        && !global_id.is_empty()
-    {
-        return Some(global_id.to_string());
-    }
     let parts: Vec<&str> = ["specification_id", "blueprint_id", "task_id"]
         .into_iter()
         .filter_map(|key| params.get(key).and_then(|val| val.as_str()))
@@ -400,12 +395,8 @@ fn format_verify_id_or_path_tool(label: &str, args: Option<&serde_json::Value>) 
 }
 
 fn format_industrial_merge(args: Option<&serde_json::Value>) -> String {
-    let global_id = args
-        .and_then(|params| params.get("global_id"))
-        .and_then(|val| val.as_str())
-        .unwrap_or("");
-    if !global_id.is_empty() {
-        format!("🔀 Merge: {global_id}")
+    if let Some(composed_id) = extract_composed_id(args) {
+        format!("🔀 Merge: {composed_id}")
     } else {
         "🔀 Merge".to_string()
     }

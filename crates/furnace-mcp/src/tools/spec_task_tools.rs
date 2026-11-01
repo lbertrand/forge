@@ -138,8 +138,8 @@ pub fn handle_write_task_definition(
         content,
     ) {
         Ok(()) => {
-            let global_id = identity.to_canonical_id();
-            tool_result(format!("Task {global_id} updated"))
+            let canonical_id = identity.to_canonical_id();
+            tool_result(format!("Task {canonical_id} updated"))
         }
         Err(e) => tool_error(format!("Error writing task {task_id}: {e}")),
     }

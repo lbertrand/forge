@@ -147,12 +147,6 @@ pub async fn call_tool(
     role: Option<forge_core::pure::task_machine::role::AgentRole>,
     scope: Option<String>,
 ) -> serde_json::Value {
-    if arguments.get("global_id").is_some() {
-        return crate::tools::tool_error(
-            "global_id is deprecated and removed. Use specification_id, blueprint_id, and/or task_id.",
-        );
-    }
-
     match name {
         "read_gates" => handle_read_gates(project_root, scope),
         "read_manifest" => handle_read_manifest(project_root, scope),
@@ -194,13 +188,13 @@ fn handle_industrial_merge(
     if let Err(e) = identity.validate_task() {
         return crate::tools::tool_error(e.to_string());
     }
-    let global_id = identity.to_canonical_id();
+    let canonical_id = identity.to_canonical_id();
 
     let service =
         forge_core::industrial::merge::IndustrialMergeService::new(project_root.to_path_buf());
-    match service.perform_industrial_merge(&global_id) {
-        Ok(()) => crate::tools::tool_result(format!("Task {global_id} integrated successfully")),
-        Err(e) => crate::tools::tool_error(format!("Error merging task {global_id}: {e}")),
+    match service.perform_industrial_merge(&canonical_id) {
+        Ok(()) => crate::tools::tool_result(format!("Task {canonical_id} integrated successfully")),
+        Err(e) => crate::tools::tool_error(format!("Error merging task {canonical_id}: {e}")),
     }
 }
 
@@ -396,23 +390,23 @@ fn handle_transition_task(
         path_md.with_extension("json")
     };
 
-    let global_id = identity.to_canonical_id();
+    let canonical_id = identity.to_canonical_id();
     match forge_core::registry::transition_task(
         &path,
         from_status,
         to_status,
         effective_role,
-        Some(&global_id),
+        Some(&canonical_id),
         to_phase,
     ) {
         Ok(()) => {
             let mut msg =
-                format!("Task {global_id} transitioned from {from_status} to {to_status}");
+                format!("Task {canonical_id} transitioned from {from_status} to {to_status}");
             if let Some(p) = to_phase {
                 msg.push_str(&format!(" and pulse phase to {p}"));
             }
             crate::tools::tool_result(msg)
         }
-        Err(e) => crate::tools::tool_error(format!("Error transitioning task {global_id}: {e}")),
+        Err(e) => crate::tools::tool_error(format!("Error transitioning task {canonical_id}: {e}")),
     }
 }

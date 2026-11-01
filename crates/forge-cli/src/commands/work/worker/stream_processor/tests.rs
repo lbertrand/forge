@@ -901,7 +901,11 @@ mod when_formatting_furnace_tools {
         let params = serde_json::json!({
             "ServerName": "furnace",
             "ToolName": "industrial_merge",
-            "Arguments": {"global_id": "S0001-B001-T01"}
+            "Arguments": {
+                "specification_id": "S0001",
+                "blueprint_id": "B001",
+                "task_id": "T01"
+            }
         });
         assert_eq!(
             format_tool_call("call_mcp_tool", Some(&params), "S0001-B001-T01"),
@@ -1118,15 +1122,19 @@ mod when_formatting_furnace_tools {
     }
 
     #[test]
-    fn should_cover_all_extract_composed_id_combinations_and_global_id() {
-        // global_id present
-        let params_gid = serde_json::json!({
+    fn should_cover_all_extract_composed_id_combinations() {
+        // (true, true, true): spec, bp, and task
+        let params_all = serde_json::json!({
             "ServerName": "furnace",
             "ToolName": "read_task_definition",
-            "Arguments": {"global_id": "S0024-B001-T03"}
+            "Arguments": {
+                "specification_id": "S0024",
+                "blueprint_id": "B001",
+                "task_id": "T03"
+            }
         });
         assert_eq!(
-            format_tool_call("call_mcp_tool", Some(&params_gid), "S0001-B001-T01"),
+            format_tool_call("call_mcp_tool", Some(&params_all), "S0001-B001-T01"),
             "📖 Read Task: S0024-B001-T03"
         );
 

@@ -73,7 +73,6 @@ pub struct MessageQuery {
     pub role: Option<String>,
     pub agent_role: Option<String>,
     pub scope: Option<String>,
-    pub global_id: Option<String>,
 }
 
 #[cfg(test)]
