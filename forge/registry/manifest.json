@@ -2705,6 +2705,7 @@
             {
               "id": "T03",
               "title": "MCP Stream Telemetry, Search Tools & Closed-Loop Verification",
+              "status": "READY",
               "depends_on": [
                 "T02"
               ]
