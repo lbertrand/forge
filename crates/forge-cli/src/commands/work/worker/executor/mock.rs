@@ -119,7 +119,7 @@ impl AgentExecutor for MockExecutor {
         let mut owned: OwnedSpawnConfig = config.clone().into();
         if owned.model.is_none() {
             let provider = super::CLIProvider::discover_from_root(config.project_root);
-            let quota_provider = forge_core::pure::model_resolution::CLIModelQuotaProvider;
+            let quota_provider = forge_core::pure::model_resolution::NoopModelQuotaProvider;
             owned.model = super::resolve_model(&config, provider.bin_path(), &quota_provider);
         }
         self.spawned_configs.lock().unwrap().push(owned);

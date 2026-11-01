@@ -22,11 +22,13 @@ async fn await_with_timeout(
 
 mod when_using_mock_executor {
     use super::*;
+    use tempfile::tempdir;
 
     #[tokio::test]
     async fn should_succeed_when_start_configured_normally() {
         let executor = MockExecutor::new(true);
-        let project_path = Path::new(".");
+        let temp_dir = tempdir().unwrap();
+        let project_path = temp_dir.path();
         let config = create_test_config(project_path);
 
         let executed_process = executor.start(config).await.unwrap();
@@ -38,7 +40,8 @@ mod when_using_mock_executor {
     #[tokio::test]
     async fn should_fail_when_start_configured_with_error() {
         let executor = MockExecutor::with_error("Injected failure");
-        let project_path = Path::new(".");
+        let temp_dir = tempdir().unwrap();
+        let project_path = temp_dir.path();
         let config = create_test_config(project_path);
 
         let execution_result = executor.start(config).await;
@@ -52,7 +55,8 @@ mod when_using_mock_executor {
     #[tokio::test]
     async fn should_delay_exit_status_when_delay_configured() {
         let executor = MockExecutor::new(true).with_delay(std::time::Duration::from_millis(100));
-        let project_path = Path::new(".");
+        let temp_dir = tempdir().unwrap();
+        let project_path = temp_dir.path();
         let config = create_test_config(project_path);
 
         let executed_process = executor.start(config).await.unwrap();
