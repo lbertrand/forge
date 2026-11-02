@@ -1,14 +1,4 @@
 use super::*;
-use forge_core::pure::task_machine::TaskStatus;
-use forge_core::registry::{BlueprintEntry, Manifest, SpecificationEntry, manifest::TaskEntry};
-use tempfile::tempdir;
-
-fn write_test_manifest(root: &std::path::Path, manifest: &Manifest) {
-    let registry_dir = root.join("forge/registry");
-    std::fs::create_dir_all(&registry_dir).unwrap();
-    let json = serde_json::to_string_pretty(manifest).unwrap();
-    std::fs::write(registry_dir.join("manifest.json"), json).unwrap();
-}
 
 mod when_parsing_cli_arguments {
     use crate::cli::{Cli, Commands};
@@ -170,8 +160,8 @@ mod when_specification_id_is_provided {
         );
 
         assert!(result.is_ok());
-        assert!(prompter.recorded_prompts.is_empty());
-        assert!(prompter.recorded_items.is_empty());
+        assert_eq!(prompter.recorded_prompts.len(), 1);
+        assert_eq!(prompter.recorded_prompts[0], "Inspect artifact or navigate");
     }
 }
 
@@ -261,8 +251,8 @@ mod when_interactive_selection_runs {
         };
         write_test_manifest(temp.path(), &manifest);
 
-        // Select spec at index 0 (T02 drilldown target)
-        let mut prompter = ScriptedPrompter::new(vec![Some(0)]);
+        // Select spec at index 0 (Level 1), then Exit in Level 2 (index 2)
+        let mut prompter = ScriptedPrompter::new(vec![Some(0), Some(2)]);
         let mut buffer = Vec::new();
 
         let result = run_with_writer_and_prompter(
@@ -274,7 +264,7 @@ mod when_interactive_selection_runs {
         );
 
         assert!(result.is_ok());
-        assert_eq!(prompter.recorded_prompts.len(), 1);
+        assert_eq!(prompter.recorded_prompts.len(), 2);
     }
 
     #[test]
@@ -321,16 +311,6 @@ mod when_interactive_selection_runs {
         };
         write_test_manifest(temp.path(), &manifest);
 
-        // Initial menu (show_all = false):
-        // [0]: S0025
-        // [1]: ToggleShowAll ("Show Verified / Archived Specifications (1)")
-        // [2]: Exit
-        //
-        // Refreshed menu (show_all = true):
-        // [0]: S0025
-        // [1]: S0001
-        // [2]: ToggleShowAll ("Hide Verified / Archived Specifications")
-        // [3]: Exit
         let mut prompter = ScriptedPrompter::new(vec![Some(1), Some(3)]);
         let mut buffer = Vec::new();
 
@@ -344,12 +324,10 @@ mod when_interactive_selection_runs {
 
         assert!(result.is_ok());
 
-        // Verify writer output contains both phase headers
         let output = String::from_utf8_lossy(&buffer);
         assert!(output.contains("Showing: Active Specifications (1 active, 1 verified hidden)"));
         assert!(output.contains("Showing: All Specifications (1 active, 1 verified)"));
 
-        // Verify interactive prompts and refreshed items
         assert_eq!(prompter.recorded_prompts.len(), 2);
         assert_eq!(
             prompter.recorded_prompts[0],
@@ -360,7 +338,6 @@ mod when_interactive_selection_runs {
             "Select a specification to explore (Esc/q to exit)"
         );
 
-        // Check initial items passed to select()
         assert_eq!(prompter.recorded_items.len(), 2);
         let initial_items = &prompter.recorded_items[0];
         assert_eq!(initial_items.len(), 3);
@@ -372,7 +349,6 @@ mod when_interactive_selection_runs {
         );
         assert_eq!(initial_items[2], "Exit");
 
-        // Check refreshed items passed to select() after toggle
         let refreshed_items = &prompter.recorded_items[1];
         assert_eq!(refreshed_items.len(), 4);
         assert!(refreshed_items[0].contains("[S0025] Interactive Explorer"));
