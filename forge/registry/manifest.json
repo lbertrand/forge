@@ -2745,7 +2745,7 @@
             {
               "id": "T03",
               "title": "Level-3 Artifact Markdown Viewer & End-to-End Explorer Walkthrough",
-              "status": "READY",
+              "status": "IN_PROGRESS",
               "depends_on": [
                 "T02"
               ]
