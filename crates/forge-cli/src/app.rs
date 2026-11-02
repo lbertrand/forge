@@ -151,6 +151,10 @@ where
         }
         Commands::Update => commands::update::run(root).await,
         Commands::Priority => commands::priority::run(root).await,
+        Commands::Explore {
+            specification_id,
+            all,
+        } => commands::explore::run_with_writer(root, specification_id.clone(), *all, writer).await,
     }
 }
 
@@ -241,6 +245,16 @@ mod tests {
                 command: Commands::Status,
             };
             let _ = run_stubbed(cli_status, path.clone()).await;
+            assert!(!usage_lock_path.exists());
+
+            // 3. Test that Explore command does not require furnace
+            let cli_explore = Cli {
+                command: Commands::Explore {
+                    specification_id: None,
+                    all: false,
+                },
+            };
+            let _ = run_stubbed(cli_explore, path.clone()).await;
             assert!(!usage_lock_path.exists());
         }
     }
