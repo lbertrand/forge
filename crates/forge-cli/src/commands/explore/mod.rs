@@ -91,14 +91,13 @@ pub fn run_with_writer_and_prompter<W: std::io::Write, P: ExplorerPrompter>(
     let manifest = forge_core::registry::read_manifest(&manifest_path, None)?;
 
     if let Some(ref spec_id) = specification_id {
-        if !manifest
+        let spec_entry = manifest
             .specifications
             .iter()
-            .any(|spec| &spec.id == spec_id)
-        {
-            return Err(anyhow!("Specification '{spec_id}' not found in manifest"));
-        }
-        // Direct inspection entry point (T02 Level 2 drill-down target)
+            .find(|spec| &spec.id == spec_id)
+            .ok_or_else(|| anyhow!("Specification '{spec_id}' not found in manifest"))?;
+
+        inspect_specification(&root, &manifest, spec_entry, writer, prompter)?;
         return Ok(());
     }
 
@@ -160,9 +159,20 @@ pub fn run_with_writer_and_prompter<W: std::io::Write, P: ExplorerPrompter>(
                     break;
                 }
                 match &choices[index] {
-                    model::Level1Choice::SelectSpec(_id) => {
-                        // Level 2 drilldown implemented in T02
-                        break;
+                    model::Level1Choice::SelectSpec(id) => {
+                        let entry = manifest.specifications.iter().find(|spec| &spec.id == id);
+                        if let Some(spec) = entry {
+                            let outcome = inspect_specification(
+                                &root,
+                                &manifest,
+                                spec,
+                                writer,
+                                prompter,
+                            )?;
+                            if outcome == Level2Outcome::Exit {
+                                break;
+                            }
+                        }
                     }
                     model::Level1Choice::ToggleShowAll => {
                         show_all = !show_all;
@@ -176,6 +186,50 @@ pub fn run_with_writer_and_prompter<W: std::io::Write, P: ExplorerPrompter>(
     }
 
     Ok(())
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Level2Outcome {
+    Back,
+    Exit,
+}
+
+pub fn inspect_specification<W: std::io::Write, P: ExplorerPrompter>(
+    _root: &std::path::Path,
+    _manifest: &forge_core::registry::Manifest,
+    spec_entry: &forge_core::registry::SpecificationEntry,
+    writer: &mut W,
+    prompter: &mut P,
+) -> Result<Level2Outcome> {
+    let tree = render::render_specification_tree(spec_entry);
+    write!(writer, "{tree}")?;
+
+    loop {
+        let choices = model::build_level2_choices(spec_entry);
+        let items: Vec<String> = choices
+            .iter()
+            .map(render::format_level2_choice_label)
+            .collect();
+
+        let prompt = "Inspect artifact or navigate";
+        let selection = prompter.select(prompt, &items, 0)?;
+
+        match selection {
+            None => return Ok(Level2Outcome::Back),
+            Some(index) => {
+                if index >= choices.len() {
+                    return Ok(Level2Outcome::Back);
+                }
+                match &choices[index] {
+                    model::Level2Choice::Inspect(_target) => {
+                        // Level 3 markdown viewing implemented in T03
+                    }
+                    model::Level2Choice::Back => return Ok(Level2Outcome::Back),
+                    model::Level2Choice::Exit => return Ok(Level2Outcome::Exit),
+                }
+            }
+        }
+    }
 }
 
 #[cfg(test)]

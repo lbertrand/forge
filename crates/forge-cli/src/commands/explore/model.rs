@@ -1,4 +1,5 @@
 use forge_core::pure::task_machine::{SpecificationStatus, TaskStatus};
+use forge_core::registry::manifest::TaskEntry;
 use forge_core::registry::{Manifest, SpecificationEntry};
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -19,6 +20,68 @@ pub enum Level1Choice {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub enum ArtifactTarget {
+    Task {
+        specification_id: String,
+        blueprint_id: String,
+        task_id: String,
+        title: String,
+        status: TaskStatus,
+    },
+    Blueprint {
+        specification_id: String,
+        blueprint_id: String,
+        title: String,
+    },
+    Specification {
+        specification_id: String,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Level2Choice {
+    Inspect(ArtifactTarget),
+    Back,
+    Exit,
+}
+
+pub fn resolve_task_status(task: &TaskEntry) -> TaskStatus {
+    match (task.computed_status, task.status) {
+        (TaskStatus::Pending, explicit_status)
+            if explicit_status != TaskStatus::Pending =>
+        {
+            explicit_status
+        }
+        (computed_status, _) => computed_status,
+    }
+}
+
+pub fn compute_task_counts<'a>(tasks: impl IntoIterator<Item = &'a TaskEntry>) -> TaskCounts {
+    let mut task_counts = TaskCounts::default();
+    for task in tasks {
+        task_counts.total += 1;
+        match resolve_task_status(task) {
+            TaskStatus::Completed | TaskStatus::Deprecated => {
+                task_counts.completed += 1;
+            }
+            TaskStatus::Ready => {
+                task_counts.ready += 1;
+            }
+            TaskStatus::InProgress => {
+                task_counts.in_progress += 1;
+            }
+            TaskStatus::Pending => {
+                task_counts.pending += 1;
+            }
+            _ => {
+                task_counts.other_active += 1;
+            }
+        }
+    }
+    task_counts
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct SpecSummary {
     pub id: String,
     pub title: String,
@@ -29,41 +92,8 @@ pub struct SpecSummary {
 
 impl SpecSummary {
     pub fn from_entry(entry: &SpecificationEntry) -> Self {
-        let mut task_counts = TaskCounts::default();
-        let mut blueprint_count = 0;
-
-        for blueprint in &entry.blueprints {
-            blueprint_count += 1;
-            for task in &blueprint.tasks {
-                task_counts.total += 1;
-                let status = match (task.computed_status, task.status) {
-                    (TaskStatus::Pending, explicit_status)
-                        if explicit_status != TaskStatus::Pending =>
-                    {
-                        explicit_status
-                    }
-                    (computed_status, _) => computed_status,
-                };
-
-                match status {
-                    TaskStatus::Completed | TaskStatus::Deprecated => {
-                        task_counts.completed += 1;
-                    }
-                    TaskStatus::Ready => {
-                        task_counts.ready += 1;
-                    }
-                    TaskStatus::InProgress => {
-                        task_counts.in_progress += 1;
-                    }
-                    TaskStatus::Pending => {
-                        task_counts.pending += 1;
-                    }
-                    _ => {
-                        task_counts.other_active += 1;
-                    }
-                }
-            }
-        }
+        let task_counts = compute_task_counts(entry.blueprints.iter().flat_map(|b| &b.tasks));
+        let blueprint_count = entry.blueprints.len();
 
         let status = if entry.computed_status != SpecificationStatus::default() {
             entry.computed_status
@@ -178,6 +208,39 @@ pub fn build_level1_catalog(manifest: &Manifest, show_all: bool) -> Vec<Level1Ch
 
     choices.push(Level1Choice::ToggleShowAll);
     choices.push(Level1Choice::Exit);
+
+    choices
+}
+
+pub fn build_level2_choices(entry: &SpecificationEntry) -> Vec<Level2Choice> {
+    let mut choices = Vec::new();
+
+    for bp in &entry.blueprints {
+        for task in &bp.tasks {
+            let status = resolve_task_status(task);
+            choices.push(Level2Choice::Inspect(ArtifactTarget::Task {
+                specification_id: entry.id.clone(),
+                blueprint_id: bp.id.clone(),
+                task_id: task.id.clone(),
+                title: task.title.clone(),
+                status,
+            }));
+        }
+    }
+
+    for bp in &entry.blueprints {
+        choices.push(Level2Choice::Inspect(ArtifactTarget::Blueprint {
+            specification_id: entry.id.clone(),
+            blueprint_id: bp.id.clone(),
+            title: bp.title.clone(),
+        }));
+    }
+
+    choices.push(Level2Choice::Inspect(ArtifactTarget::Specification {
+        specification_id: entry.id.clone(),
+    }));
+    choices.push(Level2Choice::Back);
+    choices.push(Level2Choice::Exit);
 
     choices
 }
