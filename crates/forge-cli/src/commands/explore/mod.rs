@@ -189,8 +189,14 @@ pub enum Level2Outcome {
     Exit,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Level3Outcome {
+    Back,
+    Exit,
+}
+
 pub fn inspect_specification<W: std::io::Write, P: ExplorerPrompter>(
-    _root: &std::path::Path,
+    root: &std::path::Path,
     _manifest: &forge_core::registry::Manifest,
     spec_entry: &forge_core::registry::SpecificationEntry,
     writer: &mut W,
@@ -216,14 +222,60 @@ pub fn inspect_specification<W: std::io::Write, P: ExplorerPrompter>(
                     return Ok(Level2Outcome::Back);
                 }
                 match &choices[index] {
-                    model::Level2Choice::Inspect(_target) => {
-                        // Level 3 markdown viewing implemented in T03
+                    model::Level2Choice::Inspect(target) => {
+                        let outcome = inspect_artifact(root, target, writer, prompter)?;
+                        if outcome == Level3Outcome::Exit {
+                            return Ok(Level2Outcome::Exit);
+                        }
+                        write!(writer, "{tree}")?;
                     }
                     model::Level2Choice::Back => return Ok(Level2Outcome::Back),
                     model::Level2Choice::Exit => return Ok(Level2Outcome::Exit),
                 }
             }
         }
+    }
+}
+
+pub fn inspect_artifact<W: std::io::Write, P: ExplorerPrompter>(
+    root: &std::path::Path,
+    target: &model::ArtifactTarget,
+    writer: &mut W,
+    prompter: &mut P,
+) -> Result<Level3Outcome> {
+    let content_res = match target {
+        model::ArtifactTarget::Task {
+            specification_id,
+            blueprint_id,
+            task_id,
+            ..
+        } => forge_core::registry::read_task_definition(
+            root,
+            specification_id,
+            blueprint_id,
+            task_id,
+        ),
+        model::ArtifactTarget::Blueprint {
+            specification_id,
+            blueprint_id,
+            ..
+        } => forge_core::registry::read_blueprint(root, specification_id, blueprint_id),
+        model::ArtifactTarget::Specification { specification_id } => {
+            forge_core::registry::read_specification(root, specification_id, None)
+        }
+    };
+
+    let rendered = render::render_artifact_view(target, content_res.as_deref().ok());
+    write!(writer, "{rendered}")?;
+
+    let items = vec!["<- Back to Specification".to_string(), "Exit".to_string()];
+    let prompt = "Navigate";
+    let selection = prompter.select(prompt, &items, 0)?;
+
+    match selection {
+        Some(1) => Ok(Level3Outcome::Exit),
+        Some(0) | None => Ok(Level3Outcome::Back),
+        Some(_) => Ok(Level3Outcome::Back),
     }
 }
 
