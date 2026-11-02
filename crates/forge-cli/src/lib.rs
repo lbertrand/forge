@@ -73,6 +73,7 @@ mod tests {
         assert!(subcommands.contains(&"plan"));
         assert!(subcommands.contains(&"work"));
         assert!(subcommands.contains(&"update"));
+        assert!(subcommands.contains(&"explore"));
     }
 
     #[tokio::test]

@@ -243,181 +243,51 @@ pub fn render_specification_tree(entry: &SpecificationEntry) -> String {
     out
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::commands::explore::model::TaskCounts;
-    use forge_core::registry::SpecificationEntry;
-
-    mod when_formatting_level1_spec_label {
-        use super::*;
-
-        #[test]
-        fn should_format_spec_with_zero_tasks() {
-            let summary = SpecSummary {
-                id: "S0001".to_string(),
-                title: "Empty Spec".to_string(),
-                status: SpecificationStatus::Proposed,
-                blueprint_count: 1,
-                task_counts: TaskCounts::default(),
-            };
-            let label = format_level1_spec_label(&summary);
-            let expected_line1 = "[S0001] Empty Spec — PROPOSED";
-            let expected_line2 = "          [□□□□□□□□□□] 0% (0/0 done • 1 blueprint)";
-            assert_eq!(label, format!("{expected_line1}\n{expected_line2}"));
+pub fn render_artifact_view(target: &ArtifactTarget, content: Option<&str>) -> String {
+    let label = match target {
+        ArtifactTarget::Task {
+            specification_id,
+            blueprint_id,
+            task_id,
+            title,
+            status,
+        } => {
+            format!("Task [{specification_id}-{blueprint_id}-{task_id}] {title} ({status})")
         }
-
-        #[test]
-        fn should_format_spec_with_progress_and_plural_blueprints() {
-            let summary = SpecSummary {
-                id: "S0025".to_string(),
-                title: "Interactive Explorer".to_string(),
-                status: SpecificationStatus::Implementation,
-                blueprint_count: 2,
-                task_counts: TaskCounts {
-                    total: 8,
-                    completed: 2,
-                    ready: 2,
-                    in_progress: 1,
-                    pending: 3,
-                    other_active: 0,
-                },
-            };
-            let label = format_level1_spec_label(&summary);
-            let expected_line1 = "[S0025] Interactive Explorer — IMPLEMENTATION";
-            let expected_line2 = "          [■■□□□□□□□□] 25% (2/8 done • 2 ready • 1 in progress • 3 pending • 2 blueprints)";
-            assert_eq!(label, format!("{expected_line1}\n{expected_line2}"));
+        ArtifactTarget::Blueprint {
+            specification_id,
+            blueprint_id,
+            title,
+        } => {
+            format!("Blueprint [{specification_id}-{blueprint_id}] {title}")
         }
-
-        #[test]
-        fn should_format_fully_completed_spec() {
-            let summary = SpecSummary {
-                id: "S0002".to_string(),
-                title: "Facility Core".to_string(),
-                status: SpecificationStatus::Verified,
-                blueprint_count: 1,
-                task_counts: TaskCounts {
-                    total: 4,
-                    completed: 4,
-                    ready: 0,
-                    in_progress: 0,
-                    pending: 0,
-                    other_active: 0,
-                },
-            };
-            let label = format_level1_spec_label(&summary);
-            let expected_line1 = "[S0002] Facility Core — VERIFIED";
-            let expected_line2 = "          [■■■■■■■■■■] 100% (4/4 done • 1 blueprint)";
-            assert_eq!(label, format!("{expected_line1}\n{expected_line2}"));
+        ArtifactTarget::Specification { specification_id } => {
+            format!("Specification [{specification_id}]")
         }
+    };
 
-        #[test]
-        fn should_format_spec_with_other_active_tasks() {
-            let summary = SpecSummary {
-                id: "S0003".to_string(),
-                title: "Refactor".to_string(),
-                status: SpecificationStatus::Implementation,
-                blueprint_count: 1,
-                task_counts: TaskCounts {
-                    total: 5,
-                    completed: 1,
-                    ready: 1,
-                    in_progress: 1,
-                    pending: 1,
-                    other_active: 1,
-                },
-            };
-            let label = format_level1_spec_label(&summary);
-            assert!(label.contains("1 other"));
-            assert!(label.contains("20%"));
-        }
+    let width = label.len().clamp(60, 80);
+    let border = "═".repeat(width);
+
+    let mut out = String::new();
+    let _ = writeln!(out, "{border}");
+    let _ = writeln!(out, "{}", style(&label).bold().cyan());
+    let _ = writeln!(out, "{border}\n");
+
+    if let Some(body) = content {
+        let _ = writeln!(out, "{body}");
+    } else {
+        let expected_path = target.relative_path();
+        let _ = writeln!(
+            out,
+            "{}",
+            style(format!(
+                "⚠ Warning: Missing definition file on disk for {label}."
+            ))
+            .yellow()
+        );
+        let _ = writeln!(out, "Expected at: {expected_path}\n");
     }
 
-    mod when_formatting_level1_toggle_label {
-        use super::*;
-
-        #[test]
-        fn should_return_hide_label_when_show_all_is_true() {
-            assert_eq!(
-                format_level1_toggle_label(3, true),
-                "Hide Verified / Archived Specifications"
-            );
-            assert_eq!(
-                format_level1_toggle_label(0, true),
-                "Hide Verified / Archived Specifications"
-            );
-        }
-
-        #[test]
-        fn should_return_show_label_with_count_when_show_all_is_false_and_verified_specs_exist() {
-            assert_eq!(
-                format_level1_toggle_label(2, false),
-                "Show Verified / Archived Specifications (2)"
-            );
-        }
-
-        #[test]
-        fn should_return_show_label_without_count_when_zero_verified_specs_exist() {
-            assert_eq!(
-                format_level1_toggle_label(0, false),
-                "Show Verified / Archived Specifications"
-            );
-        }
-    }
-
-    mod when_rendering_level1_header {
-        use super::*;
-
-        #[test]
-        fn should_render_active_header_when_show_all_is_false() {
-            let manifest = Manifest {
-                project: "Forge".to_string(),
-                version: "0.2.0".to_string(),
-                specifications: vec![
-                    SpecificationEntry {
-                        id: "S0001".to_string(),
-                        computed_status: SpecificationStatus::Verified,
-                        ..Default::default()
-                    },
-                    SpecificationEntry {
-                        id: "S0025".to_string(),
-                        computed_status: SpecificationStatus::Implementation,
-                        ..Default::default()
-                    },
-                ],
-                ..Default::default()
-            };
-
-            let header = render_level1_header(&manifest, false);
-            assert!(header.contains("Forge Specification Explorer:"));
-            assert!(header.contains("Forge (v0.2.0)"));
-            assert!(
-                header.contains("Showing: Active Specifications (1 active, 1 verified hidden)")
-            );
-        }
-
-        #[test]
-        fn should_render_all_header_when_show_all_is_true() {
-            let manifest = Manifest {
-                project: "Forge".to_string(),
-                version: "0.2.0".to_string(),
-                specifications: vec![
-                    SpecificationEntry {
-                        id: "S0001".to_string(),
-                        computed_status: SpecificationStatus::Verified,
-                        ..Default::default()
-                    },
-                    SpecificationEntry {
-                        id: "S0025".to_string(),
-                        computed_status: SpecificationStatus::Implementation,
-                        ..Default::default()
-                    },
-                ],
-                ..Default::default()
-            };
-
-            let header = render_level1_header(&manifest, true);
-            assert!(header.contains("Showing: All Specifications (1 active, 1 verified)"));
-        }
-    }
+    out
 }

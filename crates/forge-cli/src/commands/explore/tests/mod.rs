@@ -14,3 +14,5 @@ pub(crate) fn write_test_manifest(root: &std::path::Path, manifest: &Manifest) {
 
 mod level1_tests;
 mod level2_tests;
+mod level3_tests;
+mod render_tests;

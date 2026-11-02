@@ -38,6 +38,32 @@ pub enum ArtifactTarget {
     },
 }
 
+impl ArtifactTarget {
+    #[must_use]
+    pub fn relative_path(&self) -> String {
+        match self {
+            ArtifactTarget::Task {
+                specification_id,
+                blueprint_id,
+                task_id,
+                ..
+            } => format!(
+                "forge/registry/specifications/{specification_id}/blueprints/{blueprint_id}/tasks/{task_id}.md"
+            ),
+            ArtifactTarget::Blueprint {
+                specification_id,
+                blueprint_id,
+                ..
+            } => format!(
+                "forge/registry/specifications/{specification_id}/blueprints/{blueprint_id}/blueprint.md"
+            ),
+            ArtifactTarget::Specification { specification_id } => {
+                format!("forge/registry/specifications/{specification_id}/specification.md")
+            }
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum Level2Choice {
     Inspect(ArtifactTarget),
