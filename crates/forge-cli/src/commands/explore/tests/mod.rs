@@ -1,5 +1,7 @@
 use super::*;
-use forge_core::pure::task_machine::{BlueprintStatus, PulsePhase, SpecificationStatus, TaskStatus};
+use forge_core::pure::task_machine::{
+    BlueprintStatus, PulsePhase, SpecificationStatus, TaskStatus,
+};
 use forge_core::registry::{BlueprintEntry, Manifest, SpecificationEntry, manifest::TaskEntry};
 use tempfile::tempdir;
 

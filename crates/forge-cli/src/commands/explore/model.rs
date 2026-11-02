@@ -47,9 +47,7 @@ pub enum Level2Choice {
 
 pub fn resolve_task_status(task: &TaskEntry) -> TaskStatus {
     match (task.computed_status, task.status) {
-        (TaskStatus::Pending, explicit_status)
-            if explicit_status != TaskStatus::Pending =>
-        {
+        (TaskStatus::Pending, explicit_status) if explicit_status != TaskStatus::Pending => {
             explicit_status
         }
         (computed_status, _) => computed_status,

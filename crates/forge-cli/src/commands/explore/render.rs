@@ -142,8 +142,7 @@ pub fn format_level2_choice_label(choice: &Level2Choice) -> String {
             format!("📐 Blueprint [{blueprint_id}] {title}")
         }
         Level2Choice::Inspect(ArtifactTarget::Specification {
-            specification_id,
-            ..
+            specification_id, ..
         }) => {
             format!("📜 Specification [{specification_id}] Document (specification.md)")
         }
@@ -165,11 +164,7 @@ pub fn render_specification_tree(entry: &SpecificationEntry) -> String {
         render_progress_bar_10(spec_summary.completed(), spec_summary.total());
     let spec_counts = format_task_counts_summary(&spec_summary.task_counts);
 
-    let _ = writeln!(
-        out,
-        "Specification Detail: [{}] {}",
-        entry.id, entry.title
-    );
+    let _ = writeln!(out, "Specification Detail: [{}] {}", entry.id, entry.title);
     let _ = writeln!(
         out,
         "Status: {spec_status} {spec_bar} {spec_pct}% ({spec_counts})"

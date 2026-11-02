@@ -214,10 +214,7 @@ mod when_navigating_level2_interaction {
             prompter.recorded_prompts[0],
             "Select a specification to explore (Esc/q to exit)"
         );
-        assert_eq!(
-            prompter.recorded_prompts[1],
-            "Inspect artifact or navigate"
-        );
+        assert_eq!(prompter.recorded_prompts[1], "Inspect artifact or navigate");
         assert_eq!(
             prompter.recorded_prompts[2],
             "Select a specification to explore (Esc/q to exit)"
@@ -274,10 +271,7 @@ mod when_navigating_level2_interaction {
         assert!(!output.contains("Showing: Active Specifications"));
 
         assert_eq!(prompter.recorded_prompts.len(), 1);
-        assert_eq!(
-            prompter.recorded_prompts[0],
-            "Inspect artifact or navigate"
-        );
+        assert_eq!(prompter.recorded_prompts[0], "Inspect artifact or navigate");
     }
 }
 

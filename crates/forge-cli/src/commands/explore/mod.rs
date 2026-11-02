@@ -162,13 +162,8 @@ pub fn run_with_writer_and_prompter<W: std::io::Write, P: ExplorerPrompter>(
                     model::Level1Choice::SelectSpec(id) => {
                         let entry = manifest.specifications.iter().find(|spec| &spec.id == id);
                         if let Some(spec) = entry {
-                            let outcome = inspect_specification(
-                                &root,
-                                &manifest,
-                                spec,
-                                writer,
-                                prompter,
-                            )?;
+                            let outcome =
+                                inspect_specification(&root, &manifest, spec, writer, prompter)?;
                             if outcome == Level2Outcome::Exit {
                                 break;
                             }

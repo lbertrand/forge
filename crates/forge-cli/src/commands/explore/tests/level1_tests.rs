@@ -161,10 +161,7 @@ mod when_specification_id_is_provided {
 
         assert!(result.is_ok());
         assert_eq!(prompter.recorded_prompts.len(), 1);
-        assert_eq!(
-            prompter.recorded_prompts[0],
-            "Inspect artifact or navigate"
-        );
+        assert_eq!(prompter.recorded_prompts[0], "Inspect artifact or navigate");
     }
 }
 
