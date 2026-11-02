@@ -2734,7 +2734,7 @@
             {
               "id": "T02",
               "title": "Level-2 Specification Tree Renderer & Blueprint/Task Drill-Down Menu",
-              "status": "IN_PROGRESS",
+              "status": "REVIEW",
               "depends_on": [
                 "T01"
               ],
