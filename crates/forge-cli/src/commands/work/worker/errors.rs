@@ -26,17 +26,16 @@ fn handle_ghost_pass(
     error: &anyhow::Error,
     tx: &tokio::sync::mpsc::UnboundedSender<String>,
 ) -> Result<WorkerResult> {
-    let mut context = pulse.context.take().unwrap_or_default();
+    let context = pulse.context.take().unwrap_or_default();
     let execution_phase = map_agent_to_phase(agent_name);
     let phase_advanced =
         context.phase != execution_phase && context.phase != forge_core::registry::PulsePhase::Idle;
 
     if !phase_advanced {
         let _ = tx.send(format!(
-            "[{}] [GOVERNOR] [{}] GHOST PASS DETECTED: Agent {} recorded PASS but reported an error during handoff (Error: {}). Resetting pulse to IDLE for recovery.",
-            timestamp(), paths.global_id, agent_name, error
+            "[{}] [GOVERNOR] [{}] GHOST PASS DETECTED: Agent {} recorded PASS but reported an error during handoff (Error: {}). Preserving phase {} for recovery.",
+            timestamp(), paths.global_id, agent_name, error, context.phase
         ));
-        context.phase = forge_core::registry::PulsePhase::Idle;
         pulse.context = Some(context);
         pulse.write(paths.cwd, paths.global_id)?;
         Ok(WorkerResult::SoftFailure)
@@ -69,18 +68,14 @@ fn handle_fatal_quota(
         timestamp(), paths.global_id, error
     ));
 
-    if !phase_advanced {
-        context.phase = forge_core::registry::PulsePhase::Idle;
-    } else {
-        let _ = tx.send(format!(
-            "[{}] [GOVERNOR] [{}] Preserving successfully transitioned phase: {}",
-            timestamp(),
-            paths.global_id,
-            context.phase
-        ));
-    }
+    let _ = tx.send(format!(
+        "[{}] [GOVERNOR] [{}] Preserving pulse phase: {}",
+        timestamp(),
+        paths.global_id,
+        context.phase
+    ));
 
-    pulse.context = Some(context);
+    pulse.context = Some(context.clone());
     pulse.write(paths.cwd, paths.global_id)?;
 
     if !phase_advanced
@@ -91,6 +86,11 @@ fn handle_fatal_quota(
             Some(registry::AgentRole::Governor),
         )
     {
+        if fallback_status == TaskStatus::Ready {
+            context.phase = forge_core::registry::PulsePhase::Idle;
+            pulse.context = Some(context);
+            pulse.write(paths.cwd, paths.global_id)?;
+        }
         registry::transition_task(
             paths.task_path,
             updated_task.status,
@@ -123,10 +123,13 @@ fn handle_transient_error(
     };
 
     if all_exhausted {
-        if !phase_advanced {
-            context.phase = forge_core::registry::PulsePhase::Idle;
-        }
-        pulse.context = Some(context);
+        let _ = tx.send(format!(
+            "[{}] [GOVERNOR] [{}] Preserving pulse phase: {}",
+            timestamp(),
+            paths.global_id,
+            context.phase
+        ));
+        pulse.context = Some(context.clone());
         pulse.write(paths.cwd, paths.global_id)?;
 
         if !phase_advanced
@@ -137,6 +140,11 @@ fn handle_transient_error(
                 Some(registry::AgentRole::Governor),
             )
         {
+            if fallback_status == TaskStatus::Ready {
+                context.phase = forge_core::registry::PulsePhase::Idle;
+                pulse.context = Some(context.clone());
+                pulse.write(paths.cwd, paths.global_id)?;
+            }
             let _ = registry::transition_task(
                 paths.task_path,
                 updated_task.status,
@@ -158,16 +166,14 @@ fn handle_transient_error(
         failure_count
     ));
 
-    if !phase_advanced {
-        context.phase = forge_core::registry::PulsePhase::Idle;
-    } else {
-        let _ = tx.send(format!(
-            "[{}] [GOVERNOR] [{}] Agent {} completed pulse phase successfully before transient error. Preserving phase: {}",
-            timestamp(), paths.global_id, agent_name, context.phase
-        ));
-    }
+    let _ = tx.send(format!(
+        "[{}] [GOVERNOR] [{}] Preserving pulse phase: {}",
+        timestamp(),
+        paths.global_id,
+        context.phase
+    ));
 
-    pulse.context = Some(context);
+    pulse.context = Some(context.clone());
     pulse.write(paths.cwd, paths.global_id)?;
 
     if !phase_advanced
@@ -177,23 +183,29 @@ fn handle_transient_error(
             fallback_status,
             Some(registry::AgentRole::Governor),
         )
-        && let Err(e) = registry::transition_task(
+    {
+        if fallback_status == TaskStatus::Ready {
+            context.phase = forge_core::registry::PulsePhase::Idle;
+            pulse.context = Some(context);
+            pulse.write(paths.cwd, paths.global_id)?;
+        }
+        if let Err(e) = registry::transition_task(
             paths.task_path,
             updated_task.status,
             fallback_status,
             Some(registry::AgentRole::Governor),
             Some(paths.global_id),
             None,
-        )
-    {
-        let _ = tx.send(format!(
-            "[{}] [GOVERNOR] [{}] Warning: Could not rollback status ({} -> {}): {}",
-            timestamp(),
-            paths.global_id,
-            updated_task.status,
-            fallback_status,
-            e
-        ));
+        ) {
+            let _ = tx.send(format!(
+                "[{}] [GOVERNOR] [{}] Warning: Could not rollback status ({} -> {}): {}",
+                timestamp(),
+                paths.global_id,
+                updated_task.status,
+                fallback_status,
+                e
+            ));
+        }
     }
     Ok(WorkerResult::SoftFailure)
 }

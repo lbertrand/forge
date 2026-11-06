@@ -129,8 +129,17 @@ impl PulseMachine {
         }
 
         match (from, to) {
-            // Initial state transitions
-            (PulsePhase::Idle, PulsePhase::Implementation) => {
+            // Initial state transitions and Foreman recovery transitions
+            (
+                PulsePhase::Idle,
+                PulsePhase::Implementation
+                | PulsePhase::InspectionPending
+                | PulsePhase::Inspection
+                | PulsePhase::AuditPending
+                | PulsePhase::Audit
+                | PulsePhase::ReviewPending
+                | PulsePhase::Review,
+            ) => {
                 matches!(role, Some(AgentRole::Foreman))
             }
 

@@ -716,16 +716,36 @@ mod suite {
             use AgentRole::*;
             use PulsePhase::*;
 
-            // Initial state
+            // Initial state and Foreman recovery transitions
             assert!(PulseMachine::is_phase_transition_legal(
                 Idle,
                 Implementation,
+                Some(Foreman)
+            ));
+            assert!(PulseMachine::is_phase_transition_legal(
+                Idle,
+                Audit,
+                Some(Foreman)
+            ));
+            assert!(PulseMachine::is_phase_transition_legal(
+                Idle,
+                AuditPending,
+                Some(Foreman)
+            ));
+            assert!(PulseMachine::is_phase_transition_legal(
+                Idle,
+                Inspection,
                 Some(Foreman)
             ));
             assert!(!PulseMachine::is_phase_transition_legal(
                 Idle,
                 Implementation,
                 Some(Smith)
+            ));
+            assert!(!PulseMachine::is_phase_transition_legal(
+                Idle,
+                Audit,
+                Some(Auditor)
             ));
 
             // Smith loop

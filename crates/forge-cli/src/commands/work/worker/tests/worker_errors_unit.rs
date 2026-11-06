@@ -727,7 +727,7 @@ mod when_handling_task_errors_in_worker {
         let final_pulse = TaskPulse::read(&cwd, global_id).unwrap();
         assert_eq!(
             final_pulse.context.unwrap().phase,
-            forge_core::registry::PulsePhase::Idle
+            forge_core::registry::PulsePhase::Implementation
         );
     }
 
@@ -810,6 +810,294 @@ mod when_handling_task_errors_in_worker {
             messages
                 .iter()
                 .any(|m| m.contains("Task is in terminal state"))
+        );
+    }
+
+    #[tokio::test]
+    async fn should_preserve_audit_phase_on_fatal_quota_error() {
+        let tmp = tempdir().unwrap();
+        let cwd = tmp.path().to_path_buf();
+        let global_id = "S0007-B001-T01";
+
+        let task = forge_core::registry::Task {
+            id: "T01".to_string(),
+            blueprint: "B001".to_string(),
+            specification: "S0007".to_string(),
+            status: TaskStatus::InProgress,
+            ..Default::default()
+        };
+        let spec_dir = cwd.join("forge/registry/specifications/S0007/blueprints/B001/tasks");
+        std::fs::create_dir_all(&spec_dir).unwrap();
+        let task_path = spec_dir.join("T01.md");
+        std::fs::write(&task_path, task.to_markdown()).unwrap();
+
+        let pulse = TaskPulse {
+            context: Some(PulseContext {
+                phase: forge_core::registry::PulsePhase::Audit,
+                status: Some(TaskStatus::InProgress),
+                failure_count: 0,
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        pulse.write(&cwd, global_id).unwrap();
+
+        let executor = MockExecutor::new(true);
+        let (tx, mut rx) = mpsc::unbounded_channel();
+        let (_, shutdown_rx) = watch::channel(false);
+
+        let paths = TaskPulsePaths {
+            cwd: &cwd,
+            task_id: "T01",
+            global_id,
+            task_path: &task_path,
+            workspace_path: &cwd,
+        };
+
+        let err = anyhow::anyhow!("RESOURCE_EXHAUSTED (code 429): Individual quota reached.");
+        let result = handle_task_error(
+            &executor,
+            paths,
+            err,
+            &tx,
+            "auditor",
+            TaskStatus::InProgress,
+            shutdown_rx,
+        )
+        .await
+        .unwrap();
+
+        assert_eq!(result, WorkerResult::Shutdown);
+
+        let final_pulse = TaskPulse::read(&cwd, global_id).unwrap();
+        let ctx = final_pulse.context.unwrap();
+        assert_eq!(ctx.phase, forge_core::registry::PulsePhase::Audit);
+        assert_eq!(ctx.status, Some(TaskStatus::InProgress));
+
+        let mut messages = Vec::new();
+        while let Ok(msg) = rx.try_recv() {
+            messages.push(msg);
+        }
+        assert!(
+            messages
+                .iter()
+                .any(|m| m.contains("Preserving pulse phase: AUDIT"))
+        );
+    }
+
+    #[tokio::test]
+    async fn should_preserve_audit_phase_on_transient_error() {
+        let tmp = tempdir().unwrap();
+        let cwd = tmp.path().to_path_buf();
+        let global_id = "S0007-B001-T01";
+
+        let task = forge_core::registry::Task {
+            id: "T01".to_string(),
+            blueprint: "B001".to_string(),
+            specification: "S0007".to_string(),
+            status: TaskStatus::InProgress,
+            ..Default::default()
+        };
+        let spec_dir = cwd.join("forge/registry/specifications/S0007/blueprints/B001/tasks");
+        std::fs::create_dir_all(&spec_dir).unwrap();
+        let task_path = spec_dir.join("T01.md");
+        std::fs::write(&task_path, task.to_markdown()).unwrap();
+
+        let pulse = TaskPulse {
+            context: Some(PulseContext {
+                phase: forge_core::registry::PulsePhase::Audit,
+                status: Some(TaskStatus::InProgress),
+                failure_count: 0,
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        pulse.write(&cwd, global_id).unwrap();
+
+        let executor = MockExecutor::new(true);
+        let (tx, mut rx) = mpsc::unbounded_channel();
+        let (_, shutdown_rx) = watch::channel(false);
+
+        let paths = TaskPulsePaths {
+            cwd: &cwd,
+            task_id: "T01",
+            global_id,
+            task_path: &task_path,
+            workspace_path: &cwd,
+        };
+
+        let err = anyhow::anyhow!("502 Bad Gateway");
+        let result = handle_task_error(
+            &executor,
+            paths,
+            err,
+            &tx,
+            "auditor",
+            TaskStatus::InProgress,
+            shutdown_rx,
+        )
+        .await
+        .unwrap();
+
+        assert_eq!(result, WorkerResult::SoftFailure);
+
+        let final_pulse = TaskPulse::read(&cwd, global_id).unwrap();
+        let ctx = final_pulse.context.unwrap();
+        assert_eq!(ctx.phase, forge_core::registry::PulsePhase::Audit);
+        assert_eq!(ctx.status, Some(TaskStatus::InProgress));
+
+        let mut messages = Vec::new();
+        while let Ok(msg) = rx.try_recv() {
+            messages.push(msg);
+        }
+        assert!(
+            messages
+                .iter()
+                .any(|m| m.contains("Preserving pulse phase: AUDIT"))
+        );
+    }
+
+    #[tokio::test]
+    async fn should_preserve_inspection_phase_on_fatal_quota_error() {
+        let tmp = tempdir().unwrap();
+        let cwd = tmp.path().to_path_buf();
+        let global_id = "S0007-B001-T01";
+
+        let task = forge_core::registry::Task {
+            id: "T01".to_string(),
+            blueprint: "B001".to_string(),
+            specification: "S0007".to_string(),
+            status: TaskStatus::InProgress,
+            ..Default::default()
+        };
+        let spec_dir = cwd.join("forge/registry/specifications/S0007/blueprints/B001/tasks");
+        std::fs::create_dir_all(&spec_dir).unwrap();
+        let task_path = spec_dir.join("T01.md");
+        std::fs::write(&task_path, task.to_markdown()).unwrap();
+
+        let pulse = TaskPulse {
+            context: Some(PulseContext {
+                phase: forge_core::registry::PulsePhase::Inspection,
+                status: Some(TaskStatus::InProgress),
+                failure_count: 0,
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        pulse.write(&cwd, global_id).unwrap();
+
+        let executor = MockExecutor::new(true);
+        let (tx, mut rx) = mpsc::unbounded_channel();
+        let (_, shutdown_rx) = watch::channel(false);
+
+        let paths = TaskPulsePaths {
+            cwd: &cwd,
+            task_id: "T01",
+            global_id,
+            task_path: &task_path,
+            workspace_path: &cwd,
+        };
+
+        let err = anyhow::anyhow!("RESOURCE_EXHAUSTED (code 429): Individual quota reached.");
+        let result = handle_task_error(
+            &executor,
+            paths,
+            err,
+            &tx,
+            "inspector",
+            TaskStatus::InProgress,
+            shutdown_rx,
+        )
+        .await
+        .unwrap();
+
+        assert_eq!(result, WorkerResult::Shutdown);
+
+        let final_pulse = TaskPulse::read(&cwd, global_id).unwrap();
+        let ctx = final_pulse.context.unwrap();
+        assert_eq!(ctx.phase, forge_core::registry::PulsePhase::Inspection);
+        assert_eq!(ctx.status, Some(TaskStatus::InProgress));
+
+        let mut messages = Vec::new();
+        while let Ok(msg) = rx.try_recv() {
+            messages.push(msg);
+        }
+        assert!(
+            messages
+                .iter()
+                .any(|m| m.contains("Preserving pulse phase: INSPECTION"))
+        );
+    }
+
+    #[tokio::test]
+    async fn should_preserve_review_phase_on_fatal_quota_error() {
+        let tmp = tempdir().unwrap();
+        let cwd = tmp.path().to_path_buf();
+        let global_id = "S0007-B001-T01";
+
+        let task = forge_core::registry::Task {
+            id: "T01".to_string(),
+            blueprint: "B001".to_string(),
+            specification: "S0007".to_string(),
+            status: TaskStatus::Review,
+            ..Default::default()
+        };
+        let spec_dir = cwd.join("forge/registry/specifications/S0007/blueprints/B001/tasks");
+        std::fs::create_dir_all(&spec_dir).unwrap();
+        let task_path = spec_dir.join("T01.md");
+        std::fs::write(&task_path, task.to_markdown()).unwrap();
+
+        let pulse = TaskPulse {
+            context: Some(PulseContext {
+                phase: forge_core::registry::PulsePhase::Review,
+                status: Some(TaskStatus::Review),
+                failure_count: 0,
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        pulse.write(&cwd, global_id).unwrap();
+
+        let executor = MockExecutor::new(true);
+        let (tx, mut rx) = mpsc::unbounded_channel();
+        let (_, shutdown_rx) = watch::channel(false);
+
+        let paths = TaskPulsePaths {
+            cwd: &cwd,
+            task_id: "T01",
+            global_id,
+            task_path: &task_path,
+            workspace_path: &cwd,
+        };
+
+        let err = anyhow::anyhow!("RESOURCE_EXHAUSTED (code 429): Individual quota reached.");
+        let result = handle_task_error(
+            &executor,
+            paths,
+            err,
+            &tx,
+            "chief",
+            TaskStatus::Review,
+            shutdown_rx,
+        )
+        .await
+        .unwrap();
+
+        assert_eq!(result, WorkerResult::Shutdown);
+
+        let final_pulse = TaskPulse::read(&cwd, global_id).unwrap();
+        let ctx = final_pulse.context.unwrap();
+        assert_eq!(ctx.phase, forge_core::registry::PulsePhase::Review);
+        assert_eq!(ctx.status, Some(TaskStatus::Review));
+
+        let mut messages = Vec::new();
+        while let Ok(msg) = rx.try_recv() {
+            messages.push(msg);
+        }
+        assert!(
+            messages
+                .iter()
+                .any(|m| m.contains("Preserving pulse phase: REVIEW"))
         );
     }
 }
