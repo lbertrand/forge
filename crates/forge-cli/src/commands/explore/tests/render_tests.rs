@@ -143,9 +143,10 @@ mod when_rendering_level1_header {
         };
 
         let header = render::render_level1_header(&manifest, false);
-        assert!(header.contains("Forge Specification Explorer:"));
-        assert!(header.contains("Forge (v0.2.0)"));
-        assert!(header.contains("Showing: Active Specifications (1 active, 1 verified hidden)"));
+        let plain = console::strip_ansi_codes(&header);
+        assert!(plain.contains("Forge Specification Explorer:"));
+        assert!(plain.contains("Forge (v0.2.0)"));
+        assert!(plain.contains("Showing: Active Specifications (1 active, 1 verified hidden)"));
     }
 
     #[test]
@@ -169,6 +170,7 @@ mod when_rendering_level1_header {
         };
 
         let header = render::render_level1_header(&manifest, true);
-        assert!(header.contains("Showing: All Specifications (1 active, 1 verified)"));
+        let plain = console::strip_ansi_codes(&header);
+        assert!(plain.contains("Showing: All Specifications (1 active, 1 verified)"));
     }
 }
