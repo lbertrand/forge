@@ -450,3 +450,364 @@ pub fn format_mcp_tool_call(server: &str, tool: &str, args: Option<&serde_json::
         format!("⚡ MCP ({server}): {tool}")
     }
 }
+
+fn find_matching_close(bytes: &[u8], start: usize, open: u8, close: u8) -> Option<usize> {
+    let mut depth = 1;
+    let mut idx = start;
+    while idx < bytes.len() {
+        if bytes[idx] == open {
+            depth += 1;
+        } else if bytes[idx] == close {
+            depth -= 1;
+            if depth == 0 {
+                return Some(idx);
+            }
+        }
+        idx += 1;
+    }
+    None
+}
+
+fn format_link(label: &str, url: &str, global_id: &str) -> String {
+    let raw_label = label.trim().trim_matches('`');
+    let clean_label: std::borrow::Cow<'_, str> = if raw_label.starts_with("file://") {
+        let p = raw_label.strip_prefix("file://").unwrap_or(raw_label);
+        let n = format_workspace_path(p, global_id);
+        let file_name = std::path::Path::new(&n)
+            .file_name()
+            .and_then(|f| f.to_str())
+            .unwrap_or(&n)
+            .to_string();
+        std::borrow::Cow::Owned(file_name)
+    } else {
+        std::borrow::Cow::Borrowed(raw_label)
+    };
+
+    let (file_url, fragment) = match url.split_once('#') {
+        Some((u, f)) => (u, f),
+        None => (url, ""),
+    };
+
+    let line_spec = fragment.replace(['L', 'l'], "");
+
+    if file_url.starts_with("file://") {
+        let path_str = file_url.strip_prefix("file://").unwrap_or(file_url);
+        let normalized = format_workspace_path(path_str, global_id);
+        let file_name = std::path::Path::new(&normalized)
+            .file_name()
+            .and_then(|f| f.to_str())
+            .unwrap_or(&normalized);
+
+        if clean_label == file_name || clean_label == normalized {
+            if !line_spec.is_empty() {
+                format!("{clean_label}:{line_spec}")
+            } else {
+                clean_label.to_string()
+            }
+        } else if clean_label.is_empty() {
+            if !line_spec.is_empty() {
+                format!("{file_name}:{line_spec}")
+            } else {
+                file_name.to_string()
+            }
+        } else if !line_spec.is_empty() {
+            format!("{clean_label} ({file_name}:{line_spec})")
+        } else {
+            format!("{clean_label} ({file_name})")
+        }
+    } else if file_url.starts_with("http://") || file_url.starts_with("https://") {
+        if clean_label.is_empty() || clean_label == url {
+            url.to_string()
+        } else {
+            format!("{clean_label} ({url})")
+        }
+    } else if file_url.contains('/')
+        || file_url.ends_with(".rs")
+        || file_url.ends_with(".ts")
+        || file_url.ends_with(".js")
+        || file_url.ends_with(".md")
+    {
+        let normalized = format_workspace_path(file_url, global_id);
+        let file_name = std::path::Path::new(&normalized)
+            .file_name()
+            .and_then(|f| f.to_str())
+            .unwrap_or(&normalized);
+
+        if clean_label == file_name || clean_label == normalized {
+            if !line_spec.is_empty() {
+                format!("{clean_label}:{line_spec}")
+            } else {
+                clean_label.to_string()
+            }
+        } else if !line_spec.is_empty() {
+            format!("{clean_label} ({file_name}:{line_spec})")
+        } else {
+            format!("{clean_label} ({file_name})")
+        }
+    } else if !clean_label.is_empty() {
+        clean_label.to_string()
+    } else {
+        url.to_string()
+    }
+}
+
+fn replace_markdown_links(input: &str, global_id: &str) -> String {
+    let mut result = String::with_capacity(input.len());
+    let bytes = input.as_bytes();
+    let len = bytes.len();
+    let mut i = 0;
+    let mut last_copied = 0;
+
+    while i < len {
+        if bytes[i] == b'['
+            && let Some(close_bracket) = find_matching_close(bytes, i + 1, b'[', b']')
+            && close_bracket + 1 < len
+            && bytes[close_bracket + 1] == b'('
+            && let Some(close_paren) = find_matching_close(bytes, close_bracket + 2, b'(', b')')
+        {
+            let label = &input[i + 1..close_bracket];
+            let url = &input[close_bracket + 2..close_paren];
+
+            result.push_str(&input[last_copied..i]);
+            result.push_str(&format_link(label, url, global_id));
+
+            i = close_paren + 1;
+            last_copied = i;
+            continue;
+        }
+        i += 1;
+    }
+    result.push_str(&input[last_copied..]);
+    result
+}
+
+fn replace_bold(input: &str) -> String {
+    let mut result = String::with_capacity(input.len());
+    let mut i = 0;
+    let bytes = input.as_bytes();
+    let len = bytes.len();
+    let mut last_copied = 0;
+
+    while i + 1 < len {
+        if bytes[i] == b'*' && bytes[i + 1] == b'*' {
+            let start = i + 2;
+            let mut close = start;
+            let mut found = false;
+            while close + 1 < len {
+                if bytes[close] == b'*' && bytes[close + 1] == b'*' {
+                    found = true;
+                    break;
+                }
+                close += 1;
+            }
+            if found && close > start {
+                let bold_text = &input[start..close];
+                result.push_str(&input[last_copied..i]);
+                result.push_str(&format!("{}", console::style(bold_text).bold()));
+                i = close + 2;
+                last_copied = i;
+                continue;
+            }
+        }
+        i += 1;
+    }
+    result.push_str(&input[last_copied..]);
+    result
+}
+
+fn is_horizontal_rule(s: &str) -> bool {
+    let trimmed = s.trim();
+    if trimmed.len() < 3 {
+        return false;
+    }
+    let first = trimmed.chars().next().unwrap();
+    (first == '-' || first == '*' || first == '_') && trimmed.chars().all(|c| c == first)
+}
+
+fn is_table_delimiter(s: &str) -> bool {
+    let trimmed = s.trim();
+    if trimmed.len() < 2 || !trimmed.starts_with('|') || !trimmed.ends_with('|') {
+        return false;
+    }
+    let mut has_dash = false;
+    for c in trimmed.chars() {
+        if c == '-' {
+            has_dash = true;
+        } else if c != '|' && c != ':' && c != ' ' {
+            return false;
+        }
+    }
+    has_dash
+}
+
+fn format_table_delimiter(line: &str) -> String {
+    let chars: Vec<char> = line.chars().collect();
+    let n = chars.len();
+    let mut result = String::with_capacity(line.len() * 3);
+    for (i, &c) in chars.iter().enumerate() {
+        if c == '|' {
+            if i == 0 {
+                result.push('├');
+            } else if i == n - 1 {
+                result.push('┤');
+            } else {
+                result.push('┼');
+            }
+        } else if c == '-' || c == ':' {
+            result.push('─');
+        } else {
+            result.push(c);
+        }
+    }
+    format!("{}", console::style(result).dim())
+}
+
+fn is_table_row(s: &str) -> bool {
+    let trimmed = s.trim();
+    trimmed.len() >= 3
+        && trimmed.starts_with('|')
+        && trimmed.ends_with('|')
+        && trimmed[1..trimmed.len() - 1].contains('|')
+}
+
+fn format_table_row(line: &str, global_id: &str) -> String {
+    let without_links = replace_markdown_links(line, global_id);
+    let formatted = replace_bold(&without_links);
+    let pipe_styled = format!("{}", console::style("│").dim());
+    let mut result = String::with_capacity(formatted.len() + 16);
+    let mut chars = formatted.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c == '\\' && chars.peek() == Some(&'|') {
+            result.push('|');
+            chars.next();
+        } else if c == '|' {
+            result.push_str(&pipe_styled);
+        } else {
+            result.push(c);
+        }
+    }
+    result
+}
+
+fn format_alert_callout(tag: &str) -> Option<String> {
+    match tag.to_ascii_uppercase().as_str() {
+        "NOTE" => Some(format!("{}", console::style("ℹ Note").cyan().bold())),
+        "TIP" => Some(format!("{}", console::style("💡 Tip").green().bold())),
+        "IMPORTANT" => Some(format!(
+            "{}",
+            console::style("❗ Important").magenta().bold()
+        )),
+        "WARNING" => Some(format!("{}", console::style("⚠️  Warning").yellow().bold())),
+        "CAUTION" => Some(format!("{}", console::style("🛑 Caution").red().bold())),
+        _ => None,
+    }
+}
+
+/// Formats raw agent markdown lines for clean terminal consumption.
+/// Strips redundant file:// URIs, simplifies links, converts bullet lists,
+/// and adds terminal styling for headings and bold text.
+pub fn format_terminal_markdown(line: &str, global_id: &str) -> String {
+    let trimmed_end = line.trim_end();
+    if trimmed_end.is_empty() {
+        return String::new();
+    }
+
+    let indent_len = trimmed_end.len() - trimmed_end.trim_start().len();
+    let indent = &trimmed_end[..indent_len];
+    let content = &trimmed_end[indent_len..];
+
+    // 1. Code fence lines (```, ```rust, ~~~, ~~~html, etc.) -> suppress
+    if content.starts_with("```") || content.starts_with("~~~") {
+        return String::new();
+    }
+
+    // 2. Horizontal divider lines (---, ----, ***, ___, ----------------...)
+    if is_horizontal_rule(content) {
+        return format!("{indent}────────────────────────────────────────");
+    }
+
+    // 3. Table delimiter line (|---|---|---|)
+    if is_table_delimiter(content) {
+        return format!("{indent}{}", format_table_delimiter(content));
+    }
+
+    // 4. Table data/header row (| col1 | col2 |)
+    if is_table_row(content) {
+        return format!("{indent}{}", format_table_row(content, global_id));
+    }
+
+    // 5. Blockquote check (> or > quote)
+    let (quote_prefix, content) = if let Some(stripped) = content.strip_prefix("> ") {
+        ("│ ", stripped)
+    } else if content == ">" {
+        return format!("{indent}│");
+    } else {
+        ("", content)
+    };
+
+    // Alert check inside blockquote: [!NOTE], [!WARNING], [!IMPORTANT], etc.
+    if !quote_prefix.is_empty()
+        && content.starts_with("[!")
+        && let Some(end_bracket) = content.find(']')
+    {
+        let tag = &content[2..end_bracket];
+        if let Some(alert) = format_alert_callout(tag) {
+            let remainder = content[end_bracket + 1..].trim();
+            if remainder.is_empty() {
+                return format!("{indent}{quote_prefix}{alert}");
+            } else {
+                let formatted_rem = replace_bold(&replace_markdown_links(remainder, global_id));
+                return format!("{indent}{quote_prefix}{alert} {formatted_rem}");
+            }
+        }
+    }
+
+    // 6. Heading check (# Heading, ## Heading, etc.)
+    if content.starts_with('#') {
+        let stripped = content.trim_start_matches('#');
+        if stripped.starts_with(' ') || stripped.is_empty() {
+            let header_text = stripped.trim();
+            if !header_text.is_empty() {
+                return format!(
+                    "{indent}{quote_prefix}── {} ──",
+                    console::style(header_text).bold()
+                );
+            }
+        }
+    }
+
+    // 7. Bullet list check (- item, * item, + item, - [x] item, etc.)
+    let (bullet, rest) = if let Some(stripped) = content
+        .strip_prefix("- [x] ")
+        .or_else(|| content.strip_prefix("- [X] "))
+        .or_else(|| content.strip_prefix("* [x] "))
+        .or_else(|| content.strip_prefix("* [X] "))
+    {
+        ("✓ ", stripped)
+    } else if let Some(stripped) = content
+        .strip_prefix("- [ ] ")
+        .or_else(|| content.strip_prefix("* [ ] "))
+    {
+        ("◻ ", stripped)
+    } else if let Some(stripped) = content
+        .strip_prefix("- ")
+        .or_else(|| content.strip_prefix("* "))
+        .or_else(|| content.strip_prefix("+ "))
+    {
+        if indent.is_empty() && quote_prefix.is_empty() {
+            ("• ", stripped)
+        } else {
+            ("- ", stripped)
+        }
+    } else {
+        ("", content)
+    };
+
+    // 8. Replace markdown links
+    let without_links = replace_markdown_links(rest, global_id);
+
+    // 9. Replace bold formatting
+    let formatted = replace_bold(&without_links);
+
+    format!("{indent}{quote_prefix}{bullet}{formatted}")
+}

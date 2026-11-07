@@ -2,7 +2,9 @@ use crate::commands::work::utils::timestamp;
 use serde::Deserialize;
 
 pub mod formatters;
-pub use formatters::{format_mcp_tool_call, format_tool_call, format_workspace_path};
+pub use formatters::{
+    format_mcp_tool_call, format_terminal_markdown, format_tool_call, format_workspace_path,
+};
 
 #[derive(Debug, Deserialize)]
 #[serde(tag = "event")]
@@ -68,7 +70,8 @@ pub fn flush_text_buffer(context: &mut StreamContext<'_>) {
         for line in content.lines() {
             let trimmed = line.trim();
             if !trimmed.is_empty() && !is_trivial_response_line(trimmed) {
-                print_line(context, trimmed);
+                let formatted = format_terminal_markdown(trimmed, context.global_id);
+                print_line(context, &formatted);
             }
         }
     }
@@ -171,7 +174,8 @@ fn handle_step_update(payload: StepUpdatePayload, context: &mut StreamContext<'_
                     for line in complete_part.lines() {
                         let trimmed = line.trim();
                         if !trimmed.is_empty() && !is_trivial_response_line(trimmed) {
-                            print_line(context, trimmed);
+                            let formatted = format_terminal_markdown(trimmed, context.global_id);
+                            print_line(context, &formatted);
                         }
                     }
                 }
@@ -253,7 +257,14 @@ fn truncate_error_detail(err: &str) -> String {
 
 fn is_trivial_response_line(line: &str) -> bool {
     let trimmed = line.trim();
-    if trimmed.is_empty() || trimmed == "-" || trimmed == "*" || trimmed == "```" {
+    if trimmed.is_empty()
+        || trimmed == "-"
+        || trimmed == "*"
+        || trimmed == "+"
+        || trimmed == "•"
+        || trimmed.starts_with("```")
+        || trimmed.starts_with("~~~")
+    {
         return true;
     }
     let lower = trimmed.to_lowercase();

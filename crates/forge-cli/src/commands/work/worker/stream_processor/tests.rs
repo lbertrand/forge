@@ -1761,3 +1761,194 @@ mod when_formatting_native_auxiliary_tools {
         );
     }
 }
+
+mod when_formatting_terminal_markdown {
+    use super::*;
+
+    #[test]
+    fn should_format_markdown_headings() {
+        console::set_colors_enabled(false);
+        let formatted = format_terminal_markdown("#### Defects Addressed", "S0007-B001-T05");
+        let plain = console::strip_ansi_codes(&formatted);
+        assert_eq!(plain, "── Defects Addressed ──");
+    }
+
+    #[test]
+    fn should_format_bullet_lists_and_bold() {
+        console::set_colors_enabled(false);
+        let formatted = format_terminal_markdown("- **ROLE**: INSPECTOR", "S0007-B001-T05");
+        let plain = console::strip_ansi_codes(&formatted);
+        assert_eq!(plain, "• ROLE: INSPECTOR");
+    }
+
+    #[test]
+    fn should_format_file_links_with_line_numbers() {
+        console::set_colors_enabled(false);
+        let line = "Extracted [`apply_episode_watch_toggle`](file:///Users/l.bertrand/dev/personal/tellywatch/forge/_runtime/workspaces/S0007-B001-T05/crates/frontend/src/pages/show_detail.rs#L95-L113) as public function.";
+        let formatted = format_terminal_markdown(line, "S0007-B001-T05");
+        let plain = console::strip_ansi_codes(&formatted);
+        assert_eq!(
+            plain,
+            "Extracted apply_episode_watch_toggle (show_detail.rs:95-113) as public function."
+        );
+    }
+
+    #[test]
+    fn should_format_file_links_where_label_matches_file() {
+        console::set_colors_enabled(false);
+        let line = "In [`show_detail.rs`](file:///Users/l.bertrand/dev/personal/tellywatch/forge/_runtime/workspaces/S0007-B001-T05/crates/frontend/src/pages/show_detail.rs#L95-L113):";
+        let formatted = format_terminal_markdown(line, "S0007-B001-T05");
+        let plain = console::strip_ansi_codes(&formatted);
+        assert_eq!(plain, "In show_detail.rs:95-113:");
+    }
+
+    #[test]
+    fn should_format_file_links_without_line_numbers() {
+        console::set_colors_enabled(false);
+        let line = "Functions extracted to [`show_detail.rs`](file:///Users/l.bertrand/dev/personal/tellywatch/forge/_runtime/workspaces/S0007-B001-T05/crates/frontend/src/pages/show_detail.rs).";
+        let formatted = format_terminal_markdown(line, "S0007-B001-T05");
+        let plain = console::strip_ansi_codes(&formatted);
+        assert_eq!(plain, "Functions extracted to show_detail.rs.");
+    }
+
+    #[test]
+    fn should_preserve_nested_indentation() {
+        console::set_colors_enabled(false);
+        let line =
+            "  - In [`show_detail.rs`](file:///path/to/workspaces/S0007-B001-T05/show_detail.rs):";
+        let formatted = format_terminal_markdown(line, "S0007-B001-T05");
+        let plain = console::strip_ansi_codes(&formatted);
+        assert_eq!(plain, "  - In show_detail.rs:");
+    }
+
+    #[test]
+    fn should_handle_http_links() {
+        console::set_colors_enabled(false);
+        let line = "See [Documentation](https://example.com/docs)";
+        let formatted = format_terminal_markdown(line, "S0007-B001-T05");
+        let plain = console::strip_ansi_codes(&formatted);
+        assert_eq!(plain, "See Documentation (https://example.com/docs)");
+    }
+
+    #[test]
+    fn should_handle_multiple_links_on_one_line() {
+        console::set_colors_enabled(false);
+        let line = "Tested ([`show_detail.rs`](file:///path/to/workspaces/S0007-B001-T05/show_detail.rs), [`show_detail_hero_tests.rs`](file:///path/to/workspaces/S0007-B001-T05/show_detail_hero_tests.rs)):";
+        let formatted = format_terminal_markdown(line, "S0007-B001-T05");
+        let plain = console::strip_ansi_codes(&formatted);
+        assert_eq!(plain, "Tested (show_detail.rs, show_detail_hero_tests.rs):");
+    }
+
+    #[test]
+    fn should_format_blockquotes() {
+        console::set_colors_enabled(false);
+        let line = "> **Verdict:** PROPOSED (PASS)";
+        let formatted = format_terminal_markdown(line, "S0007-B001-T05");
+        let plain = console::strip_ansi_codes(&formatted);
+        assert_eq!(plain, "│ Verdict: PROPOSED (PASS)");
+    }
+
+    #[test]
+    fn should_format_task_checkboxes() {
+        console::set_colors_enabled(false);
+        let checked = format_terminal_markdown("- [x] TDD cycle completed", "S0007-B001-T05");
+        let unchecked = format_terminal_markdown("- [ ] Pending review", "S0007-B001-T05");
+        assert_eq!(console::strip_ansi_codes(&checked), "✓ TDD cycle completed");
+        assert_eq!(console::strip_ansi_codes(&unchecked), "◻ Pending review");
+    }
+
+    #[test]
+    fn should_format_horizontal_dividers() {
+        console::set_colors_enabled(false);
+        let cases = [
+            "---",
+            "----",
+            "--------------------------------------------------",
+            "***",
+            "___",
+        ];
+        for line in cases {
+            let formatted = format_terminal_markdown(line, "S0007-B001-T05");
+            assert_eq!(formatted, "────────────────────────────────────────");
+        }
+    }
+
+    #[test]
+    fn should_suppress_code_fences() {
+        let fence1 = format_terminal_markdown("```", "S0007-B001-T05");
+        let fence2 = format_terminal_markdown("```rust", "S0007-B001-T05");
+        let fence3 = format_terminal_markdown("~~~", "S0007-B001-T05");
+        let fence4 = format_terminal_markdown("~~~typescript", "S0007-B001-T05");
+        assert_eq!(fence1, "");
+        assert_eq!(fence2, "");
+        assert_eq!(fence3, "");
+        assert_eq!(fence4, "");
+    }
+
+    #[test]
+    fn should_format_table_delimiters() {
+        console::set_colors_enabled(false);
+        let delim1 = "|---|---|---|---|";
+        let formatted1 = format_terminal_markdown(delim1, "S0007-B001-T05");
+        let plain1 = console::strip_ansi_codes(&formatted1);
+        assert_eq!(plain1, "├───┼───┼───┼───┤");
+
+        let delim2 = "|:---|:---:|---:|";
+        let formatted2 = format_terminal_markdown(delim2, "S0007-B001-T05");
+        let plain2 = console::strip_ansi_codes(&formatted2);
+        assert_eq!(plain2, "├────┼─────┼────┤");
+    }
+
+    #[test]
+    fn should_format_table_rows_with_links_and_bold() {
+        console::set_colors_enabled(false);
+        let row1 = "| Agent | Status | Timestamp | Fresh? |";
+        let formatted1 = format_terminal_markdown(row1, "S0007-B001-T05");
+        let plain1 = console::strip_ansi_codes(&formatted1);
+        assert_eq!(plain1, "│ Agent │ Status │ Timestamp │ Fresh? │");
+
+        let row2 = "| [`lib.rs`](file:///Users/l.bertrand/dev/personal/tellywatch/forge/_runtime/workspaces/S0007-B001-T05/crates/frontend/src/lib.rs) | 1 | 500 | ✅ |";
+        let formatted2 = format_terminal_markdown(row2, "S0007-B001-T05");
+        let plain2 = console::strip_ansi_codes(&formatted2);
+        assert_eq!(plain2, "│ lib.rs │ 1 │ 500 │ ✅ │");
+    }
+
+    #[test]
+    fn should_format_github_alert_callouts() {
+        console::set_colors_enabled(false);
+        let cases = [
+            ("> [!NOTE]", "│ ℹ Note"),
+            ("> [!TIP]", "│ 💡 Tip"),
+            ("> [!IMPORTANT]", "│ ❗ Important"),
+            ("> [!WARNING]", "│ ⚠️  Warning"),
+            ("> [!CAUTION]", "│ 🛑 Caution"),
+            ("> [!WARNING] MCP Incident", "│ ⚠️  Warning MCP Incident"),
+        ];
+        for (input, expected) in cases {
+            let formatted = format_terminal_markdown(input, "S0007-B001-T05");
+            let plain = console::strip_ansi_codes(&formatted);
+            assert_eq!(plain, expected);
+        }
+    }
+
+    #[test]
+    fn should_format_various_checkboxes_and_bullets() {
+        console::set_colors_enabled(false);
+        let c1 = format_terminal_markdown("- [X] Capital checked", "S0007-B001-T05");
+        let c2 = format_terminal_markdown("* [x] Asterisk checked", "S0007-B001-T05");
+        let c3 = format_terminal_markdown("* [ ] Asterisk unchecked", "S0007-B001-T05");
+        let c4 = format_terminal_markdown("+ Plus item", "S0007-B001-T05");
+        assert_eq!(console::strip_ansi_codes(&c1), "✓ Capital checked");
+        assert_eq!(console::strip_ansi_codes(&c2), "✓ Asterisk checked");
+        assert_eq!(console::strip_ansi_codes(&c3), "◻ Asterisk unchecked");
+        assert_eq!(console::strip_ansi_codes(&c4), "• Plus item");
+    }
+
+    #[test]
+    fn should_simplify_url_used_as_label() {
+        console::set_colors_enabled(false);
+        let line = "See [file:///path/to/workspaces/S0007-B001-T05/show_detail.rs](file:///path/to/workspaces/S0007-B001-T05/show_detail.rs)";
+        let formatted = format_terminal_markdown(line, "S0007-B001-T05");
+        assert_eq!(console::strip_ansi_codes(&formatted), "See show_detail.rs");
+    }
+}

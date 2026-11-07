@@ -105,12 +105,16 @@ fn clean_line(trimmed: &str) -> &str {
 }
 
 fn emit_log_line(context: &mut LogContext, cleaned_line: &str) {
+    let formatted = crate::commands::work::worker::stream_processor::format_terminal_markdown(
+        cleaned_line,
+        context.global_id,
+    );
     println!(
         "[{}] [{}] [{}] {}",
         timestamp(),
         context.agent_tag,
         context.global_id,
-        cleaned_line
+        formatted
     );
-    *context.last_line = Some(cleaned_line.to_string());
+    *context.last_line = Some(formatted);
 }

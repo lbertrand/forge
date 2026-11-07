@@ -1,5 +1,6 @@
 use super::LogContext;
 use crate::commands::work::utils::timestamp;
+use crate::commands::work::worker::stream_processor::format_terminal_markdown;
 
 /// Elevates JSON-formatted findings and verdicts to the console (RE-10).
 pub fn json_finding_filter(context: &mut LogContext, cleaned_line: &str) -> bool {
@@ -21,7 +22,16 @@ pub fn json_finding_filter(context: &mut LogContext, cleaned_line: &str) -> bool
                 t,
                 verdict
             );
-            println!("{details}\n");
+            for line in details.lines() {
+                let trimmed_end = line.trim_end();
+                if !trimmed_end.trim().is_empty() {
+                    let formatted = format_terminal_markdown(trimmed_end, context.global_id);
+                    if !formatted.is_empty() {
+                        println!("{formatted}");
+                    }
+                }
+            }
+            println!();
         }
         return true; // Always suppress raw JSON finding from generic console output
     }
