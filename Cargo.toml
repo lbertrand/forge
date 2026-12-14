@@ -11,6 +11,9 @@ edition = "2024"
 version = "1.0.0"
 authors = ["The Forge Agency"]
 license = "MIT"
+homepage = "https://lbertrand.github.io/forge/"
+repository = "https://github.com/lbertrand/forge"
+readme = "README.md"
 # Derived, not guessed: let-chains under edition 2024 need 1.88, the resolved
 # dependency graph also floors at 1.88, and std's File::lock_shared/unlock (used
 # in registry::utils and transaction) push it to 1.89. clippy::incompatible_msrv

@@ -2,6 +2,13 @@
 
 # FORGE: THE INDUSTRIAL SOFTWARE FACILITY
 
+[![CI](https://github.com/lbertrand/forge/actions/workflows/ci.yml/badge.svg)](https://github.com/lbertrand/forge/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/lbertrand/forge?label=release)](https://github.com/lbertrand/forge/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Rust MSRV](https://img.shields.io/badge/rust-1.89%2B-orange.svg)](Cargo.toml)
+[![Platform](https://img.shields.io/badge/platform-macOS%20Apple%20Silicon-lightgrey.svg)](https://github.com/lbertrand/forge/releases)
+[![Site](https://img.shields.io/badge/docs-GitHub%20Pages-06b6d4.svg)](https://lbertrand.github.io/forge/)
+
 ```text
     __________  ____  ____________
    / ____/ __ \/ __ \/ ____/ ____/
@@ -55,19 +62,33 @@ At the core of the facility lies **The Furnace** (our MCP Server). It powers the
 ## 🚀 Ignition
 
 ### Prerequisites
-*   **Antigravity CLI (`agy`)** installed and accessible in your path.
-*   **Rust** environment (for the framework core).
+*   **macOS** (Apple Silicon; uses macOS Seatbelt `sandbox-exec` for agent containment).
+*   **Antigravity CLI (`agy`)** installed and accessible in your `PATH`.
+*   **Rust 1.89+** (only required when building or installing from source).
 
-### Building & Installation (v1.0.0 Release)
-Build and install the standalone Forge release binary into your system `PATH`:
+### Installation (v1.0.0 Release)
 
+#### Option 1: Pre-built macOS Release Binaries (GitHub Releases)
+```bash
+curl -fsSLO https://github.com/lbertrand/forge/releases/download/v1.0.0/forge-v1.0.0-aarch64-apple-darwin.tar.gz
+curl -fsSLO https://github.com/lbertrand/forge/releases/download/v1.0.0/forge-v1.0.0-aarch64-apple-darwin.tar.gz.sha256
+shasum -a 256 -c forge-v1.0.0-aarch64-apple-darwin.tar.gz.sha256
+tar -xzf forge-v1.0.0-aarch64-apple-darwin.tar.gz -C ~/.cargo/bin forge furnace
+```
+
+#### Option 2: Install from Git via Cargo
+```bash
+cargo install --git https://github.com/lbertrand/forge.git --tag v1.0.0 --locked forge-cli furnace-mcp
+```
+
+#### Option 3: Build & Install from a Local Clone
 ```bash
 # Build production release binaries
-cargo build --release
+cargo build --release --locked
 
 # Install forge and furnace binaries to PATH (~/.cargo/bin)
-cargo install --path crates/forge-cli
-cargo install --path crates/furnace-mcp
+cargo install --path crates/forge-cli --locked --force
+cargo install --path crates/furnace-mcp --locked --force
 
 # Verify installed release version
 forge --version
@@ -104,9 +125,13 @@ forge status
 ```
 
 ### Additional Commands
+* `forge explore`: Interactively explore specifications, blueprints, tasks, and rendered Markdown artifacts.
 * `forge priority`: Interactively reorder the Specification production schedule.
 * `forge furnace start|stop`: Manually manage the MCP Server (The Furnace). Normally auto-managed by `forge work`/`forge vision`/`forge plan` — only needed for advanced/manual server control.
 * `forge update`: Synchronize an existing project with the latest Facility assets.
+
+### Runtime State & Archive Retention
+Transient workspaces, active pulses, audit logs, and task archives live under the gitignored `forge/_runtime/` directory (`forge/_runtime/archives/`). Expired archives are pruned automatically on `forge work` startup and `forge merge` finalization using `config.retention.archive_retention_days` (default `30` days; set `0` to disable).
 
 ---
 
@@ -159,7 +184,11 @@ Once a task is `APPROVED` via the Quality Gate, the **Facility Governor** may sp
 
 ---
 
-## 📄 License
+## 📄 Documentation & License
+
+* **[Website](https://lbertrand.github.io/forge/)** — Overview, workflow, and quickstart.
+* **[Changelog](CHANGELOG.md)** — Release history (`1.0.0`).
+* **[Contributing](CONTRIBUTING.md)** — Architecture and quality guardrails.
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 

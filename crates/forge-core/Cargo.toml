@@ -4,6 +4,10 @@ version.workspace = true
 edition.workspace = true
 authors.workspace = true
 license.workspace = true
+description = "Core registry, state machine, workspace, audit, and sandboxing library for Forge."
+homepage.workspace = true
+repository.workspace = true
+readme.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 

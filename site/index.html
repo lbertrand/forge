@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Forge — Specify with Rigor. Build Autonomously.</title>
+  <meta name="description" content="Forge is a terminal-native, hierarchical multi-agent software manufacturing facility powered by Antigravity CLI and The Furnace MCP server.">
+  <link rel="icon" type="image/png" href="assets/forge-logo.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="#top" aria-label="Forge Home">
+        <img src="assets/forge-logo.png" alt="Forge logo" class="brand-logo">
+        <span class="brand-name">Forge</span>
+        <span class="badge badge-version">v1.0.0</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#pillars">Pillars</a>
+        <a href="#swarm">Swarm</a>
+        <a href="#workflow">Workflow</a>
+        <a href="#furnace">Furnace</a>
+        <a href="#guardrails">Guardrails</a>
+        <a href="#quickstart">Quickstart</a>
+      </nav>
+      <div class="nav-actions">
+        <button id="theme-toggle" class="btn btn-ghost" type="button" aria-label="Toggle color theme">
+          <span id="theme-icon">Light</span>
+        </button>
+        <a class="btn btn-primary btn-sm" href="#quickstart">Get Started</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="eyebrow">Rust 2024 &middot; Antigravity CLI &middot; The Furnace MCP</div>
+          <h1>Specify with Rigor.<br><span class="gradient-text">Build Autonomously.</span></h1>
+          <p class="hero-lead">
+            A terminal-native, hierarchical multi-agent software manufacturing facility.
+            Forge turns LLMs into a disciplined engineering swarm governed by
+            Specification-Driven Development, Red-Green-Refactor TDD, and macOS Seatbelt containment.
+          </p>
+          <div class="hero-cta">
+            <a class="btn btn-primary" href="#quickstart">Install v1.0.0</a>
+            <a class="btn btn-secondary" href="#swarm">Meet the Swarm</a>
+            <a class="btn btn-ghost" href="https://github.com/lbertrand/forge" target="_blank" rel="noopener">GitHub Repo &rarr;</a>
+          </div>
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-value">9 Agents</div>
+              <div class="stat-label">Adversarial separation of duties</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-value">SDD + TDD</div>
+              <div class="stat-label">EARS, BDD &amp; Red-Green-Refactor</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-value">Seatbelt RBAC</div>
+              <div class="stat-label">Isolated worktrees via sandbox-exec</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-value">Zero Leaks</div>
+              <div class="stat-label">Gitignored _runtime &amp; 30d pruning</div>
+            </div>
+          </div>
+        </div>
+        <div class="hero-visual">
+          <div class="logo-stage">
+            <img src="assets/forge-logo.png" alt="Forge industrial anvil logo" class="hero-logo">
+            <div class="logo-caption">
+              <code>forge 1.0.0</code> &middot; <code>furnace</code> MCP Server
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="pillars" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Three Non-Negotiable Pillars</h2>
+          <p>Built to replace ad-hoc agent prompting with deterministic state transitions and verifiable quality gates.</p>
+        </div>
+        <div class="cards-3">
+          <article class="card">
+            <div class="card-kicker">01 / Intent-Driven</div>
+            <h3>SDD + TDD</h3>
+            <p>
+              Work flows from <code>vision.md</code> to EARS Specifications, Blueprints, and Tasks.
+              Every implementation pulse is gated by Red-Green-Refactor TDD and BDD acceptance scenarios.
+            </p>
+          </article>
+          <article class="card">
+            <div class="card-kicker">02 / Containment</div>
+            <h3>Isolated Worktrees</h3>
+            <p>
+              Each task executes in its own <code>forge/_runtime/workspaces/&lt;id&gt;</code> Git worktree
+              under a role-scoped macOS <code>sandbox-exec</code> profile that blocks writes to
+              <code>forge/registry/</code> and host secrets.
+            </p>
+          </article>
+          <article class="card">
+            <div class="card-kicker">03 / Skeptical Verification</div>
+            <h3>Adversarial Quality</h3>
+            <p>
+              The Smith never approves its own code. Independent Inspector, Auditor, and Chief roles
+              verify coverage, CRAP complexity, modularity, and mutation scores before integration.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="swarm" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>The 9-Agent Swarm</h2>
+          <p>Each role has strict tool permissions enforced by The Furnace MCP server and macOS Seatbelt profiles.</p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Role</th>
+                <th>Title</th>
+                <th>Responsibility</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Governor</strong></td>
+                <td>The Brain</td>
+                <td>Orchestrates the production loop, quota failover, and <code>[i/a/q]</code> crisis escalations.</td>
+              </tr>
+              <tr>
+                <td><strong>Analyst</strong></td>
+                <td>The Visionary</td>
+                <td>Authors <code>vision.md</code> and Specifications (<code>Sxxxx</code>) via structured elicitation.</td>
+              </tr>
+              <tr>
+                <td><strong>Planner</strong></td>
+                <td>The Architect</td>
+                <td>Decomposes Specifications into Blueprints (<code>Byyy</code>) and dependency-ordered Tasks (<code>Tzz</code>).</td>
+              </tr>
+              <tr>
+                <td><strong>Foreman</strong></td>
+                <td>The Orchestrator</td>
+                <td>Manages context packing, worktree lifecycle, and pulse recovery triage.</td>
+              </tr>
+              <tr>
+                <td><strong>Smith</strong></td>
+                <td>The Builder</td>
+                <td>Executes Red-Green-Refactor TDD pulses inside an isolated task worktree.</td>
+              </tr>
+              <tr>
+                <td><strong>Inspector</strong></td>
+                <td>The Adversary</td>
+                <td>Validates behavioral correctness, EARS criteria, and BDD acceptance scenarios.</td>
+              </tr>
+              <tr>
+                <td><strong>Auditor</strong></td>
+                <td>The Critic</td>
+                <td>Enforces Pure Core coverage, CRAP thresholds, modularity, and mutation scores.</td>
+              </tr>
+              <tr>
+                <td><strong>Chief</strong></td>
+                <td>The Gatekeeper</td>
+                <td>Compiles the release envelope for Human-in-the-Loop approval.</td>
+              </tr>
+              <tr>
+                <td><strong>Integrator</strong></td>
+                <td>The Facilitator</td>
+                <td>Runs <code>industrial_merge</code> to merge approved branches, prune worktrees, and archive state.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="workflow" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Industrial Execution Pipeline</h2>
+          <p>Durable intent in <code>forge/registry/</code> stays separated from transient execution state in <code>forge/_runtime/</code>.</p>
+        </div>
+        <div class="arch-flow">
+          <div class="arch-node">
+            <span class="arch-tag">1. Durable Registry</span>
+            <h3>Specs &amp; Tasks</h3>
+            <p>
+              <code>forge/registry/manifest.json</code> tracks specifications, blueprints, tasks, and
+              quality gates atomically via file-locked transactions.
+            </p>
+          </div>
+          <div class="arch-arrow" aria-hidden="true">&rarr;</div>
+          <div class="arch-node arch-node-accent">
+            <span class="arch-tag">2. Isolated Pulse</span>
+            <h3>Worktree + Furnace</h3>
+            <p>
+              Smith, Inspector, and Auditor collaborate over <code>furnace</code> MCP tools while
+              <code>pulse.json</code> and <code>findings.log</code> record every transition.
+            </p>
+          </div>
+          <div class="arch-arrow" aria-hidden="true">&rarr;</div>
+          <div class="arch-node">
+            <span class="arch-tag">3. Autonomous Merge</span>
+            <h3>Integrate &amp; Prune</h3>
+            <p>
+              Integrator merges <code>--no-ff</code> into <code>main</code>, sweeps logs to
+              <code>forge/_runtime/archives/</code>, and prunes expired archives (30d default).
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="furnace" class="section section-alt">
+      <div class="container" data-tab-group>
+        <div class="section-head">
+          <h2>Furnace &amp; Facility Configuration</h2>
+          <p>Everything runs from a single standalone <code>forge</code> + <code>furnace</code> pair with zero external database.</p>
+        </div>
+        <div class="tab-bar" role="tablist">
+          <button class="tab-btn active" type="button" data-tab="cli">CLI Workflow</button>
+          <button class="tab-btn" type="button" data-tab="gates">Facility Gates</button>
+          <button class="tab-btn" type="button" data-tab="mcp">Furnace MCP</button>
+        </div>
+
+        <div class="tab-panel active" data-panel="cli">
+          <div class="code-box">
+            <div class="code-head">
+              <span>terminal</span>
+              <button class="copy-btn" type="button">Copy</button>
+            </div>
+            <pre><code>forge init              # Bootstrap forge/registry/, forge/assets/, and .gitignore
+forge vision            # Spawn Analyst to author vision.md and Specifications
+forge plan S0001        # Spawn Planner to decompose S0001 into Blueprints &amp; Tasks
+forge work              # Engage the Governor to execute ready tasks
+forge status            # Inspect project progress and live model quota telemetry
+forge explore           # Interactive 3-level specification &amp; artifact browser</code></pre>
+          </div>
+        </div>
+
+        <div class="tab-panel" data-panel="gates">
+          <div class="code-box">
+            <div class="code-head">
+              <span>forge/registry/manifest.json</span>
+              <button class="copy-btn" type="button">Copy</button>
+            </div>
+            <pre><code>{
+  "config": {
+    "gates": {
+      "test": { "command": "cargo test --workspace" },
+      "static_analysis": { "command": "cargo clippy --workspace --all-targets -- -D warnings" },
+      "style": { "command": "cargo fmt --all -- --check" },
+      "coverage": { "command": "cargo llvm-cov --workspace --lcov ...", "threshold": 90.0 }
+    },
+    "modularity": { "max_file_lines": 500 },
+    "retention": { "archive_retention_days": 30 }
+  }
+}</code></pre>
+          </div>
+        </div>
+
+        <div class="tab-panel" data-panel="mcp">
+          <div class="code-box">
+            <div class="code-head">
+              <span>.agents/mcp_config.json</span>
+              <button class="copy-btn" type="button">Copy</button>
+            </div>
+            <pre><code>{
+  "mcpServers": {
+    "furnace": {
+      "command": "furnace",
+      "args": ["--stdio"]
+    }
+  }
+}</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="guardrails" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Built-In Quality Guardrails</h2>
+          <p>Every change to Forge itself is verified against the same industrial standards.</p>
+        </div>
+        <div class="cards-3">
+          <article class="card">
+            <div class="card-kicker">Pure Core</div>
+            <h3>Zero I/O Domain Logic</h3>
+            <p>
+              <code>crates/forge-core/src/pure/</code> forbids filesystem, network, process, and
+              environment calls, keeping state machines deterministic and 100% unit-tested.
+            </p>
+          </article>
+          <article class="card">
+            <div class="card-kicker">Static &amp; Risk Gates</div>
+            <h3>Clippy, CRAP &amp; Mutants</h3>
+            <p>
+              Zero-warning <code>clippy -D warnings</code>, <code>rustfmt</code> enforcement,
+              <code>cargo crap --threshold 30</code>, and mutation testing keep complexity bounded.
+            </p>
+          </article>
+          <article class="card">
+            <div class="card-kicker">Clean Git History</div>
+            <h3>Local-Only Runtime</h3>
+            <p>
+              Agent transcripts, worktrees, quota caches, and task archives stay inside gitignored
+              <code>forge/_runtime/</code> — never polluting commits with local paths or logs.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="quickstart" class="section section-alt">
+      <div class="container" data-tab-group>
+        <div class="section-head">
+          <h2>Quickstart (v1.0.0)</h2>
+          <p>Requires macOS (Apple Silicon) and the Antigravity CLI (<code>agy</code>) in your <code>PATH</code>.</p>
+        </div>
+        <div class="tab-bar" role="tablist">
+          <button class="tab-btn active" type="button" data-tab="release">GitHub Release (macOS)</button>
+          <button class="tab-btn" type="button" data-tab="cargo">Cargo Install</button>
+        </div>
+
+        <div class="tab-panel active" data-panel="release">
+          <div class="code-box">
+            <div class="code-head">
+              <span>install pre-built binaries</span>
+              <button class="copy-btn" type="button">Copy</button>
+            </div>
+            <pre><code>curl -fsSLO https://github.com/lbertrand/forge/releases/download/v1.0.0/forge-v1.0.0-aarch64-apple-darwin.tar.gz
+curl -fsSLO https://github.com/lbertrand/forge/releases/download/v1.0.0/forge-v1.0.0-aarch64-apple-darwin.tar.gz.sha256
+shasum -a 256 -c forge-v1.0.0-aarch64-apple-darwin.tar.gz.sha256
+tar -xzf forge-v1.0.0-aarch64-apple-darwin.tar.gz -C ~/.cargo/bin forge furnace
+forge --version</code></pre>
+          </div>
+        </div>
+
+        <div class="tab-panel" data-panel="cargo">
+          <div class="code-box">
+            <div class="code-head">
+              <span>install from source (Rust 1.89+)</span>
+              <button class="copy-btn" type="button">Copy</button>
+            </div>
+            <pre><code>cargo install --git https://github.com/lbertrand/forge.git --tag v1.0.0 --locked forge-cli furnace-mcp
+forge --version</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="assets/forge-logo.png" alt="Forge logo" class="footer-logo">
+        <span>Forge v1.0.0 &middot; MIT License</span>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/lbertrand/forge" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/lbertrand/forge/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Changelog</a>
+        <a href="https://github.com/lbertrand/forge/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Contributing</a>
+        <a href="https://github.com/lbertrand/forge/blob/main/LICENSE" target="_blank" rel="noopener">License</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
