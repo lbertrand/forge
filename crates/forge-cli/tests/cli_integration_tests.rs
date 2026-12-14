@@ -730,9 +730,7 @@ async fn test_reproduce_missing_blueprint_file_bug() {
 
 #[test]
 fn test_binary_static_linkage() {
-    let current_exe = std::env::current_exe().unwrap();
-    let target_dir = current_exe.parent().unwrap().parent().unwrap();
-    let forge_bin = target_dir.join("forge");
+    let forge_bin = std::path::PathBuf::from(env!("CARGO_BIN_EXE_forge"));
 
     assert!(
         forge_bin.exists(),

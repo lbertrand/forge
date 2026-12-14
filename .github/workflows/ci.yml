@@ -39,11 +39,17 @@ jobs:
       - name: Cache Cargo dependencies
         uses: Swatinem/rust-cache@v2
 
+      - name: Install pytest for Python TDD integration test
+        run: python3 -m pip install --user --break-system-packages pytest
+
       - name: Configure git defaults for integration tests
         run: |
           git config --global init.defaultBranch main
           git config --global user.name "Forge CI"
           git config --global user.email "ci@forge.local"
+
+      - name: Verify Pure Core purity
+        run: python3 -c 'import sys, scripts.run_validators as v; sys.exit(0 if v.verify_purity(v.load_manifest()) else 1)'
 
       - name: Check formatting
         run: cargo fmt --all -- --check
@@ -51,11 +57,91 @@ jobs:
       - name: Run Clippy
         run: cargo clippy --workspace --all-targets -- -D warnings
 
-      - name: Build forge binary for integration tests
-        run: cargo build --bin forge --locked
-
       - name: Run workspace tests
         run: cargo test --workspace --locked
+
+  coverage-and-risk:
+    needs: verify
+    if: github.event_name != 'schedule'
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: llvm-tools-preview
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+
+      - name: Install cargo-llvm-cov
+        uses: taiki-e/install-action@cargo-llvm-cov
+
+      - name: Install cargo-crap
+        run: cargo install cargo-crap --locked
+
+      - name: Install pytest for Python TDD integration test
+        run: python3 -m pip install --user --break-system-packages pytest
+
+      - name: Configure git defaults for integration tests
+        run: |
+          git config --global init.defaultBranch main
+          git config --global user.name "Forge CI"
+          git config --global user.email "ci@forge.local"
+
+      - name: Generate workspace LCOV coverage report
+        run: cargo llvm-cov --workspace --locked --lcov --output-path target/lcov.info --ignore-filename-regex 'tests/.*|.*tests\.rs|.*_tests\.rs|.*proofs\.rs'
+
+      - name: Verify coverage threshold (>= 90%)
+        run: python3 -c 'import sys, scripts.run_validators as v; sys.exit(0 if v.verify_coverage(v.load_manifest()) else 1)'
+
+      - name: Verify CRAP risk threshold (<= 30)
+        run: cargo crap --threshold 30 --fail-above --lcov target/lcov.info --exclude '**/tests/**' --exclude '**/*tests.rs' --exclude '**/*_tests.rs' --exclude '**/*proofs.rs'
+
+      - name: Upload LCOV report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: lcov-report
+          path: target/lcov.info
+          if-no-files-found: ignore
+
+  mutation-testing:
+    name: mutation-testing (${{ matrix.shard }})
+    needs: verify
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ['0/4', '1/4', '2/4', '3/4']
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+
+      - name: Install cargo-mutants
+        uses: taiki-e/install-action@cargo-mutants
+
+      - name: Run Pure Core mutation testing (${{ matrix.shard }})
+        run: python3 scripts/run_mutation_tests.py --shard ${{ matrix.shard }} --min-score 80
+
+      - name: Upload mutation summary
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: mutation-summary-${{ strategy.job-index }}
+          path: target/mutants.out/mutation_summary.json
+          if-no-files-found: ignore
 
   security-audit:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'

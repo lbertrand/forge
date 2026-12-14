@@ -1,10 +1,25 @@
 #!/usr/bin/env python3
+import argparse
 import subprocess
 import json
 import os
 import sys
 
 def main():
+    parser = argparse.ArgumentParser(description="Run Forge Pure Core mutation tests")
+    parser.add_argument(
+        "--min-score",
+        type=float,
+        default=None,
+        help="Minimum required mutation score percentage (0-100)",
+    )
+    parser.add_argument(
+        "--shard",
+        type=str,
+        default=None,
+        help="Optional cargo-mutants shard (e.g. 0/4)",
+    )
+    args = parser.parse_args()
     # Make sure target directory exists
     os.makedirs("target", exist_ok=True)
     
@@ -21,9 +36,13 @@ def main():
         "--exclude", "**/*proofs.rs",
         "--output", "target",
         "--test-workspace", "false",
+    ]
+    if args.shard:
+        cmd.extend(["--shard", args.shard])
+    cmd.extend([
         "--",
         "pure::"
-    ]
+    ])
     
     print(f"Running command: {' '.join(cmd)}")
     
@@ -77,6 +96,12 @@ def main():
         print("Mutation Score: N/A (0 mutants generated)")
         
     print(f"Written summary to {summary_path}")
+    if args.min_score is not None and total > 0 and score < args.min_score:
+        print(
+            f"Error: Mutation score {score:.2f}% is below minimum {args.min_score:.2f}%",
+            file=sys.stderr,
+        )
+        sys.exit(1)
     sys.exit(0)
 
 if __name__ == "__main__":
