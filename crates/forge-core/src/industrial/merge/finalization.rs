@@ -62,20 +62,8 @@ impl MergeFinalizationService {
 
     fn perform_archival_sweep(&self, global_id: &str, task: &Task) -> Result<()> {
         match super::archival::perform_archival_sweep(&self.root_dir, task, global_id) {
-            Ok(Some(archive_base)) => {
-                self.commit_archive(&archive_base, global_id)?;
-            }
-            Ok(None) => {}
+            Ok(_) => {}
             Err(e) => eprintln!("Warning: Archival sweep failed for {global_id}: {e}"),
-        }
-        Ok(())
-    }
-
-    fn commit_archive(&self, archive_base: &std::path::Path, global_id: &str) -> Result<()> {
-        if let Some(repo_root) = WorkspaceManager::find_git_root_from(archive_base) {
-            let ws = WorkspaceManager::new(&repo_root);
-            let commit_msg = format!("chore({global_id}): archive task logs and pulse state");
-            let _ = ws.commit_file(archive_base, &commit_msg);
         }
         Ok(())
     }

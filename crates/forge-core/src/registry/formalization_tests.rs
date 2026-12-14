@@ -67,7 +67,7 @@ mod tests {
         #[test]
         fn should_read_from_archives_without_creating_unnecessary_runtime_directories() {
             let root = tempdir().unwrap();
-            let archive_dir = root.path().join("forge/archives/S1-B1-T1");
+            let archive_dir = root.path().join("forge/_runtime/archives/S1-B1-T1");
             fs::create_dir_all(&archive_dir).unwrap();
 
             // Create a V0 pulse in archive (no schema_version)

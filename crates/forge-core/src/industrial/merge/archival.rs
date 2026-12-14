@@ -3,7 +3,7 @@ use anyhow::Result;
 use std::path::{Path, PathBuf};
 
 /// Performs a comprehensive archival sweep for a task, moving logs, pulse states,
-/// and crisis reports into the permanent archive.
+/// and crisis reports into the local runtime archive.
 /// Returns the path to the task's archive base directory.
 pub fn perform_archival_sweep(
     cwd: &Path,
@@ -13,7 +13,7 @@ pub fn perform_archival_sweep(
     if !global_id.contains('-') || global_id.split('-').count() < 3 {
         anyhow::bail!("Invalid Global ID for archival: {global_id}");
     }
-    let archive_base = cwd.join("forge/archives").join(global_id);
+    let archive_base = cwd.join("forge/_runtime/archives").join(global_id);
     let task_runtime_dir = cwd.join("forge/_runtime/tasks").join(global_id);
 
     let mut archived = false;

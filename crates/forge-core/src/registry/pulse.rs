@@ -154,7 +154,7 @@ impl TaskPulse {
     }
     pub fn read(project_root: &Path, global_id: &str) -> Result<Self> {
         let pulse_dir = project_root.join("forge/_runtime/tasks").join(global_id);
-        let archive_dir = project_root.join("forge/archives").join(global_id);
+        let archive_dir = project_root.join("forge/_runtime/archives").join(global_id);
 
         let json_path = if pulse_dir.exists() {
             pulse_dir.join("pulse.json")
@@ -206,7 +206,7 @@ impl TaskPulse {
 
     pub fn read_findings(project_root: &Path, global_id: &str) -> Result<Vec<FindingLogEntry>> {
         let pulse_dir = project_root.join("forge/_runtime/tasks").join(global_id);
-        let archive_dir = project_root.join("forge/archives").join(global_id);
+        let archive_dir = project_root.join("forge/_runtime/archives").join(global_id);
 
         let log_path = if pulse_dir.exists() {
             pulse_dir.join("findings.log")

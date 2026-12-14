@@ -27,11 +27,9 @@ pub(crate) fn cleanup_deprecated_tasks<W: Write>(
                     global_id
                 );
 
-                let mut archived_path = None;
                 if let Some(ctx) = all_tasks.get(global_id) {
                     match perform_archival_sweep(root, &ctx.task, global_id) {
-                        Ok(Some(path)) => archived_path = Some(path),
-                        Ok(None) => {}
+                        Ok(_) => {}
                         Err(e) => {
                             let _ = writeln!(
                                 writer,
@@ -60,14 +58,6 @@ pub(crate) fn cleanup_deprecated_tasks<W: Write>(
                     // found checked out, so this only matters for a detached HEAD.
                     let branch_name = format!("task/{global_id}");
                     let _ = ws_manager.delete_branch(&branch_name);
-                }
-
-                if let Some(archive_base) = archived_path {
-                    let ws_manager = WorkspaceManager::new(root);
-                    let commit_msg = format!(
-                        "chore({global_id}): archive task logs and pulse state (deprecated)"
-                    );
-                    let _ = ws_manager.commit_file(&archive_base, &commit_msg);
                 }
             }
         }

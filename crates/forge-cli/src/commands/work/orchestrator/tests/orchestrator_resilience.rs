@@ -511,8 +511,8 @@ mod when_warnings_exist_for_deprecated_tasks {
         let workspace_path = path.join("forge/_runtime/workspaces").join(global_id);
         fs::create_dir_all(&workspace_path).unwrap();
 
-        // Make forge/archives/global_id a file to fail archival sweep (create_dir_all)
-        let archival_task_dir = path.join("forge/archives").join(global_id);
+        // Make forge/_runtime/archives/global_id a file to fail archival sweep (create_dir_all)
+        let archival_task_dir = path.join("forge/_runtime/archives").join(global_id);
         fs::create_dir_all(archival_task_dir.parent().unwrap()).unwrap();
         fs::write(&archival_task_dir, "not a dir").unwrap();
 
@@ -1162,7 +1162,7 @@ mod when_mid_loop_or_archival_fails {
         fs::create_dir_all(&task_runtime_dir).unwrap();
         fs::write(task_runtime_dir.join("pulse.json"), "{}").unwrap();
 
-        let archive_parent = path.join("forge/archives");
+        let archive_parent = path.join("forge/_runtime/archives");
         fs::create_dir_all(&archive_parent).unwrap();
         fs::remove_dir_all(&archive_parent).unwrap();
         fs::write(&archive_parent, "").unwrap();
@@ -1883,8 +1883,8 @@ mod when_cleanup_archival_or_promotion_fails {
         fs::write(task_runtime_dir.join("agent.log"), "some log").unwrap();
 
         // Make the archive directory un-creatable to trigger failure
-        // Actually, making forge/archives a file will make create_dir_all fail
-        fs::write(path.join("forge/archives"), "NOT A DIR").unwrap();
+        // Actually, making forge/_runtime/archives a file will make create_dir_all fail
+        fs::write(path.join("forge/_runtime/archives"), "NOT A DIR").unwrap();
 
         let executor = MockExecutor::new(true);
         let mut buffer = Vec::new();
@@ -1895,7 +1895,7 @@ mod when_cleanup_archival_or_promotion_fails {
             run_with_writer_inner(&executor, path.clone(), &mut buffer, reader, shutdown_rx).await;
 
         // Cleanup so other tests don't fail
-        let _ = fs::remove_file(path.join("forge/archives"));
+        let _ = fs::remove_file(path.join("forge/_runtime/archives"));
 
         assert!(result.is_ok());
 

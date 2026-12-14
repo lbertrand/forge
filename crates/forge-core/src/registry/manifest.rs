@@ -473,19 +473,8 @@ pub fn commit_manifest(path: &Path, global_id: &str, status: TaskStatus) -> Resu
     if let Some(repo_root) = WorkspaceManager::find_git_root_from(path) {
         let ws = WorkspaceManager::new(&repo_root);
 
-        // Stage the manifest, plus the archived pulse.json when the sweep produced one.
-        let archived_pulse = repo_root
-            .join("forge/archives")
-            .join(global_id)
-            .join("pulse.json");
-
-        let mut paths: Vec<&Path> = vec![path];
-        if archived_pulse.exists() {
-            paths.push(&archived_pulse);
-        }
-
         // Best-effort, as before: a failure here must not abort the transition.
-        let _ = ws.commit_paths(&paths, &message);
+        let _ = ws.commit_file(path, &message);
     }
     Ok(())
 }

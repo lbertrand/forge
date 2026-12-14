@@ -81,7 +81,7 @@ pub fn transition_task(
     // Task definition itself is immutable (RE-21, RE-29).
     // We only update the status in the pulse state.
     let pulse_dir = forge_root.join("forge/_runtime/tasks").join(gid);
-    let archive_dir = forge_root.join("forge/archives").join(gid);
+    let archive_dir = forge_root.join("forge/_runtime/archives").join(gid);
 
     let pulse_path = if pulse_dir.join("pulse.json").exists() {
         pulse_dir.join("pulse.json")

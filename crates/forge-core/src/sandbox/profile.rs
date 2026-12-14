@@ -148,15 +148,12 @@ impl SandboxProfile {
             || persona_lower == "chief";
 
         if !is_privileged {
-            // Unprivileged agents cannot write to registry or archives
+            // Unprivileged agents cannot write to registry or _runtime (including archives)
             profile.push_str(&format!(
                 "(deny file-write* (subpath \"{project_str}/forge/registry\"))\n"
             ));
             profile.push_str(&format!(
                 "(deny file-write* (subpath \"{project_str}/forge/_runtime\"))\n"
-            ));
-            profile.push_str(&format!(
-                "(deny file-write* (subpath \"{project_str}/forge/archives\"))\n"
             ));
             profile.push('\n');
 

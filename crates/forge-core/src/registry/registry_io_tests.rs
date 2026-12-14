@@ -719,7 +719,7 @@ mod when_committing_the_manifest {
     }
 
     #[tokio::test]
-    async fn should_commit_the_manifest_and_the_archived_pulse_together() {
+    async fn should_commit_only_the_manifest_when_archived_pulse_is_gitignored() {
         let _guard = crate::test_utils::SERIAL_TEST.lock().await.unwrap();
         let sandbox = Sandbox::new();
         sandbox.init_git().unwrap();
@@ -729,6 +729,9 @@ mod when_committing_the_manifest {
         let global_id = "S0001-B001-T01";
 
         sandbox
+            .write_file(".gitignore", "forge/_runtime/\n")
+            .unwrap();
+        sandbox
             .write_file(
                 "forge/registry/manifest.json",
                 r#"{"project":"Test","version":"1.0.0","specifications":[]}"#,
@@ -736,7 +739,7 @@ mod when_committing_the_manifest {
             .unwrap();
         sandbox
             .write_file(
-                format!("forge/archives/{global_id}/pulse.json"),
+                format!("forge/_runtime/archives/{global_id}/pulse.json"),
                 r#"{"schema_version":1}"#,
             )
             .unwrap();
@@ -753,15 +756,18 @@ mod when_committing_the_manifest {
             )
         );
 
-        // Both pathspecs must land in the same commit.
         let files = files_in_head(&root);
         assert!(
             files.contains("forge/registry/manifest.json"),
             "manifest missing from commit: {files}"
         );
         assert!(
-            files.contains(&format!("forge/archives/{global_id}/pulse.json")),
-            "archived pulse missing from commit: {files}"
+            !files.contains("pulse.json"),
+            "archived pulse should not be committed: {files}"
+        );
+        assert!(
+            !files.contains("forge/_runtime/archives"),
+            "archived dir should not be committed: {files}"
         );
     }
 

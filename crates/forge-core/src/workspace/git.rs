@@ -228,7 +228,7 @@ mod tests {
                 .commit_paths(
                     &[
                         Path::new("forge/registry/manifest.json"),
-                        Path::new("forge/archives/S0001-B001-T01/pulse.json"),
+                        Path::new("forge/registry/specifications/S0001/specification.md"),
                     ],
                     "merge(S0001-B001-T01): transition to COMPLETED",
                 )
