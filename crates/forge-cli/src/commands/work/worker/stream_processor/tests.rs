@@ -31,7 +31,7 @@ mod when_normalizing_paths {
 
     #[test]
     fn should_strip_runtime_workspace_prefix() {
-        let path = "/Users/l.bertrand/dev/personal/forge/forge/_runtime/workspaces/S0024-B001-T01/crates/forge-cli/src/lib.rs";
+        let path = "/Users/someone/dev/forge/forge/_runtime/workspaces/S0024-B001-T01/crates/forge-cli/src/lib.rs";
         assert_eq!(
             format_workspace_path(path, "S0024-B001-T01"),
             "crates/forge-cli/src/lib.rs"
@@ -1561,7 +1561,7 @@ mod when_formatting_native_auxiliary_tools {
     fn should_format_grep_search_with_path() {
         let params = serde_json::json!({
             "Query": "status",
-            "SearchPath": "/Users/l.bertrand/dev/personal/forge/forge/_runtime/workspaces/S0024-B001-T03/crates/frontend"
+            "SearchPath": "/Users/someone/dev/forge/forge/_runtime/workspaces/S0024-B001-T03/crates/frontend"
         });
         assert_eq!(
             format_tool_call("grep_search", Some(&params), "S0024-B001-T03"),
@@ -1784,7 +1784,7 @@ mod when_formatting_terminal_markdown {
     #[test]
     fn should_format_file_links_with_line_numbers() {
         console::set_colors_enabled(false);
-        let line = "Extracted [`apply_episode_watch_toggle`](file:///Users/l.bertrand/dev/personal/tellywatch/forge/_runtime/workspaces/S0007-B001-T05/crates/frontend/src/pages/show_detail.rs#L95-L113) as public function.";
+        let line = "Extracted [`apply_episode_watch_toggle`](file:///Users/someone/dev/app/forge/_runtime/workspaces/S0007-B001-T05/crates/frontend/src/pages/show_detail.rs#L95-L113) as public function.";
         let formatted = format_terminal_markdown(line, "S0007-B001-T05");
         let plain = console::strip_ansi_codes(&formatted);
         assert_eq!(
@@ -1796,7 +1796,7 @@ mod when_formatting_terminal_markdown {
     #[test]
     fn should_format_file_links_where_label_matches_file() {
         console::set_colors_enabled(false);
-        let line = "In [`show_detail.rs`](file:///Users/l.bertrand/dev/personal/tellywatch/forge/_runtime/workspaces/S0007-B001-T05/crates/frontend/src/pages/show_detail.rs#L95-L113):";
+        let line = "In [`show_detail.rs`](file:///Users/someone/dev/app/forge/_runtime/workspaces/S0007-B001-T05/crates/frontend/src/pages/show_detail.rs#L95-L113):";
         let formatted = format_terminal_markdown(line, "S0007-B001-T05");
         let plain = console::strip_ansi_codes(&formatted);
         assert_eq!(plain, "In show_detail.rs:95-113:");
@@ -1805,7 +1805,7 @@ mod when_formatting_terminal_markdown {
     #[test]
     fn should_format_file_links_without_line_numbers() {
         console::set_colors_enabled(false);
-        let line = "Functions extracted to [`show_detail.rs`](file:///Users/l.bertrand/dev/personal/tellywatch/forge/_runtime/workspaces/S0007-B001-T05/crates/frontend/src/pages/show_detail.rs).";
+        let line = "Functions extracted to [`show_detail.rs`](file:///Users/someone/dev/app/forge/_runtime/workspaces/S0007-B001-T05/crates/frontend/src/pages/show_detail.rs).";
         let formatted = format_terminal_markdown(line, "S0007-B001-T05");
         let plain = console::strip_ansi_codes(&formatted);
         assert_eq!(plain, "Functions extracted to show_detail.rs.");
@@ -1907,7 +1907,7 @@ mod when_formatting_terminal_markdown {
         let plain1 = console::strip_ansi_codes(&formatted1);
         assert_eq!(plain1, "│ Agent │ Status │ Timestamp │ Fresh? │");
 
-        let row2 = "| [`lib.rs`](file:///Users/l.bertrand/dev/personal/tellywatch/forge/_runtime/workspaces/S0007-B001-T05/crates/frontend/src/lib.rs) | 1 | 500 | ✅ |";
+        let row2 = "| [`lib.rs`](file:///Users/someone/dev/app/forge/_runtime/workspaces/S0007-B001-T05/crates/frontend/src/lib.rs) | 1 | 500 | ✅ |";
         let formatted2 = format_terminal_markdown(row2, "S0007-B001-T05");
         let plain2 = console::strip_ansi_codes(&formatted2);
         assert_eq!(plain2, "│ lib.rs │ 1 │ 500 │ ✅ │");

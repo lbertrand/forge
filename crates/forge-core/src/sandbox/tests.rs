@@ -200,11 +200,13 @@ mod when_generating_sandbox_profiles {
         assert!(profile.contains("(deny file-write* (subpath \"/Library\"))"));
 
         // Security Enforcement: Secrets Blocked
-        assert!(
-            profile.contains("(deny file-read* file-write* (subpath \"/Users/l.bertrand/.ssh\"))")
-                || profile.contains("(deny file-read* file-write* (subpath \"/var/root/.ssh\"))")
-                || profile.contains(".ssh")
-        );
+        if let Ok(home) = std::env::var("HOME") {
+            assert!(profile.contains(&format!(
+                "(deny file-read* file-write* (subpath \"{home}/.ssh\"))"
+            )));
+        } else {
+            assert!(profile.contains(".ssh"));
+        }
         assert!(profile.contains(".aws"));
         assert!(profile.contains(".gnupg"));
 
