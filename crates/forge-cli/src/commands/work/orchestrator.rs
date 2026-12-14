@@ -135,6 +135,15 @@ pub async fn run_with_writer_ext<
     check_registry_consistency(&root, writer)?;
 
     let manifest = registry::read_manifest(&manifest_path, None)?;
+    let retention_days = manifest.config.effective_archive_retention_days();
+    if let Err(e) = forge_core::audit::AuditLog::prune_archives(&root, retention_days) {
+        let _ = writeln!(
+            writer,
+            "[{}] [GOVERNOR] [SYSTEM] Warning: Failed to prune expired archives: {}",
+            timestamp(),
+            e
+        );
+    }
     let all_tasks = build_task_context_map(&root, &manifest);
     let mut last_task_id: Option<String> = None;
     let mut reader = std::io::BufReader::new(reader);

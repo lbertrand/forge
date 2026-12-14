@@ -20,10 +20,12 @@ impl MergeFinalizationService {
         global_id: &str,
         task: &Task,
         main_branch: &str,
+        retention_days: u64,
     ) -> Result<()> {
         self.prune_task_worktree(global_id, main_branch)?;
         self.delete_task_branch(global_id)?;
         self.perform_archival_sweep(global_id, task)?;
+        self.prune_expired_archives(retention_days);
         self.truncate_global_audit_log()?;
         Ok(())
     }
@@ -66,6 +68,12 @@ impl MergeFinalizationService {
             Err(e) => eprintln!("Warning: Archival sweep failed for {global_id}: {e}"),
         }
         Ok(())
+    }
+
+    fn prune_expired_archives(&self, retention_days: u64) {
+        if let Err(e) = AuditLog::prune_archives(&self.root_dir, retention_days) {
+            eprintln!("Warning: Failed to prune expired archives: {e}");
+        }
     }
 
     fn truncate_global_audit_log(&self) -> Result<()> {

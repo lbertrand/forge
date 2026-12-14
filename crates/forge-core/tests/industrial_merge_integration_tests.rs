@@ -432,3 +432,140 @@ fn test_industrial_merge_semantic_conflict_resolution() {
     assert_eq!(final_manifest.version, "0.2.0");
     assert_eq!(final_manifest.project, "Forge-Renamed");
 }
+
+#[test]
+fn test_industrial_merge_prunes_expired_archives_and_respects_zero_retention() {
+    let sandbox_inst = Sandbox::new();
+    let _guard = sandbox_inst.setup_all("TestProject").unwrap();
+    let root = sandbox_inst.path();
+
+    let spec_id = "S0001";
+    let bp_id = "B001";
+    let task_id = "T01";
+    let global_id = format!("{spec_id}-{bp_id}-{task_id}");
+
+    let tasks_dir = root.join(format!(
+        "forge/registry/specifications/{spec_id}/blueprints/{bp_id}/tasks"
+    ));
+    fs::create_dir_all(&tasks_dir).unwrap();
+
+    let task = Task {
+        id: task_id.to_string(),
+        title: "Prune Merge Task".to_string(),
+        blueprint: bp_id.to_string(),
+        specification: spec_id.to_string(),
+        status: TaskStatus::Approved,
+        ..Default::default()
+    };
+    let task_path = tasks_dir.join(format!("{task_id}.md"));
+    registry::write_task(&task_path, &task, None).unwrap();
+
+    let manifest_path = root.join("forge/registry/manifest.json");
+    let mut manifest = registry::read_manifest(&manifest_path, None).unwrap();
+    manifest.specifications.push(SpecificationEntry {
+        id: spec_id.to_string(),
+        title: "Spec 1".to_string(),
+        blueprints: vec![BlueprintEntry {
+            id: bp_id.to_string(),
+            title: "BP 1".to_string(),
+            tasks: vec![TaskEntry {
+                id: task_id.to_string(),
+                title: "Prune Merge Task".to_string(),
+                status: TaskStatus::Approved,
+                ..Default::default()
+            }],
+            ..Default::default()
+        }],
+        ..Default::default()
+    });
+    fs::write(
+        &manifest_path,
+        serde_json::to_string_pretty(&manifest).unwrap(),
+    )
+    .unwrap();
+
+    std::process::Command::new("git")
+        .arg("-C")
+        .arg(&root)
+        .args(["add", "."])
+        .output()
+        .unwrap();
+    std::process::Command::new("git")
+        .arg("-C")
+        .arg(&root)
+        .args(["commit", "-m", "init"])
+        .output()
+        .unwrap();
+
+    let branch_name = format!("task/{global_id}");
+    std::process::Command::new("git")
+        .arg("-C")
+        .arg(&root)
+        .args(["checkout", "-b", &branch_name])
+        .output()
+        .unwrap();
+    fs::write(root.join("merged_file.txt"), "hello").unwrap();
+    std::process::Command::new("git")
+        .arg("-C")
+        .arg(&root)
+        .args(["add", "."])
+        .output()
+        .unwrap();
+    std::process::Command::new("git")
+        .arg("-C")
+        .arg(&root)
+        .args(["commit", "-m", "work"])
+        .output()
+        .unwrap();
+    std::process::Command::new("git")
+        .arg("-C")
+        .arg(&root)
+        .args(["checkout", "main"])
+        .output()
+        .unwrap();
+
+    // Create a fresh runtime log for the merging task and an expired archived log
+    let runtime_task_dir = root.join("forge/_runtime/tasks").join(&global_id);
+    fs::create_dir_all(&runtime_task_dir).unwrap();
+    fs::write(runtime_task_dir.join("fresh.log"), "fresh").unwrap();
+
+    let expired_dir = root.join("forge/_runtime/archives/S0000-B001-T01");
+    fs::create_dir_all(&expired_dir).unwrap();
+    let expired_log = expired_dir.join("old.log");
+    fs::write(&expired_log, "expired").unwrap();
+    std::process::Command::new("touch")
+        .arg("-t")
+        .arg("200001010000")
+        .arg(&expired_log)
+        .status()
+        .unwrap();
+
+    // Also verify zero retention disables pruning when called directly
+    forge_core::audit::AuditLog::prune_archives(&root, 0).unwrap();
+    assert!(
+        expired_log.exists(),
+        "Zero retention should not delete expired archive"
+    );
+
+    // Perform merge with default 30-day retention: expired should be pruned, fresh kept
+    let service = IndustrialMergeService::new(root.clone());
+    service
+        .perform_industrial_merge(&global_id)
+        .expect("Merge should succeed");
+
+    assert!(
+        !expired_log.exists(),
+        "Expired archive should be pruned during merge finalization"
+    );
+    assert!(
+        !expired_dir.exists(),
+        "Empty expired archive dir should be cleaned up"
+    );
+    assert!(
+        root.join("forge/_runtime/archives")
+            .join(&global_id)
+            .join("fresh.log")
+            .exists(),
+        "Newly archived log should be preserved"
+    );
+}

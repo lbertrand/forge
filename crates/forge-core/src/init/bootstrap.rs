@@ -48,6 +48,9 @@ pub fn bootstrap(path: &Path) -> Result<()> {
       "forbidden_patterns": [],
       "extensions": []
     },
+    "retention": {
+      "archive_retention_days": 30
+    },
     "stack": {
       "name": "Undefined Stack",
       "dependencies": []

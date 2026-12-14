@@ -185,13 +185,13 @@ impl AuditLog {
         }
 
         let archives_dir = forge_root.join("forge/_runtime/archives");
-        if !archives_dir.exists() {
+        if !archives_dir.is_dir() {
             return Ok(());
         }
 
         let cutoff_time = SystemTime::now()
             .checked_sub(std::time::Duration::from_secs(
-                retention_days * 24 * 60 * 60,
+                retention_days.saturating_mul(24 * 60 * 60),
             ))
             .unwrap_or(UNIX_EPOCH);
 

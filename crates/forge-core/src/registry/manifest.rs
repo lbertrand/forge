@@ -125,6 +125,8 @@ pub struct TechnologyStack {
     pub dependencies: Vec<StackDependency>,
 }
 
+pub const DEFAULT_ARCHIVE_RETENTION_DAYS: u64 = 30;
+
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
 pub struct RetentionPolicy {
     pub archive_retention_days: u64,
@@ -240,6 +242,14 @@ pub struct FacilityConfig {
     pub purity: Option<PurityConfig>,
     #[serde(flatten)]
     pub extra: std::collections::BTreeMap<String, serde_json::Value>,
+}
+
+impl FacilityConfig {
+    pub fn effective_archive_retention_days(&self) -> u64 {
+        self.retention
+            .as_ref()
+            .map_or(DEFAULT_ARCHIVE_RETENTION_DAYS, |r| r.archive_retention_days)
+    }
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]

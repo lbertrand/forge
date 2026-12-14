@@ -534,5 +534,80 @@ mod when_orchestrating_lifecycle {
                 PulsePhase::ReworkRequired
             );
         }
+
+        #[tokio::test]
+        async fn should_prune_expired_archives_on_startup_and_respect_zero_retention() {
+            let temp = tempdir().unwrap();
+            let path = temp.path().to_path_buf();
+            setup_test_hierarchy(&path);
+            setup_test_agents(&path);
+
+            let expired_dir = path.join("forge/_runtime/archives/S0000-B001-T01");
+            std::fs::create_dir_all(&expired_dir).unwrap();
+            let expired_log = expired_dir.join("old.log");
+            std::fs::write(&expired_log, "expired").unwrap();
+            std::process::Command::new("touch")
+                .arg("-t")
+                .arg("200001010000")
+                .arg(&expired_log)
+                .status()
+                .unwrap();
+
+            let fresh_dir = path.join("forge/_runtime/archives/S0000-B001-T02");
+            std::fs::create_dir_all(&fresh_dir).unwrap();
+            let fresh_log = fresh_dir.join("fresh.log");
+            std::fs::write(&fresh_log, "fresh").unwrap();
+
+            // 1. With archive_retention_days = 0, expired archive must remain untouched
+            let manifest_path = path.join("forge/registry/manifest.json");
+            let mut manifest: registry::Manifest =
+                serde_json::from_str(&std::fs::read_to_string(&manifest_path).unwrap()).unwrap();
+            manifest.config.retention = Some(registry::manifest::RetentionPolicy {
+                archive_retention_days: 0,
+            });
+            std::fs::write(
+                &manifest_path,
+                serde_json::to_string_pretty(&manifest).unwrap(),
+            )
+            .unwrap();
+
+            let executor = MockExecutor::new(true);
+            let mut buffer = Vec::new();
+            let reader = Cursor::new(b"n\n");
+            let (_tx, shutdown_rx) = tokio::sync::watch::channel(false);
+
+            let _ =
+                run_with_writer_inner(&executor, path.clone(), &mut buffer, reader, shutdown_rx)
+                    .await;
+
+            assert!(
+                expired_log.exists(),
+                "Expired archive should not be pruned when retention is 0"
+            );
+            assert!(fresh_log.exists());
+
+            // 2. With retention = None (default 30 days), expired archive must be pruned
+            manifest.config.retention = None;
+            std::fs::write(
+                &manifest_path,
+                serde_json::to_string_pretty(&manifest).unwrap(),
+            )
+            .unwrap();
+
+            let mut buffer2 = Vec::new();
+            let reader2 = Cursor::new(b"n\n");
+            let (_tx2, shutdown_rx2) = tokio::sync::watch::channel(false);
+
+            let _ =
+                run_with_writer_inner(&executor, path.clone(), &mut buffer2, reader2, shutdown_rx2)
+                    .await;
+
+            assert!(
+                !expired_log.exists(),
+                "Expired archive should be pruned under default retention"
+            );
+            assert!(!expired_dir.exists());
+            assert!(fresh_log.exists(), "Fresh archive should be preserved");
+        }
     }
 }

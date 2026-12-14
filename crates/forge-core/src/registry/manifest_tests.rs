@@ -249,4 +249,39 @@ mod tests {
             }
         }
     }
+
+    mod when_resolving_archive_retention {
+        use crate::registry::manifest::{
+            DEFAULT_ARCHIVE_RETENTION_DAYS, FacilityConfig, RetentionPolicy,
+        };
+
+        #[test]
+        fn should_default_to_30_days_when_retention_is_none() {
+            let config = FacilityConfig::default();
+            assert_eq!(
+                config.effective_archive_retention_days(),
+                DEFAULT_ARCHIVE_RETENTION_DAYS
+            );
+            assert_eq!(config.effective_archive_retention_days(), 30);
+        }
+
+        #[test]
+        fn should_respect_configured_retention_days_including_zero() {
+            let zero_config = FacilityConfig {
+                retention: Some(RetentionPolicy {
+                    archive_retention_days: 0,
+                }),
+                ..Default::default()
+            };
+            assert_eq!(zero_config.effective_archive_retention_days(), 0);
+
+            let custom_config = FacilityConfig {
+                retention: Some(RetentionPolicy {
+                    archive_retention_days: 7,
+                }),
+                ..Default::default()
+            };
+            assert_eq!(custom_config.effective_archive_retention_days(), 7);
+        }
+    }
 }

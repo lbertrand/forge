@@ -135,7 +135,9 @@
         }
       ]
     },
-    "retention": null,
+    "retention": {
+      "archive_retention_days": 30
+    },
     "purity": {
       "pure_directories": [
         "crates/forge-core/src/pure"

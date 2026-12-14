@@ -56,8 +56,9 @@ impl IndustrialMergeService {
             .perform_git_merge(global_id, &task, &manifest_path)?;
 
         // 3. Archival Sweep & Finalization
+        let retention_days = manifest.config.effective_archive_retention_days();
         self.finalization
-            .finalize_merged_task(global_id, &task, &main_branch)?;
+            .finalize_merged_task(global_id, &task, &main_branch, retention_days)?;
 
         // 4. Registry Sync: Transition status to Completed via transition_task
         registry::transition_task(
