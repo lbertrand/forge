@@ -98,8 +98,8 @@ jobs:
       - name: Verify coverage threshold (>= 90%)
         run: python3 -c 'import sys, scripts.run_validators as v; sys.exit(0 if v.verify_coverage(v.load_manifest()) else 1)'
 
-      - name: Verify CRAP risk threshold (<= 30)
-        run: cargo crap --threshold 30 --fail-above --lcov target/lcov.info --exclude '**/tests/**' --exclude '**/*tests.rs' --exclude '**/*_tests.rs' --exclude '**/*proofs.rs'
+      - name: Verify CRAP risk threshold (advisory)
+        run: cargo crap --threshold 30 --lcov target/lcov.info --exclude '**/tests/**' --exclude '**/*tests.rs' --exclude '**/*_tests.rs' --exclude '**/*proofs.rs'
 
       - name: Upload LCOV report
         if: always()

@@ -95,14 +95,9 @@ forge --version
 # Output: forge 1.0.0
 ```
 
-### CLI Discovery & Override Priority
-The execution engine dynamically discovers the binary using the following priority logic:
-1.  **`FORGE_AGY_BINARY`**: Environment variable specifying the exact path to the Antigravity binary (e.g. `/path/to/agy`).
-2.  **`agy` in PATH**: The system searches for the `agy` binary in your system `PATH`.
-
-#### Manual Override
-To bypass dynamic discovery, you can explicitly force the Antigravity CLI using the `FORGE_FORCE_CLI` environment variable:
-*   Set `FORGE_FORCE_CLI=agy` to force the Antigravity CLI.
+### CLI Discovery & Environment
+*   **Antigravity Binary (`agy`)**: Forge checks `<project_root>/bin/agy` first, then falls back to `agy` in your system `PATH`.
+*   **`FORGE_ADDR`**: Optional `host:port` override for The Furnace HTTP server (`forge furnace start --addr` also overrides it).
 
 ### Bootstrap a New Project
 ```bash
@@ -124,24 +119,32 @@ forge work
 forge status
 ```
 
-### Additional Commands
-* `forge explore`: Interactively explore specifications, blueprints, tasks, and rendered Markdown artifacts.
-* `forge priority`: Interactively reorder the Specification production schedule.
-* `forge furnace start|stop`: Manually manage the MCP Server (The Furnace). Normally auto-managed by `forge work`/`forge vision`/`forge plan` — only needed for advanced/manual server control.
-* `forge update`: Synchronize an existing project with the latest Facility assets.
+### CLI Reference
+
+| Command | Description |
+| :--- | :--- |
+| `forge init` | Initialize `forge/registry/`, `forge/assets/`, `.agents/`, and `.gitignore`. |
+| `forge vision` | Spawn the **Analyst** to author `vision.md` and Specifications. |
+| `forge plan [Sxxxx]` | Spawn the **Planner** to decompose a Specification into Blueprints and Tasks. |
+| `forge work` | Engage the **Governor** to execute ready tasks and merge approved ones. |
+| `forge status` | Report project progress, active workers, and model quota telemetry. |
+| `forge explore [Sxxxx] [--all \| -a]` | Interactive 3-level drill-down (spec catalog → blueprint/task tree → rendered Markdown viewer; `--all` includes verified/deprecated specs). |
+| `forge priority` | Interactively reorder the Specification production schedule. |
+| `forge update` | Synchronize an existing project with the latest Facility assets. |
+| `forge furnace start [--addr ADDR] \| stop` | Manually manage The Furnace MCP server (auto-managed by `work`/`vision`/`plan`). |
 
 ### Runtime State & Archive Retention
-Transient workspaces, active pulses, audit logs, and task archives live under the gitignored `forge/_runtime/` directory (`forge/_runtime/archives/`). Expired archives are pruned automatically on `forge work` startup and `forge merge` finalization using `config.retention.archive_retention_days` (default `30` days; set `0` to disable).
+Transient workspaces, active pulses, audit logs, and task archives live under the gitignored `forge/_runtime/` directory (`forge/_runtime/archives/`). Expired archives are pruned automatically on `forge work` startup and `industrial_merge` finalization using `config.retention.archive_retention_days` (default `30` days; set `0` to disable).
 
 ---
 
 ## 📜 The Protocol
 
 Every agent in this facility operates under the **[Forge Production Protocol](./forge/assets/protocol.md)**.
-*   **Red-Green-Refactor** is mandatory (`RE-1` to `RE-3`).
-*   **100% Line Coverage** is the minimum standard for Pure Core (`RE-4`).
-*   **Continuous Re-Scan:** The facility supports simultaneous top-down and bottom-up evolution (`RE-37`).
-*   **Mandatory HITL:** Every agent spawn requires explicit Director approval for safety (`RE-54`).
+*   **Red-Green-Refactor (`RE-01`, `RE-03`, `RE-04`)** & **Prove-It (`RE-02`)**: Failing tests or reproduction proofs are mandatory before implementation.
+*   **Coverage (`RE-05`)**: 100% line coverage for Pure Core (`crates/*/src/pure/`) and >= 90% for Effectful Shell.
+*   **HITL Integration Gate (`RE-37`)**: No code is merged into `main` without explicit Director approval via the Chief persona.
+*   **Mandatory HITL (`RE-54`)**: Every agent spawn requires explicit Director approval in interactive mode.
 
 ---
 

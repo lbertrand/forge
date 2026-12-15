@@ -13,3 +13,6 @@ forge/_runtime/
 target/
 coverage-reports/
 lcov.info
+
+# Python
+__pycache__/
