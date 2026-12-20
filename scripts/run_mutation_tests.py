@@ -1,9 +1,21 @@
 #!/usr/bin/env python3
 import argparse
-import subprocess
 import json
 import os
+import subprocess
 import sys
+
+
+def write_summary(summary_path: str, total: int, caught: int, missed: int) -> None:
+    os.makedirs(os.path.dirname(summary_path), exist_ok=True)
+    summary_data = {
+        "total_mutants": total,
+        "caught": caught,
+        "missed": missed,
+    }
+    with open(summary_path, "w") as f:
+        json.dump(summary_data, f, indent=2)
+
 
 def main():
     parser = argparse.ArgumentParser(description="Run Forge Pure Core mutation tests")
@@ -19,15 +31,31 @@ def main():
         default=None,
         help="Optional cargo-mutants shard (e.g. 0/4)",
     )
+    parser.add_argument(
+        "--in-diff",
+        type=str,
+        default=None,
+        help="Optional git diff path to limit mutation testing to changed lines",
+    )
+    parser.add_argument(
+        "--jobs",
+        type=int,
+        default=None,
+        help="Number of parallel cargo build/test jobs for cargo-mutants",
+    )
     args = parser.parse_args()
-    # Make sure target directory exists
+
     os.makedirs("target", exist_ok=True)
-    
-    # Run cargo mutants on all Pure Core files (crates/forge-core/src/pure/**).
-    # We output to target/mutants.out to make sure we generate output files into the target folder.
-    # We restrict tests to the mutated package and use the `pure::` test filter to make it extremely fast.
-    # Test/proof files are excluded from mutation (mirrors the coverage gate's ignore-filename-regex
-    # in forge/registry/manifest.json) since mutating test code itself is not meaningful.
+    summary_path = "target/mutants.out/mutation_summary.json"
+
+    if args.in_diff is not None and (
+        not os.path.exists(args.in_diff) or os.path.getsize(args.in_diff) == 0
+    ):
+        print("No Pure Core diff to mutate.")
+        write_summary(summary_path, 0, 0, 0)
+        print(f"Written summary to {summary_path}")
+        sys.exit(0)
+
     cmd = [
         "cargo", "mutants",
         "--package", "forge-core",
@@ -39,53 +67,49 @@ def main():
     ]
     if args.shard:
         cmd.extend(["--shard", args.shard])
+    if args.in_diff:
+        cmd.extend(["--in-diff", args.in_diff])
+    if args.jobs is not None:
+        cmd.extend(["--jobs", str(args.jobs)])
     cmd.extend([
         "--",
-        "pure::"
+        "pure::",
     ])
-    
+
     print(f"Running command: {' '.join(cmd)}")
-    
-    # Run cargo mutants. It might return a non-zero exit code if some mutants survived.
-    # We don't fail immediately on non-zero exit code so we can generate the summary report.
-    subprocess.run(cmd)
-    
+    proc = subprocess.run(cmd)
+
     outcomes_path = "target/mutants.out/outcomes.json"
     if not os.path.exists(outcomes_path):
+        if proc.returncode == 0:
+            print("No mutants generated for the provided scope.")
+            write_summary(summary_path, 0, 0, 0)
+            print(f"Written summary to {summary_path}")
+            sys.exit(0)
         print(f"Error: outcomes.json not found at {outcomes_path}", file=sys.stderr)
         sys.exit(1)
-        
+
     with open(outcomes_path, "r") as f:
         outcomes_data = json.load(f)
-        
+
     caught = 0
     missed = 0
     total = 0
-    
+
     for outcome in outcomes_data.get("outcomes", []):
         if outcome.get("scenario") == "Baseline":
             continue
         summary = outcome.get("summary", "")
-        # Robust match on "Caught" / "Timeout" vs "Missed"
         if "Caught" in summary or "Timeout" in summary:
             caught += 1
             total += 1
         elif "Missed" in summary:
             missed += 1
             total += 1
-            
-    summary_data = {
-        "total_mutants": total,
-        "caught": caught,
-        "missed": missed
-    }
-    
-    # Write to target folder
-    summary_path = "target/mutants.out/mutation_summary.json"
-    with open(summary_path, "w") as f:
-        json.dump(summary_data, f, indent=2)
-        
-    print(f"\n--- Mutation Testing Summary ---")
+
+    write_summary(summary_path, total, caught, missed)
+
+    print("\n--- Mutation Testing Summary ---")
     print(f"Total Mutants: {total}")
     print(f"Caught: {caught}")
     print(f"Missed: {missed}")
@@ -93,8 +117,9 @@ def main():
         score = (caught / total) * 100
         print(f"Mutation Score: {score:.2f}%")
     else:
+        score = 100.0
         print("Mutation Score: N/A (0 mutants generated)")
-        
+
     print(f"Written summary to {summary_path}")
     if args.min_score is not None and total > 0 and score < args.min_score:
         print(
@@ -103,6 +128,7 @@ def main():
         )
         sys.exit(1)
     sys.exit(0)
+
 
 if __name__ == "__main__":
     main()

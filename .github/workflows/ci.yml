@@ -14,6 +14,11 @@ on:
   schedule:
     - cron: '0 6 * * 1'
   workflow_dispatch:
+    inputs:
+      full_mutation:
+        description: 'Run full sharded Pure Core mutation testing'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -110,9 +115,45 @@ jobs:
           if-no-files-found: ignore
 
   mutation-testing:
-    name: mutation-testing (${{ matrix.shard }})
     needs: verify
-    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+
+      - name: Install cargo-mutants
+        uses: taiki-e/install-action@cargo-mutants
+
+      - name: Generate Pure Core diff
+        run: |
+          mkdir -p target
+          git diff "origin/${{ github.base_ref }}...HEAD" -- crates/forge-core/src/pure > target/pr.diff
+
+      - name: Run Pure Core mutation testing on PR diff
+        run: python3 scripts/run_mutation_tests.py --in-diff target/pr.diff --jobs 2 --min-score 80
+
+      - name: Upload mutation summary
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: mutation-summary
+          path: target/mutants.out/mutation_summary.json
+          if-no-files-found: ignore
+
+  mutation-testing-full:
+    name: mutation-testing-full (${{ matrix.shard }})
+    needs: verify
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.full_mutation == true)
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -133,7 +174,7 @@ jobs:
         uses: taiki-e/install-action@cargo-mutants
 
       - name: Run Pure Core mutation testing (${{ matrix.shard }})
-        run: python3 scripts/run_mutation_tests.py --shard ${{ matrix.shard }} --min-score 80
+        run: python3 scripts/run_mutation_tests.py --shard ${{ matrix.shard }} --jobs 2 --min-score 80
 
       - name: Upload mutation summary
         if: always()
@@ -150,6 +191,9 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
+
+      - name: Ensure target directory exists
+        run: mkdir -p target
 
       - name: Generate CycloneDX SBOM
         uses: aquasecurity/trivy-action@v0.36.0
