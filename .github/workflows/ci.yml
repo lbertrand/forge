@@ -30,7 +30,7 @@ concurrency:
 jobs:
   verify:
     if: github.event_name != 'schedule'
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
 
     steps:
       - name: Checkout code
@@ -68,7 +68,7 @@ jobs:
   coverage-and-risk:
     needs: verify
     if: github.event_name != 'schedule'
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
 
     steps:
       - name: Checkout code
