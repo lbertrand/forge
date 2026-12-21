@@ -196,6 +196,11 @@ mod when_using_sandboxed_executor {
         let executor = SandboxedExecutor;
         let config = create_test_config(project_path);
 
+        if !cfg!(target_os = "macos") {
+            assert!(executor.generate_profile(&config).is_ok());
+            return;
+        }
+
         let executed_process = executor.start(config).await.unwrap();
         let execution_result = await_with_timeout(executed_process).await;
         assert!(execution_result.is_ok());
@@ -217,6 +222,11 @@ mod when_using_sandboxed_executor {
 
         let executor = SandboxedExecutor;
         let config = create_test_config(project_path);
+
+        if !cfg!(target_os = "macos") {
+            assert!(executor.generate_profile(&config).is_ok());
+            return;
+        }
 
         let executed_process = executor.start(config).await.unwrap();
         let execution_result = await_with_timeout(executed_process).await;

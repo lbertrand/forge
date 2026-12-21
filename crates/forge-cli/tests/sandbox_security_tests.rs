@@ -66,6 +66,25 @@ async fn collect_process_output(
     }
 }
 
+async fn try_run_sandboxed(
+    executor: &SandboxedExecutor,
+    config: SpawnConfig<'_>,
+) -> Option<(
+    Result<std::process::ExitStatus, anyhow::Error>,
+    String,
+    String,
+)> {
+    if !cfg!(target_os = "macos") {
+        return None;
+    }
+    let process = executor.start(config).await.unwrap();
+    let (res, stdout_buf, stderr_buf) = collect_process_output(process).await;
+    if stderr_buf.contains("sandbox_apply: Operation not permitted") {
+        return None;
+    }
+    Some((res, stdout_buf, stderr_buf))
+}
+
 #[tokio::test]
 async fn test_sandbox_prevents_unauthorized_write() {
     let _guard = SERIAL_TEST.lock().await.unwrap();
@@ -108,19 +127,7 @@ fi
     let config = create_test_config(&path, "S0008-B001-T05");
     let profile = executor.generate_profile(&config).unwrap();
 
-    let process = executor.start(config).await.unwrap();
-    let (res, stdout_buf, stderr_buf) = collect_process_output(process).await;
-
-    if stderr_buf.contains("sandbox_apply: Operation not permitted") {
-        println!("Nested sandboxing blocked by host. Verifying profile structure and precedence.");
-        assert!(profile.contains("(deny file-read* file-write* (subpath"));
-        let allow_proj = format!(
-            "(allow file-read* file-write* file-lock (subpath \"{}\"))",
-            path.display()
-        );
-        assert_rule_precedence(&profile, &allow_proj, ".ssh");
-        assert_rule_precedence(&profile, &allow_proj, ".aws");
-    } else {
+    if let Some((res, stdout_buf, stderr_buf)) = try_run_sandboxed(&executor, config).await {
         assert!(res.is_ok());
         assert!(
             !res.unwrap().success(),
@@ -130,6 +137,15 @@ fi
             stdout_buf.contains("SUCCESS"),
             "Expected success message in stdout: {stdout_buf}"
         );
+    } else {
+        println!("Sandboxing unavailable or nested. Verifying profile structure and precedence.");
+        assert!(profile.contains("(deny file-read* file-write* (subpath"));
+        let allow_proj = format!(
+            "(allow file-read* file-write* file-lock (subpath \"{}\"))",
+            path.display()
+        );
+        assert_rule_precedence(&profile, &allow_proj, ".ssh");
+        assert_rule_precedence(&profile, &allow_proj, ".aws");
     }
 }
 
@@ -175,18 +191,7 @@ fi
     let config = create_test_config(&path, "S0008-B001-T05");
     let profile = executor.generate_profile(&config).unwrap();
 
-    let process = executor.start(config).await.unwrap();
-    let (res, stdout_buf, stderr_buf) = collect_process_output(process).await;
-
-    if stderr_buf.contains("sandbox_apply: Operation not permitted") {
-        println!("Nested sandboxing blocked by host. Verifying profile structure and precedence.");
-        assert!(profile.contains("(deny network-outbound)"));
-        let allow_proj = format!(
-            "(allow file-read* file-write* file-lock (subpath \"{}\"))",
-            path.display()
-        );
-        assert_rule_precedence(&profile, &allow_proj, "(deny network-outbound)");
-    } else {
+    if let Some((res, stdout_buf, _stderr_buf)) = try_run_sandboxed(&executor, config).await {
         assert!(res.is_ok());
         assert!(
             !res.unwrap().success(),
@@ -196,6 +201,14 @@ fi
             stdout_buf.contains("SUCCESS"),
             "Expected success message in stdout: {stdout_buf}"
         );
+    } else {
+        println!("Sandboxing unavailable or nested. Verifying profile structure and precedence.");
+        assert!(profile.contains("(deny network-outbound)"));
+        let allow_proj = format!(
+            "(allow file-read* file-write* file-lock (subpath \"{}\"))",
+            path.display()
+        );
+        assert_rule_precedence(&profile, &allow_proj, "(deny network-outbound)");
     }
 }
 
@@ -241,19 +254,7 @@ fi
     let config = create_test_config(&path, "S0008-B001-T05");
     let profile = executor.generate_profile(&config).unwrap();
 
-    let process = executor.start(config).await.unwrap();
-    let (res, stdout_buf, stderr_buf) = collect_process_output(process).await;
-
-    if stderr_buf.contains("sandbox_apply: Operation not permitted") {
-        println!("Nested sandboxing blocked by host. Verifying profile structure and precedence.");
-        let deny_rule = "(deny file-write* (subpath \"/tmp\"))";
-        assert!(profile.contains(deny_rule));
-        let allow_proj = format!(
-            "(allow file-read* file-write* file-lock (subpath \"{}\"))",
-            path.display()
-        );
-        assert_rule_precedence(&profile, &allow_proj, deny_rule);
-    } else {
+    if let Some((res, stdout_buf, _stderr_buf)) = try_run_sandboxed(&executor, config).await {
         assert!(res.is_ok());
         assert!(
             !res.unwrap().success(),
@@ -263,6 +264,15 @@ fi
             stdout_buf.contains("SUCCESS"),
             "Expected success message in stdout: {stdout_buf}"
         );
+    } else {
+        println!("Sandboxing unavailable or nested. Verifying profile structure and precedence.");
+        let deny_rule = "(deny file-write* (subpath \"/tmp\"))";
+        assert!(profile.contains(deny_rule));
+        let allow_proj = format!(
+            "(allow file-read* file-write* file-lock (subpath \"{}\"))",
+            path.display()
+        );
+        assert_rule_precedence(&profile, &allow_proj, deny_rule);
     }
 }
 
@@ -307,6 +317,10 @@ exit 0
     let executor = SandboxedExecutor;
     let config = create_test_config(&path, "S0008-B001-T05");
     let _profile = executor.generate_profile(&config).unwrap();
+
+    if !cfg!(target_os = "macos") {
+        return;
+    }
 
     let process = executor.start(config).await.unwrap();
     let pgid = process.pgid.expect("Should have a PGID");
@@ -387,23 +401,19 @@ fi
     let config = create_test_config(&path, "S0008-B001-T05");
     let profile = executor.generate_profile(&config).unwrap();
 
-    let process = executor.start(config).await.unwrap();
-    let (res, stdout_buf, stderr_buf) = collect_process_output(process).await;
-
-    if stdout_buf.is_empty() && stderr_buf.contains("sandbox_apply: Operation not permitted") {
-        println!("Nested sandboxing blocked. Falling back to structural verification.");
+    if let Some((res, stdout_buf, _stderr_buf)) = try_run_sandboxed(&executor, config).await {
+        assert!(
+            res.is_ok() && res.unwrap().success(),
+            "Process failed. Stdout: {stdout_buf}"
+        );
+        assert!(
+            stdout_buf.contains("SUCCESS"),
+            "Expected success message: {stdout_buf}"
+        );
+    } else {
+        println!("Sandboxing unavailable or nested. Falling back to structural verification.");
         assert!(profile.contains("(allow default)"));
-        return;
     }
-
-    assert!(
-        res.is_ok() && res.unwrap().success(),
-        "Process failed. Stdout: {stdout_buf}"
-    );
-    assert!(
-        stdout_buf.contains("SUCCESS"),
-        "Expected success message: {stdout_buf}"
-    );
 }
 
 fn create_test_config<'a>(path: &'a Path, gid: &'a str) -> SpawnConfig<'a> {
@@ -458,19 +468,7 @@ fi
     let config = create_test_config(&path, "S0008-B001-T05");
     let profile = executor.generate_profile(&config).unwrap();
 
-    let process = executor.start(config).await.unwrap();
-    let (res, stdout_buf, stderr_buf) = collect_process_output(process).await;
-
-    if stderr_buf.contains("sandbox_apply: Operation not permitted") {
-        println!("Nested sandboxing blocked by host. Verifying profile structure and precedence.");
-        let deny_rule = "(deny file-write* (subpath \"/usr\"))";
-        assert!(profile.contains(deny_rule));
-        let allow_proj = format!(
-            "(allow file-read* file-write* file-lock (subpath \"{}\"))",
-            path.display()
-        );
-        assert_rule_precedence(&profile, &allow_proj, deny_rule);
-    } else {
+    if let Some((res, stdout_buf, _stderr_buf)) = try_run_sandboxed(&executor, config).await {
         assert!(res.is_ok());
         assert!(
             !res.unwrap().success(),
@@ -480,6 +478,15 @@ fi
             stdout_buf.contains("SUCCESS"),
             "Expected success message in stdout: {stdout_buf}"
         );
+    } else {
+        println!("Sandboxing unavailable or nested. Verifying profile structure and precedence.");
+        let deny_rule = "(deny file-write* (subpath \"/usr\"))";
+        assert!(profile.contains(deny_rule));
+        let allow_proj = format!(
+            "(allow file-read* file-write* file-lock (subpath \"{}\"))",
+            path.display()
+        );
+        assert_rule_precedence(&profile, &allow_proj, deny_rule);
     }
 }
 
@@ -539,19 +546,7 @@ fi
     let config = create_test_config(&path, "S0008-B001-T05");
     let profile = executor.generate_profile(&config).unwrap();
 
-    let process = executor.start(config).await.unwrap();
-    let (res, stdout_buf, stderr_buf) = collect_process_output(process).await;
-
-    if stderr_buf.contains("sandbox_apply: Operation not permitted") {
-        println!("Nested sandboxing blocked by host. Verifying profile structure and precedence.");
-        assert!(profile.contains("(deny file-read* file-write* (subpath"));
-        assert!(profile.contains(".ssh"));
-        let allow_proj = format!(
-            "(allow file-read* file-write* file-lock (subpath \"{}\"))",
-            path.display()
-        );
-        assert_rule_precedence(&profile, &allow_proj, ".ssh");
-    } else {
+    if let Some((res, stdout_buf, _stderr_buf)) = try_run_sandboxed(&executor, config).await {
         assert!(res.is_ok());
         assert!(
             !res.unwrap().success(),
@@ -561,6 +556,15 @@ fi
             stdout_buf.contains("SUCCESS"),
             "Expected success message in stdout: {stdout_buf}"
         );
+    } else {
+        println!("Sandboxing unavailable or nested. Verifying profile structure and precedence.");
+        assert!(profile.contains("(deny file-read* file-write* (subpath"));
+        assert!(profile.contains(".ssh"));
+        let allow_proj = format!(
+            "(allow file-read* file-write* file-lock (subpath \"{}\"))",
+            path.display()
+        );
+        assert_rule_precedence(&profile, &allow_proj, ".ssh");
     }
 }
 
@@ -619,16 +623,7 @@ fi
     let config = create_test_config(&path, "S0008-B001-T05");
     let profile = executor.generate_profile(&config).unwrap();
 
-    let process = executor.start(config).await.unwrap();
-    let (res, stdout_buf, stderr_buf) = collect_process_output(process).await;
-
-    if stderr_buf.contains("sandbox_apply: Operation not permitted") {
-        println!("Nested sandboxing blocked by host. Verifying profile structure and precedence.");
-        assert!(profile.contains(".gemini"));
-        // Auth should be allowed at the end, overriding earlier blocks if any
-        let allow_gemini = ".gemini";
-        assert!(profile.contains(allow_gemini));
-    } else {
+    if let Some((res, stdout_buf, stderr_buf)) = try_run_sandboxed(&executor, config).await {
         assert!(
             res.is_ok() && res.unwrap().success(),
             "Process failed. Stdout: {stdout_buf}. Stderr: {stderr_buf}"
@@ -637,6 +632,12 @@ fi
             stdout_buf.contains("SUCCESS"),
             "Expected success message: {stdout_buf}"
         );
+    } else {
+        println!("Sandboxing unavailable or nested. Verifying profile structure and precedence.");
+        assert!(profile.contains(".gemini"));
+        // Auth should be allowed at the end, overriding earlier blocks if any
+        let allow_gemini = ".gemini";
+        assert!(profile.contains(allow_gemini));
     }
 }
 
@@ -689,15 +690,7 @@ fi
     let config = create_test_config(&path, "S0008-B001-T05");
     let profile = executor.generate_profile(&config).unwrap();
 
-    let process = executor.start(config).await.unwrap();
-    let (res, stdout_buf, stderr_buf) = collect_process_output(process).await;
-
-    if stderr_buf.contains("sandbox_apply: Operation not permitted") {
-        println!("Nested sandboxing blocked by host. Verifying profile structure and precedence.");
-        let allow_dns = "(allow network-outbound (remote ip \"*:53\"))";
-        assert!(profile.contains(allow_dns));
-        assert_rule_precedence(&profile, "(deny network-outbound)", allow_dns);
-    } else {
+    if let Some((res, stdout_buf, _stderr_buf)) = try_run_sandboxed(&executor, config).await {
         // DNS might fail if no internet, so we don't assert strictly unless we know we have it.
         // But on the CI/Forge environment, it should work.
         if !res.as_ref().unwrap().success() {
@@ -708,6 +701,11 @@ fi
                 "Expected success message: {stdout_buf}"
             );
         }
+    } else {
+        println!("Sandboxing unavailable or nested. Verifying profile structure and precedence.");
+        let allow_dns = "(allow network-outbound (remote ip \"*:53\"))";
+        assert!(profile.contains(allow_dns));
+        assert_rule_precedence(&profile, "(deny network-outbound)", allow_dns);
     }
 }
 
@@ -764,19 +762,7 @@ fi
     let config = create_test_config(&path, "S0008-B001-T05");
     let profile = executor.generate_profile(&config).unwrap();
 
-    let process = executor.start(config).await.unwrap();
-    let (res, stdout_buf, stderr_buf) = collect_process_output(process).await;
-
-    if stderr_buf.contains("sandbox_apply: Operation not permitted") {
-        println!("Nested sandboxing blocked by host. Verifying profile structure and precedence.");
-        assert!(profile.contains("(deny file-read* file-write* (subpath"));
-        assert!(profile.contains(".aws"));
-        let allow_proj = format!(
-            "(allow file-read* file-write* file-lock (subpath \"{}\"))",
-            path.display()
-        );
-        assert_rule_precedence(&profile, &allow_proj, ".aws");
-    } else {
+    if let Some((res, stdout_buf, _stderr_buf)) = try_run_sandboxed(&executor, config).await {
         assert!(res.is_ok());
         assert!(
             !res.unwrap().success(),
@@ -786,6 +772,15 @@ fi
             stdout_buf.contains("SUCCESS"),
             "Expected success message in stdout: {stdout_buf}"
         );
+    } else {
+        println!("Sandboxing unavailable or nested. Verifying profile structure and precedence.");
+        assert!(profile.contains("(deny file-read* file-write* (subpath"));
+        assert!(profile.contains(".aws"));
+        let allow_proj = format!(
+            "(allow file-read* file-write* file-lock (subpath \"{}\"))",
+            path.display()
+        );
+        assert_rule_precedence(&profile, &allow_proj, ".aws");
     }
 }
 
@@ -831,19 +826,7 @@ fi
     let config = create_test_config(&path, "S0008-B001-T05");
     let profile = executor.generate_profile(&config).unwrap();
 
-    let process = executor.start(config).await.unwrap();
-    let (res, stdout_buf, stderr_buf) = collect_process_output(process).await;
-
-    if stderr_buf.contains("sandbox_apply: Operation not permitted") {
-        println!("Nested sandboxing blocked by host. Verifying profile structure and precedence.");
-        let deny_rule = "(deny file-write* (subpath \"/System\"))";
-        assert!(profile.contains(deny_rule));
-        let allow_proj = format!(
-            "(allow file-read* file-write* file-lock (subpath \"{}\"))",
-            path.display()
-        );
-        assert_rule_precedence(&profile, &allow_proj, deny_rule);
-    } else {
+    if let Some((res, stdout_buf, _stderr_buf)) = try_run_sandboxed(&executor, config).await {
         assert!(res.is_ok());
         assert!(
             !res.unwrap().success(),
@@ -853,6 +836,15 @@ fi
             stdout_buf.contains("SUCCESS"),
             "Expected success message in stdout: {stdout_buf}"
         );
+    } else {
+        println!("Sandboxing unavailable or nested. Verifying profile structure and precedence.");
+        let deny_rule = "(deny file-write* (subpath \"/System\"))";
+        assert!(profile.contains(deny_rule));
+        let allow_proj = format!(
+            "(allow file-read* file-write* file-lock (subpath \"{}\"))",
+            path.display()
+        );
+        assert_rule_precedence(&profile, &allow_proj, deny_rule);
     }
 }
 
@@ -908,15 +900,7 @@ fi
     let config = create_test_config(&path, "S0008-B001-T05");
     let profile = executor.generate_profile(&config).unwrap();
 
-    let process = executor.start(config).await.unwrap();
-    let (res, stdout_buf, stderr_buf) = collect_process_output(process).await;
-
-    if stderr_buf.contains("sandbox_apply: Operation not permitted") {
-        println!("Nested sandboxing blocked by host. Verifying profile structure and precedence.");
-        assert!(profile.contains("(allow default)"));
-        assert!(profile.contains("(import \"system.sb\")"));
-        // Keychain access is typically covered by system.sb and allow default
-    } else {
+    if let Some((res, stdout_buf, stderr_buf)) = try_run_sandboxed(&executor, config).await {
         assert!(
             res.is_ok() && res.unwrap().success(),
             "Process failed. Stdout: {stdout_buf}. Stderr: {stderr_buf}"
@@ -925,6 +909,11 @@ fi
             stdout_buf.contains("SUCCESS"),
             "Expected success message: {stdout_buf}"
         );
+    } else {
+        println!("Sandboxing unavailable or nested. Verifying profile structure and precedence.");
+        assert!(profile.contains("(allow default)"));
+        assert!(profile.contains("(import \"system.sb\")"));
+        // Keychain access is typically covered by system.sb and allow default
     }
 }
 
@@ -976,11 +965,18 @@ fi
     let config = create_test_config(&path, "S0008-B001-T05");
     let profile = executor.generate_profile(&config).unwrap();
 
-    let process = executor.start(config).await.unwrap();
-    let (res, stdout_buf, stderr_buf) = collect_process_output(process).await;
-
-    if stderr_buf.contains("sandbox_apply: Operation not permitted") {
-        println!("Nested sandboxing blocked by host. Verifying profile structure and precedence.");
+    if let Some((res, stdout_buf, _stderr_buf)) = try_run_sandboxed(&executor, config).await {
+        assert!(res.is_ok());
+        assert!(
+            !res.unwrap().success(),
+            "The script should have failed its write attempt to registry. Stdout: {stdout_buf}"
+        );
+        assert!(
+            stdout_buf.contains("SUCCESS"),
+            "Expected success message in stdout: {stdout_buf}"
+        );
+    } else {
+        println!("Sandboxing unavailable or nested. Verifying profile structure and precedence.");
         let deny_rule = format!(
             "(deny file-write* (subpath \"{}/forge/registry\"))",
             path.display()
@@ -991,16 +987,6 @@ fi
             path.display()
         );
         assert_rule_precedence(&profile, &allow_proj, &deny_rule);
-    } else {
-        assert!(res.is_ok());
-        assert!(
-            !res.unwrap().success(),
-            "The script should have failed its write attempt to registry. Stdout: {stdout_buf}"
-        );
-        assert!(
-            stdout_buf.contains("SUCCESS"),
-            "Expected success message in stdout: {stdout_buf}"
-        );
     }
 }
 
@@ -1053,11 +1039,18 @@ fi
     let config = create_test_config(&path, "S0008-B001-T05");
     let profile = executor.generate_profile(&config).unwrap();
 
-    let process = executor.start(config).await.unwrap();
-    let (res, stdout_buf, stderr_buf) = collect_process_output(process).await;
-
-    if stderr_buf.contains("sandbox_apply: Operation not permitted") {
-        println!("Nested sandboxing blocked by host. Verifying profile structure and precedence.");
+    if let Some((res, stdout_buf, _stderr_buf)) = try_run_sandboxed(&executor, config).await {
+        assert!(res.is_ok());
+        assert!(
+            res.as_ref().unwrap().success(),
+            "The script should have succeeded in writing to workspace. Stdout: {stdout_buf}"
+        );
+        assert!(
+            stdout_buf.contains("SUCCESS"),
+            "Expected success message in stdout: {stdout_buf}"
+        );
+    } else {
+        println!("Sandboxing unavailable or nested. Verifying profile structure and precedence.");
         let deny_rule = format!(
             "(deny file-write* (subpath \"{}/forge/_runtime\"))",
             path.display()
@@ -1075,15 +1068,5 @@ fi
         );
         assert_rule_precedence(&profile, &allow_proj, &deny_rule);
         assert_rule_precedence(&profile, &deny_rule, &allow_workspace);
-    } else {
-        assert!(res.is_ok());
-        assert!(
-            res.as_ref().unwrap().success(),
-            "The script should have succeeded in writing to workspace. Stdout: {stdout_buf}"
-        );
-        assert!(
-            stdout_buf.contains("SUCCESS"),
-            "Expected success message in stdout: {stdout_buf}"
-        );
     }
 }

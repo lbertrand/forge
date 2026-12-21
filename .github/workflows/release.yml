@@ -29,6 +29,12 @@ jobs:
       - name: Cache Cargo dependencies
         uses: Swatinem/rust-cache@v2
 
+      - name: Run macOS sandbox and linkage tests
+        run: |
+          cargo test --package forge-cli --lib when_using_sandboxed_executor --locked
+          cargo test --package forge-cli --test sandbox_security_tests --locked
+          cargo test --package forge-cli --test cli_integration_tests test_binary_static_linkage --locked
+
       - name: Build release binaries
         run: cargo build --release --locked --bin forge --bin furnace
 
