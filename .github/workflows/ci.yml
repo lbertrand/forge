@@ -153,7 +153,7 @@ jobs:
   mutation-testing-full:
     name: mutation-testing-full (${{ matrix.shard }})
     needs: verify
-    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.full_mutation == true)
+    if: ${{ !cancelled() && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.full_mutation == true && needs.verify.result == 'success')) }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
