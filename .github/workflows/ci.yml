@@ -174,13 +174,40 @@ jobs:
         uses: taiki-e/install-action@cargo-mutants
 
       - name: Run Pure Core mutation testing (${{ matrix.shard }})
-        run: python3 scripts/run_mutation_tests.py --shard ${{ matrix.shard }} --jobs 2 --min-score 80
+        run: python3 scripts/run_mutation_tests.py --shard ${{ matrix.shard }} --jobs 2
 
       - name: Upload mutation summary
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: mutation-summary-${{ strategy.job-index }}
+          path: target/mutants.out/mutation_summary.json
+          if-no-files-found: ignore
+
+  mutation-testing-full-summary:
+    name: mutation-testing-full (aggregate)
+    needs: mutation-testing-full
+    if: ${{ !cancelled() && needs.mutation-testing-full.result == 'success' }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Download shard mutation summaries
+        uses: actions/download-artifact@v7
+        with:
+          pattern: mutation-summary-*
+          path: target/mutation-summaries
+
+      - name: Aggregate Pure Core mutation score (>= 80%)
+        run: python3 scripts/run_mutation_tests.py --aggregate-dir target/mutation-summaries --expected-shards 4 --min-score 80 --output target/mutants.out/mutation_summary.json
+
+      - name: Upload aggregate mutation summary
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: mutation-summary-aggregate
           path: target/mutants.out/mutation_summary.json
           if-no-files-found: ignore
 

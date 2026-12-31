@@ -4,10 +4,13 @@ import json
 import os
 import subprocess
 import sys
+from typing import Optional
 
 
 def write_summary(summary_path: str, total: int, caught: int, missed: int) -> None:
-    os.makedirs(os.path.dirname(summary_path), exist_ok=True)
+    parent = os.path.dirname(summary_path)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
     summary_data = {
         "total_mutants": total,
         "caught": caught,
@@ -15,6 +18,104 @@ def write_summary(summary_path: str, total: int, caught: int, missed: int) -> No
     }
     with open(summary_path, "w") as f:
         json.dump(summary_data, f, indent=2)
+
+
+def aggregate_summaries(
+    aggregate_dir: str,
+    summary_path: str,
+    min_score: Optional[float],
+    expected_shards: Optional[int],
+) -> int:
+    summary_files = []
+    for root, _, files in os.walk(aggregate_dir):
+        for name in files:
+            if name == "mutation_summary.json":
+                summary_files.append(os.path.join(root, name))
+    summary_files.sort()
+
+    if expected_shards is not None and len(summary_files) != expected_shards:
+        print(
+            f"Error: Expected {expected_shards} shard summaries under {aggregate_dir}, found {len(summary_files)}",
+            file=sys.stderr,
+        )
+        return 1
+
+    if not summary_files:
+        print(
+            f"Error: No mutation_summary.json files found under {aggregate_dir}",
+            file=sys.stderr,
+        )
+        return 1
+
+    total = 0
+    caught = 0
+    missed = 0
+
+    for path in summary_files:
+        with open(path, "r") as f:
+            data = json.load(f)
+
+        shard_total = data.get("total_mutants")
+        shard_caught = data.get("caught")
+        shard_missed = data.get("missed")
+
+        if (
+            not isinstance(shard_total, int)
+            or isinstance(shard_total, bool)
+            or not isinstance(shard_caught, int)
+            or isinstance(shard_caught, bool)
+            or not isinstance(shard_missed, int)
+            or isinstance(shard_missed, bool)
+            or shard_caught + shard_missed != shard_total
+        ):
+            print(
+                f"Error: Invalid or inconsistent shard summary in {path}: {data}",
+                file=sys.stderr,
+            )
+            return 1
+
+        shard_label = os.path.basename(os.path.dirname(path)) or path
+        shard_score = (shard_caught / shard_total) * 100 if shard_total > 0 else 100.0
+        print(
+            f"Shard {shard_label}: {shard_caught}/{shard_total} caught, "
+            f"{shard_missed} missed ({shard_score:.2f}%)"
+        )
+
+        total += shard_total
+        caught += shard_caught
+        missed += shard_missed
+
+    write_summary(summary_path, total, caught, missed)
+
+    print("\n--- Aggregate Mutation Testing Summary ---")
+    print(f"Shards: {len(summary_files)}")
+    print(f"Total Mutants: {total}")
+    print(f"Caught: {caught}")
+    print(f"Missed: {missed}")
+    if total > 0:
+        score = (caught / total) * 100
+        print(f"Mutation Score: {score:.2f}%")
+    else:
+        score = 0.0
+        print("Mutation Score: N/A (0 mutants)")
+
+    print(f"Written summary to {summary_path}")
+
+    if min_score is not None:
+        if total == 0:
+            print(
+                "Error: Aggregate mutation summary has 0 total mutants",
+                file=sys.stderr,
+            )
+            return 1
+        if score < min_score:
+            print(
+                f"Error: Aggregate mutation score {score:.2f}% is below minimum {min_score:.2f}%",
+                file=sys.stderr,
+            )
+            return 1
+
+    return 0
 
 
 def main():
@@ -43,10 +144,38 @@ def main():
         default=None,
         help="Number of parallel cargo build/test jobs for cargo-mutants",
     )
+    parser.add_argument(
+        "--aggregate-dir",
+        type=str,
+        default=None,
+        help="Directory containing shard mutation_summary.json files to aggregate",
+    )
+    parser.add_argument(
+        "--expected-shards",
+        type=int,
+        default=None,
+        help="Expected number of shard summaries when aggregating",
+    )
+    parser.add_argument(
+        "--output",
+        type=str,
+        default="target/mutants.out/mutation_summary.json",
+        help="Output path for mutation_summary.json",
+    )
     args = parser.parse_args()
 
+    if args.aggregate_dir is not None:
+        sys.exit(
+            aggregate_summaries(
+                args.aggregate_dir,
+                args.output,
+                args.min_score,
+                args.expected_shards,
+            )
+        )
+
     os.makedirs("target", exist_ok=True)
-    summary_path = "target/mutants.out/mutation_summary.json"
+    summary_path = args.output
 
     if args.in_diff is not None and (
         not os.path.exists(args.in_diff) or os.path.getsize(args.in_diff) == 0
